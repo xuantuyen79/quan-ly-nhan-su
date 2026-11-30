@@ -8364,7 +8364,11 @@ if (typeof module !== 'undefined') module.exports = XW;
     return ord.length ? ord : DOC_DEF.slice();
   }
   function docFreeze(u) { if (!(u.docTypes && u.docTypes.length)) u.docTypes = docTypes(u).slice(); }
-  function docNoFile(u, id, k) { return typeof khoCount === 'function' && typeof KHO !== 'undefined' && KHO.ready && !khoCount(u, id, 'hoso', k); }
+  function docFile(u, id, k) {
+    if(typeof KHO==='undefined'||!KHO.ready)return null;
+    return KHO.meta.filter(function(f){return f.id&&f.u===u.id&&f.nv===id&&f.kho==='hoso'&&f.ref===k&&f.size>0&&!f._pending&&(typeof SV==='undefined'||!SV||f._sv>0);}).sort(function(a,b){return cmp(b.at||'',a.at||'');})[0]||null;
+  }
+  function docNoFile(u, id, k) { return typeof KHO !== 'undefined' && KHO.ready && !docFile(u,id,k); }
   function gtRow(u, id) {
     var r = (u.data.GT || []).filter(function (x) { return x['Mã NV'] === id; })[0];
     var old = u.ovr && u.ovr.GT && u.ovr.GT[id];
@@ -8382,7 +8386,7 @@ if (typeof module !== 'undefined') module.exports = XW;
     var iso = HR.parseVn(s) || (/^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null);
     return { st: 'ok', d: iso, t: iso ? '' : s };
   }
-  function docsOf(u, e) { var r = gtRow(u, e['Mã NV']) || {}; return docTypes(u).map(function (k) { var v = docVal(r[k]); if (v.st === 'miss' && DOC_OPT[k]) { v.st = 'na'; v.opt = 1; } v.k = k; return v; }); }
+  function docsOf(u, e) { var r = gtRow(u, e['Mã NV']) || {}; return docTypes(u).map(function (k) { var v = docVal(r[k]), f=v.st==='miss'?docFile(u,e['Mã NV'],k):null; if(f){v={st:'ok',file:true,d:/^\d{4}-\d{2}-\d{2}/.test(f.at||'')?f.at.slice(0,10):null};} if (v.st === 'miss' && DOC_OPT[k]) { v.st = 'na'; v.opt = 1; } v.k = k; return v; }); }
   // Hồ sơ đủ = 12 thông tin cơ bản + giấy tờ áp dụng cho người đó
   function hosoGap(u, e) { var info = missingOf(e, u), ds = docsOf(u, e), app = ds.filter(function (d) { return d.st !== 'na'; }), dm = app.filter(function (d) { return d.st === 'miss'; }).map(function (d) { return d.k; }); return { info: info, docs: dm, tot: NEED.length + app.length, miss: info.length + dm.length }; }
   function docChip(d, u, id, big) {
@@ -8391,7 +8395,7 @@ if (typeof module !== 'undefined') module.exports = XW;
     return '<button type="button" class="dc dc-' + d.st + (nf ? ' dc-nofile' : '') + (big ? ' big' : '') + '" data-act="gt-cell" data-u="' + u.id + '" data-id="' + esc(id) + '" data-k="' + esc(d.k) + '" title="' + esc(d.k + ': ' + title + ' – bấm để cập nhật') + '">' + (d.st === 'ok' ? '✓' : d.st === 'na' ? '–' : '✕') + (big ? '<span>' + esc(lab) + '</span>' : '') + '</button>';
   }
   ACTS['gt-cell'] = function (a, id) {
-    var u = unitById(a.getAttribute('data-u')), k = a.getAttribute('data-k'), e = nvIndex(u)[id], r = gtRow(u, id) || {}, cur = docVal(r[k]);
+    var u = unitById(a.getAttribute('data-u')), k = a.getAttribute('data-k'), e = nvIndex(u)[id], r = gtRow(u, id) || {}, cur = docsOf(u,e).filter(function(d){return d.k===k;})[0]||docVal(r[k]);
     var body = '<div class="gt-opts"><label class="radio"><input type="radio" name="gtS" value="ok"' + (cur.st !== 'na' ? ' checked' : '') + '> Đã nộp, ngày</label>' + dbox('gtD', cur.d || HR.isoToday(), '') +
       '<label class="radio"><input type="radio" name="gtS" value="miss"> Còn thiếu</label><label class="radio"><input type="radio" name="gtS" value="na"' + (cur.st === 'na' ? ' checked' : '') + '> Không áp dụng cho người này</label></div>' +
       '<div class="link-row" style="justify-content:flex-end"><button class="btn" data-close>Hủy</button><button class="btn btn-primary" id="gtOk">Lưu</button></div>';
@@ -8441,7 +8445,7 @@ if (typeof module !== 'undefined') module.exports = XW;
       '<label class="radio" style="align-self:flex-end;padding-bottom:8px"><input type="checkbox" id="hsMiss"' + (f.miss ? ' checked' : '') + '> Chỉ người còn thiếu</label><label class="radio" style="align-self:flex-end;padding-bottom:8px"><input type="checkbox" id="hsLeft"' + (f.left ? ' checked' : '') + '> Gồm người đã nghỉ</label></div>';
     var byU = {}; rows.forEach(function (p) { (byU[p.u.id] = byU[p.u.id] || []).push(p); });
     var html = selUnits().filter(function (u) { return byU[u.id]; }).map(function (u) {
-      var D = docTypes(u), list = byU[u.id], cnt = D.map(function (k) { return list.filter(function (p) { return p.st !== 'left' && docVal((gtRow(u, p.e['Mã NV']) || {})[k]).st === 'miss'; }).length; });
+      var D = docTypes(u), list = byU[u.id], cnt = D.map(function (k) { return list.filter(function (p) { return p.st !== 'left' && docsOf(u,p.e).some(function(d){return d.k===k&&d.st==='miss';}); }).length; });
       return '<div class="card card-pad hs-card"><div class="card-head"><div><h3>' + esc(isMulti() ? shortUnit(u.name) : 'Giấy tờ đã nộp') + '</h3><p>Bấm vào ô để đánh dấu đã nộp, còn thiếu hoặc không áp dụng · bấm tên để xem hồ sơ đầy đủ</p></div><button class="btn btn-sm" data-act="gt-types" data-u="' + u.id + '">Danh mục giấy tờ (' + D.length + ')</button></div>' +
         '<div class="tbl-wrap" style="max-height:none"><table class="tbl hs-mx"><thead><tr><th>Nhân sự</th>' + D.map(function (k) { return '<th class="c" title="' + esc(k) + '"><span>' + esc(k) + '</span></th>'; }).join('') + '<th>Đủ hồ sơ</th><th>Kho</th></tr></thead><tbody>' +
         list.map(function (p) {
@@ -10023,9 +10027,21 @@ if (typeof module !== 'undefined') module.exports = XW;
   }
   function khoList(u, nv, kho) { return KHO.meta.filter(function (f) { return f.u === u.id && f.nv === nv && f.kho === kho; }).sort(function (a, b) { return cmp(b.at, a.at); }); }
   function khoCount(u, nv, kho, ref) { return KHO.meta.filter(function (f) { return f.u === u.id && f.nv === nv && f.kho === kho && (ref === undefined || f.ref === ref); }).length; }
-  function khoPut(rec) { if (pqRoNow()) return Promise.resolve(); return khoTx('readwrite', function (s) { s.put(rec); }).then(function () { KHO.meta = KHO.meta.filter(function (f) { return f.id !== rec.id; }).concat([metaOf(rec)]); if (SV) return svKhoPut(rec); }); } // 0.8.1: trên máy chủ của đơn vị → file lưu cả lên máy chủ
+  function khoPut(rec) {
+    if(rec&&rec.kho==='hoso'&&typeof SV!=='undefined'&&SV){
+      if(pqRoNow())return Promise.reject(new Error('Không có quyền lưu tài liệu hồ sơ.'));
+      var pending=Object.assign({},rec,{_pending:true});delete pending._sv;
+      return khoTx('readwrite',function(s){s.put(pending);}).then(function(){KHO.meta=KHO.meta.filter(function(f){return f.id!==rec.id;}).concat([metaOf(pending)]);return svKhoPut(pending);}).then(function(saved){KHO.meta=KHO.meta.filter(function(f){return f.id!==rec.id;}).concat([metaOf(saved)]);});
+    }
+    if (pqRoNow()) return Promise.resolve(); return khoTx('readwrite', function (s) { s.put(rec); }).then(function () { KHO.meta = KHO.meta.filter(function (f) { return f.id !== rec.id; }).concat([metaOf(rec)]); if (SV) return svKhoPut(rec); }); } // 0.8.1: trên máy chủ của đơn vị → file lưu cả lên máy chủ
   function khoGet(id) { return khoTx('readonly', function (s) { return s.get(id); }).then(function (r) { return SV ? svKhoGet(id, r) : r; }); }
-  function khoDel(id) { if (pqRoNow()) return Promise.resolve(); return khoTx('readwrite', function (s) { s.delete(id); }).then(function () { KHO.meta = KHO.meta.filter(function (f) { return f.id !== id; }); if (SV) return svKhoDel(id); }); }
+  function khoDel(id) {
+    var existing=KHO.meta.filter(function(f){return f.id===id;})[0];
+    if(existing&&existing.kho==='hoso'&&typeof SV!=='undefined'&&SV){
+      if(pqRoNow())return Promise.reject(new Error('Không có quyền xóa tài liệu hồ sơ.'));
+      return svKhoDel(id,true).then(function(){return khoTx('readwrite',function(s){s.delete(id);});}).then(function(){KHO.meta=KHO.meta.filter(function(f){return f.id!==id;});});
+    }
+    if (pqRoNow()) return Promise.resolve(); return khoTx('readwrite', function (s) { s.delete(id); }).then(function () { KHO.meta = KHO.meta.filter(function (f) { return f.id !== id; }); if (SV) return svKhoDel(id); }); }
   function khoClear() { KHO.meta = []; return khoTx('readwrite', function (s) { s.clear(); }).catch(function () { }); }
   function khoDelUnit(uid) { var ids = KHO.meta.filter(function (f) { return f.u === uid; }).map(function (f) { return f.id; }); KHO.meta = KHO.meta.filter(function (f) { return f.u !== uid; }); return khoTx('readwrite', function (s) { ids.forEach(function (i) { s.delete(i); }); }).catch(function () { }); }
   function kbSize(n) { return n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
@@ -10136,11 +10152,11 @@ if (typeof module !== 'undefined') module.exports = XW;
       var v = ev.target.closest('[data-kv]'), d = ev.target.closest('[data-kd]'), x = ev.target.closest('[data-kx]');
       if (v) { var L0 = khoList(u, id, kho), ix = L0.map(function (z) { return z.id; }).indexOf(v.getAttribute('data-kv')); khoView(L0, ix < 0 ? 0 : ix, function (r) { return refLabel(u, id, kho, r); }); }
       if (d) khoGet(d.getAttribute('data-kd')).then(function (r) { if (r) blobOpen(r, 'dl'); });
-      if (x) { var f = KHO.meta.filter(function (z) { return z.id === x.getAttribute('data-kx'); })[0]; if (f) confirmBox('Xóa file ' + f.name + '?', 'File bị xóa khỏi ' + KHO_T[kho].toLowerCase() + ' của ' + e['Họ và tên'] + ', không khôi phục được.', 'Xóa', function () { khoDel(f.id).then(function () { log(KHO_T[kho] + ' ' + id + ': xóa file ' + f.name); draw(); render(); }); }); }
+      if (x) { var f = KHO.meta.filter(function (z) { return z.id === x.getAttribute('data-kx'); })[0]; if (f) confirmBox('Xóa file ' + f.name + '?', 'File bị xóa khỏi ' + KHO_T[kho].toLowerCase() + ' của ' + e['Họ và tên'] + ', không khôi phục được.', 'Xóa', function () { khoDel(f.id).then(function () { log(KHO_T[kho] + ' ' + id + ': xóa file ' + f.name); draw(); render(); }).catch(function(er){showErr('Chưa xóa được tệp hồ sơ',er);}); }); }
     });
     m.addEventListener('change', function (ev) {
       var s = ev.target.closest('[data-kr]'); if (!s) return;
-      khoGet(s.getAttribute('data-kr')).then(function (r) { if (!r) return; r.ref = s.value; return khoPut(r); }).then(function () { draw(); render(); });
+      khoGet(s.getAttribute('data-kr')).then(function (r) { if (!r) return; r.ref = s.value; return khoPut(r); }).then(function () { draw(); render(); }).catch(function(er){showErr('Chưa lưu được liên kết tài liệu',er);});
     });
     if (!KHO.ready) { $('#khB', m).innerHTML = '<p class="muted">Đang mở kho…</p>'; khoLoad().then(draw); } else draw();
   }
@@ -23833,24 +23849,24 @@ function reportPrintOverlay(){if(!state.reportPrint)return'';const d=reportData(
   function svKhoPull(srv) {
     return khoTx('readonly', function (s) { return s.getAll(); }).then(function (all) {
       var loc = {}; (all || []).forEach(function (r) { loc[r.id] = r; });
-      var ops = []; Object.keys(srv).forEach(function (k) { if (k.indexOf('kho:') !== 0) return; var id = k.slice(4), x = srv[k], l = loc[id]; if (!x.meta) return; if (!l || l._sv !== x.ver) { var rec = Object.assign({}, x.meta, { id: id, _sv: x.ver }); ops.push(rec); } delete loc[id]; });
+      var ops = []; Object.keys(srv).forEach(function (k) { if (k.indexOf('kho:') !== 0) return; var id = k.slice(4), x = srv[k], l = loc[id]; if (!x.meta) return; if (!l || l._pending || l._sv !== x.ver) { var rec = Object.assign({}, x.meta, { id: id, _sv: x.ver }); ops.push(rec); } delete loc[id]; });
       var del = Object.keys(loc).filter(function (id) { return loc[id]._sv; }); // file đã bị người khác xóa trên máy chủ
       if (!ops.length && !del.length) return;
       return khoTx('readwrite', function (s) { ops.forEach(function (r) { s.put(r); }); del.forEach(function (id) { s.delete(id); }); });
-    }).catch(function (e) { logErr('Máy chủ: đồng bộ danh sách file kho', e); });
+    }).then(function(){return khoTx('readonly',function(s){return s.getAll();});}).then(function(all){KHO.meta=(all||[]).map(metaOf);KHO.ready=true;}).catch(function (e) { logErr('Máy chủ: đồng bộ danh sách file kho', e); });
   }
   /* ---------- File kho (hồ sơ, hợp đồng đã ký) ---------- */
   function svKhoPut(rec) {
-    if (!SV || !SV.me || !rec || !rec.blob) return Promise.resolve();
-    return new Promise(function (res) { var fr = new FileReader(); fr.onload = function () { res(String(fr.result).replace(/^data:[^,]*,/, '')); }; fr.onerror = function () { res(''); }; fr.readAsDataURL(rec.blob); }).then(function (b64) {
-      var meta = metaOf(rec); delete meta._sv; svState('busy');
+    if (!SV || !SV.me || !rec || !rec.blob) return rec&&rec.kho==='hoso'?Promise.reject(new Error('Chưa đăng nhập hoặc chưa có nội dung tệp hồ sơ.')):Promise.resolve();
+    return new Promise(function (res,rej) { var fr = new FileReader(); fr.onload = function () { res(String(fr.result).replace(/^data:[^,]*,/, '')); }; fr.onerror = function () { if(rec.kho==='hoso')rej(new Error('Không đọc được nội dung tệp hồ sơ.'));else res(''); }; fr.readAsDataURL(rec.blob); }).then(function (b64) {
+      var meta = metaOf(rec); delete meta._sv;delete meta._pending; svState('busy');
       return svApi('kv', { k: 'kho:' + rec.id, v: JSON.stringify({ r: meta, b: b64 }), meta: meta, force: 1 }).then(function (j) {
-        if (!j.ok) { svState('err', j.loi); toast('Chưa lưu được file lên máy chủ', 'err', (rec.ten || '') + ': ' + (j.loi || '')); return; }
-        SV.at = Date.now(); svState('ok'); return khoTx('readwrite', function (s) { s.put(Object.assign({}, rec, { _sv: j.ver })); });
+        if (!j.ok) { svState('err', j.loi); toast('Chưa lưu được file lên máy chủ', 'err', (rec.ten || '') + ': ' + (j.loi || '')); if(rec.kho==='hoso')throw new Error(j.loi||'Máy chủ chưa ghi nhận tệp hồ sơ.');return; }
+        SV.at = Date.now(); svState('ok'); var saved=Object.assign({},rec,{_sv:j.ver});delete saved._pending;return khoTx('readwrite',function(s){s.put(saved);}).then(function(){return saved;});
       });
     });
   }
-  function svKhoDel(id) { if (!SV || !SV.me) return Promise.resolve(); return svApi('kv-xoa', { k: 'kho:' + id }).then(function (j) { if (!j.ok) toast('Chưa xóa được file trên máy chủ', 'err', j.loi || ''); }); }
+  function svKhoDel(id,strict) { if (!SV || !SV.me) return strict?Promise.reject(new Error('Chưa đăng nhập máy chủ.')):Promise.resolve(); return svApi('kv-xoa', { k: 'kho:' + id }).then(function (j) { if (!j.ok) {toast('Chưa xóa được file trên máy chủ', 'err', j.loi || '');if(strict)throw new Error(j.loi||'Máy chủ chưa xóa tệp hồ sơ.');} }); }
   function svKhoGet(id, rec) {
     if (!SV || (rec && rec.blob) || !rec) return Promise.resolve(rec);
     return svApi('kv?k=' + encodeURIComponent('kho:' + id)).then(function (j) {
