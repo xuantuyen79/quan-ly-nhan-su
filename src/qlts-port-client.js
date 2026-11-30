@@ -7,9 +7,21 @@ window.addEventListener('message',function(e){if(e.source!==parent||e.origin!==P
 NAV=NAV.filter(function(g){return g.n!=='Nhân sự';}).map(function(g){return {n:g.n,ds:g.ds.filter(function(x){return x[0]!=='phan-quyen';})};});
 ['themNV','suaNV','xoaNV','nhapNV'].forEach(function(k){QUYEN_ACT[k]='qlns.employee-editor';});
 var sourceLaQT=laQT;laQT=function(){return false;};
-// Route-scoped visual integration; the existing renderer, permissions and actions are unchanged.
+// UI-only mapping from the enclosing QLNS theme; no settings, API or data are changed.
+function portQlnsTheme(){
+  var root=parent.document.documentElement,c=parent.getComputedStyle(root),body=document.body;
+  var tokens={'--bg':'--paper','--card':'--surface','--text':'--ink','--ink':'--ink','--muted':'--muted','--faint':'--faint','--line':'--line','--line-soft':'--line','--line2':'--surface-2','--soft':'--pri-soft','--soft2':'--surface-2','--accent':'--pri','--accent-h':'--pri-2','--field':'--line-2','--field-h':'--pri','--row-h':'--surface-2','--g-accent':'--act-grad','--g-accent-h':'--pri-2','--red':'--danger','--red-bg':'--danger-soft','--green':'--pri','--green-bg':'--pri-soft','--yellow':'--warn','--yellow-bg':'--warn-soft','--blue':'--info','--blue-bg':'--info-soft','--qlns-popup-shadow':'--shadow-pop','--qlns-table-heading':'--pri-ink'};
+  Object.keys(tokens).forEach(function(k){var v=c.getPropertyValue(tokens[k]).trim();if(v)body.style.setProperty(k,v);});
+  body.style.fontFamily=parent.getComputedStyle(parent.document.body).fontFamily;
+}
 var portCatalogRender=render;
-render=function(){document.body.classList.toggle('qlts-qlns-catalog',!!S.route&&['tong-quan','tai-san'].indexOf(S.route.name)>=0);return portCatalogRender.apply(this,arguments);};
+render=function(){document.body.classList.add('qlts-qlns-catalog');portQlnsTheme();return portCatalogRender.apply(this,arguments);};
+document.body.classList.add('qlts-qlns-catalog');portQlnsTheme();
+var portThemeObserver=new MutationObserver(portQlnsTheme);
+portThemeObserver.observe(parent.document.documentElement,{attributes:true,attributeFilter:['data-theme','data-color','style']});
+var portSystemTheme=parent.matchMedia('(prefers-color-scheme: dark)');
+portSystemTheme.addEventListener('change',portQlnsTheme);
+window.addEventListener('unload',function(){portThemeObserver.disconnect();portSystemTheme.removeEventListener('change',portQlnsTheme);});
 function portStart(){veKhung();return api('bootstrap').then(function(d){setData(d);apQuyen();S.route=d.initialAsset?parseH('ts/'+encodeURIComponent(d.initialAsset)):parseH(d.initialRoute||location.hash||'tai-san');render();}).catch(function(e){$('#pg').textContent=e.message;});}
 window.addEventListener('hashchange',function(){if(S.d)go(location.hash,true);});
 // Approved integration: the original dashboard KPI and list share a screen.

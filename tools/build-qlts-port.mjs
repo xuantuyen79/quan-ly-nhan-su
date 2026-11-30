@@ -52,6 +52,10 @@ source=source.replace("so = (M.kyHieu || 'BB') + '/' + nam + '/001'", "so = '001
 source=source.split('\n').map(line=>line.includes('data-mau="chung.quocHieu"')?"      form = '' +":line).join('\n');
 source=source.replace("esc((L.kyHieu || 'BB') + '/' + hn().slice(0, 4) + '/001')", "esc('001/' + hn().slice(0, 4) + '/' + (L.kyHieu || 'BB'))");
 source=source.replace("(cur === 'Cấp phát' ? 'BBBG' : 'BBKK') + '/' + hn().slice(0, 4) + '/001'", "'001/' + hn().slice(0, 4) + '/' + (cur === 'Cấp phát' ? 'BBBG' : 'BBKK')");
+// The embedded document uses the QLNS canvas; functional component surfaces stay unchanged.
+const outerBackground='background:linear-gradient(180deg,#EAF2FB 0,var(--bg) 260px) no-repeat,var(--bg);';
+if(!source.includes(outerBackground))throw new Error('Source outer background seam changed');
+source=source.replace(outerBackground,'background:transparent;');
 // Source sticky cells can paint outside the scroll box over its following sibling.
 source=source.replace('</head>','<style>.ksb-hscroll{position:relative;z-index:7}/* QLNS owns the single navigation rail; keep source IDs for its existing render hooks. */.app>.sb,.sb-nen,.tb .tb-menu{display:none!important}.app,.main{width:100%;max-width:100%;min-width:0}.pg{min-width:0;max-width:100%;box-sizing:border-box}</style></head>');
 const pgRule='.pg{min-width:0;max-width:100%;box-sizing:border-box}';
