@@ -15,7 +15,7 @@ export async function authorizeAssetWriter(db,user,unitId){
   const chunks=await db.prepare("SELECT v FROM qt_part WHERE k='settings' ORDER BY i").all();
   const settings=await decodeUnit(chunks.results.map(x=>x.v).join(''),m.z),pq=settings.pq;
   const person=pq?.users?.find(x=>x.nv===user.ma&&!x.off),role=pq?.roles?.find(x=>x.id===person?.role);
-  if(!pq?.on||!person||!(role?.sys||role?.q?.taisan==='s')||person.pb?.length||person.dv&&person.dv!=='all'&&!(Array.isArray(person.dv)?person.dv.some(d=>(typeof d==='string'?d:d?.id)===unitId):person.dv===unitId))fail('Không có quyền sửa tài sản trong đơn vị này',403);
+  if(!pq?.on||!person||!(role?.sys||(person.qx && Object.prototype.hasOwnProperty.call(person.qx,'taisan')?person.qx.taisan:role?.q?.taisan)==='s')||person.pb?.length||person.dv&&person.dv!=='all'&&!(Array.isArray(person.dv)?person.dv.some(d=>(typeof d==='string'?d:d?.id)===unitId):person.dv===unitId))fail('Không có quyền sửa tài sản trong đơn vị này',403);
  }
 }
 export async function assetsTransactionAPI(db,user,body,context={}){
