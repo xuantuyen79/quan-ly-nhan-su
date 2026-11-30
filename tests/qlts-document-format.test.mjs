@@ -21,3 +21,12 @@ test('global settings logo reaches newly frozen document while prior archive sta
  const next=run(u,'recordMove',{loai:'Cấp phát',ds:['DEV-F1'],ngay:day,nguoiNhan:'A'},'DEV',day+'T08:00:00Z',{logo}).unit;
  assert(doc(next,'gd','001/2026/BBBG').includes(logo));assert.deepEqual(next.ts.ksbDocuments['gd|OLD'],u.ts.ksbDocuments['gd|OLD']);assert.deepEqual(next.brand,u.brand);
 });
+test('all shared KSB headers include Thuận Giao on a single line without altering logo sizing',()=>{
+ const u=base();u.ts.ksbTemplates.chung.noiLap='';
+ for(const type of ['Cấp phát','Thu hồi','Luân chuyển','Bảo trì','Thanh lý','Kiểm kê','Nhân viên']){
+  const html=doc(u,'preview',type);
+  assert.match(html,/<td class="ngay-in">Thuận Giao, ngày \d{2} tháng \d{2} năm \d{4}<\/td>/);
+  assert.match(html,/\.ngay-in\{[^}]*white-space:nowrap/);
+  assert.match(html,/\.dau-logo img\{display:block;max-width:140px;max-height:72px;width:auto;height:auto\}/);
+ }
+});

@@ -1145,9 +1145,7 @@ function bbKK(dot, mau) {
     }) };
 }
 function diaDanhBB(C, cd) {
-  if (String(C.noiLap || '').trim()) return String(C.noiLap).trim();
-  var p = String(cd.diaChi || '').split(',').map(function (x) { return x.trim(); }).filter(String);
-  return p.length ? p[p.length - 1] : '';
+  return 'Thuận Giao';
 }
 function htmlBB(bb, mau, pdf) {
   var C = mau.chung, M = mau[bb.kieu] || mau['Cấp phát'], cd = S.d.caiDat, p = String(bb.ngay || hn()).split('-');
@@ -1190,7 +1188,7 @@ function htmlBB(bb, mau, pdf) {
     'td.cty{width:46%;font-weight:bold;text-transform:uppercase;font-size:.88em}table.lg{border-collapse:collapse;margin:0 auto}td.lg-a{width:1%;vertical-align:middle!important;padding-right:10px!important}td.lg-a img{max-height:54px;max-width:96px;display:block}td.lg-c{vertical-align:middle!important}.so{font-weight:normal;text-transform:none;margin-top:4px}.dc{font-weight:normal;text-transform:none;font-size:.92em;margin-top:2px}' +
     'td.qh{font-weight:bold;font-size:.88em}.dl{font-size:1.08em;text-decoration:underline}' +
     '.ngay-lap{text-align:right;font-style:italic;margin-top:10px}' +
-    (dauLogo ? '.dau-logo{display:flex;align-items:center;gap:16px;margin-bottom:12px}.dau-logo img{display:block;max-width:140px;max-height:72px;width:auto;height:auto}table.dau-thong-tin{width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 18px}table.dau-thong-tin td{padding:0;vertical-align:top}table.dau-thong-tin .so-in{width:40%;padding-right:12px;text-align:left;overflow-wrap:break-word}table.dau-thong-tin .ngay-in{text-align:right;font-style:italic;overflow-wrap:break-word}' : '') +
+    (dauLogo ? '.dau-logo{display:flex;align-items:center;gap:16px;margin-bottom:12px}.dau-logo img{display:block;max-width:140px;max-height:72px;width:auto;height:auto}table.dau-thong-tin{width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 18px}table.dau-thong-tin td{padding:0;vertical-align:top}table.dau-thong-tin .so-in{width:40%;padding-right:12px;text-align:left;overflow-wrap:break-word}table.dau-thong-tin .ngay-in{text-align:right;font-style:italic;white-space:nowrap;overflow-wrap:normal}' : '') +
     'h1{text-align:center;font-size:1.22em;margin:18px 0 12px;text-transform:uppercase}' +
     'p{margin:6px 0}p.ben{margin:6px 0 2px}.thut{display:inline-block;margin-left:22px;min-width:220px}' +
     'table.ds{width:100%;border-collapse:collapse;margin:8px 0 10px;font-size:.92em}table.ds th,table.ds td{border:1px solid #000;padding:4px 6px;vertical-align:top}' +

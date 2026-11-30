@@ -42,6 +42,12 @@ source=source.replaceAll("'drive:'","'kho:'").replaceAll('Ảnh lưu vào thư m
 source=source.replace("+ ' PDF vào kho QLNS');", "+ (S.d.pdfReady?' PDF':'') + ' vào kho QLNS');").replaceAll('Chưa lưu được PDF vào kho QLNS:','Chưa lưu được chứng từ vào kho QLNS:');
 source=source.replace("'Đang ở ' + esc(a.viTri || 'kho')", "(a.viTri ? 'Đang ở ' + esc(a.viTri) : T==='Trong kho'||a.nguonQLTS==='Trong kho'?'Đang ở kho':'Chưa ghi nhận vị trí')");
 // KSB common heading and new identifier presentation; issued HTML is served unchanged.
+// KSB locality belongs to the shared header for new previews/documents only.
+const localityStart=source.indexOf('function diaDanhBB(C, cd) {'),localityEnd=source.indexOf('\n}',localityStart)+2;
+if(localityStart<0||localityEnd<2)throw new Error('Document locality seam changed');
+source=source.slice(0,localityStart)+"function diaDanhBB(C, cd) {\n  return 'Thuận Giao';\n}"+source.slice(localityEnd);
+source=source.replace('.ngay-in{text-align:right;font-style:italic;overflow-wrap:break-word}', '.ngay-in{text-align:right;font-style:italic;white-space:nowrap;overflow-wrap:normal}');
+
 source=source.replace('chung: { quocHieu: true,','chung: { quocHieu: false,').replace("  m['Kiểm kê'].kyHieu = 'BBKK';", "  m['Kiểm kê'].kyHieu = 'BBKK';\n  m.chung.quocHieu = false;");
 const headingStart=source.indexOf('  var dauLogo = !!C.logo'),headingEnd=source.indexOf('  // thông tin trống',headingStart);
 if(headingStart<0||headingEnd<0)throw new Error('Document heading seam changed');
