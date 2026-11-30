@@ -4763,6 +4763,7 @@ if (typeof module !== 'undefined') module.exports = XW;
     { id: 'caidat', g: 'ht', t: 'Cài đặt', st: 'ok', k: 'cai dat nguong xoa du lieu' }
   ];
   MODS.push(
+    {id:'report-KSB_CHILDREN',g:'reports',t:'Thống kê người phụ thuộc',st:'ok',rpt:1,perm:'nv',k:'con tre em phuc loi'},
     {id:'report-K03',g:'reports',t:'Báo cáo tổng hợp nhân sự',st:'ok',rpt:1,perm:'nv',k:'bao cao KSB'},
     {id:'report-F31',g:'reports',t:'Trạng thái nhân viên hàng ngày',st:'ok',rpt:1,perm:'cc',k:'bao cao KSB'},
     {id:'report-F32',g:'reports',t:'Nhật ký nhập dữ liệu',st:'ok',rpt:1,perm:'nhap',k:'bao cao KSB'},
@@ -6596,7 +6597,7 @@ if (typeof module !== 'undefined') module.exports = XW;
       h += miss.length ? '<div class="notice warn">' + ic('info') + '<div><b>Hồ sơ còn thiếu ' + miss.length + '/' + NEED.length + ' thông tin:</b> ' + esc(miss.join(', ')) + '.<div class="link-row" style="margin-top:8px"><button class="btn btn-sm btn-primary" data-act="nv-edit" data-u="' + u.id + '" data-id="' + esc(id) + '">Bổ sung ngay</button></div></div></div>' : '<div class="notice">' + ic('check') + '<div>Hồ sơ đủ ' + NEED.length + ' thông tin cơ bản (cần cho hợp đồng, BHXH, trả lương).</div></div>';
       h += '<div class="dr-sec"><h4>Thông tin cá nhân</h4><dl class="kv2">' + kvRows(e, [['Mã NV'], ['Họ và tên'], ['Giới tính'], ['Ngày sinh'], ['Dân tộc'], ['Quê quán'], ['Địa chỉ thường trú'], ['Số điện thoại'], ['Email công ty'], ['Tình trạng hôn nhân'], ['Số người phụ thuộc']]) + ksbEducationInfo(u, e) + '</dl></div>' +
         '<div class="dr-sec"><h4>Giấy tờ, bảo hiểm, ngân hàng <button class="btn btn-sm" data-sens style="margin-left:8px">' + (S.showSens ? 'Ẩn số' : 'Hiện số') + '</button></h4><dl class="kv2">' + kvRows(e, [['Số CCCD/Mã số thuế', 'Số CCCD / MST', 1], ['Ngày cấp CCCD'], ['Số sổ BHXH', 'Số sổ BHXH', 1], ['Ngân hàng'], ['Số tài khoản', 'Số tài khoản', 1]]) + '</dl></div>' +
-        '<div class="dr-sec"><h4>Công việc</h4><dl class="kv2">' + kvRows(e, [['Phòng ban'], ['Chức vụ'], ['Chức danh công việc']]) + '<dt>Kiêm nhiệm</dt><dd class="kn-dd">' + knProfileHtml(u, id) + '</dd>' + kvRows(e, [['Tổ/Ca'], ['Ngày vào làm'], ['Trạng thái', 'Trạng thái (theo file)'], ['Ngày nghỉ việc']]) + '<dt>Thâm niên</dt><dd>' + (seniority(e, R) === '' ? '<span class="faint">— (chưa có ngày vào làm)</span>' : String(seniority(e, R)).replace('.', ',') + ' năm') + '</dd><dt>Hợp đồng hiện tại</dt><dd>' + (cur ? esc(cur['Loại hợp đồng'] + ' · ' + HRR.contractState(cur, r) + (cur['Ngày hết hạn'] ? ' · hết hạn ' + vn(cur['Ngày hết hạn']) : '')) : '<span class="faint">—</span>') + '</dd><dt>Lương cơ bản hiện tại</dt><dd>' + (function () { var s = HRR.salaryAt(id, r, byHd, byLs); return s ? fmtInt(s.amount) + ' <span class="faint">(' + esc(s.src) + ')</span>' : '—'; })() + '</dd></dl></div>' + ksbOtherHtml(e) + accSecHtml(u, e, id, st);
+        '<div class="dr-sec"><h4>Công việc</h4><dl class="kv2">' + kvRows(e, [['Phòng ban'], ['Chức vụ'], ['Chức danh công việc']]) + '<dt>Kiêm nhiệm</dt><dd class="kn-dd">' + knProfileHtml(u, id) + '</dd>' + kvRows(e, [['Tổ/Ca'], ['Ngày vào làm'], ['Trạng thái', 'Trạng thái (theo file)'], ['Ngày nghỉ việc']]) + '<dt>Thâm niên</dt><dd>' + (seniority(e, R) === '' ? '<span class="faint">— (chưa có ngày vào làm)</span>' : String(seniority(e, R)).replace('.', ',') + ' năm') + '</dd><dt>Hợp đồng hiện tại</dt><dd>' + (cur ? esc(cur['Loại hợp đồng'] + ' · ' + HRR.contractState(cur, r) + (cur['Ngày hết hạn'] ? ' · hết hạn ' + vn(cur['Ngày hết hạn']) : '')) : '<span class="faint">—</span>') + '</dd><dt>Lương cơ bản hiện tại</dt><dd>' + (function () { var s = HRR.salaryAt(id, r, byHd, byLs); return s ? fmtInt(s.amount) + ' <span class="faint">(' + esc(s.src) + ')</span>' : '—'; })() + '</dd></dl></div>' + ksbFamilyView(e) + ksbOtherHtml(e) + accSecHtml(u, e, id, st);
     } else if (tab === 'ct') {
       h += dcTabHtml(u, e, id);
     } else if (tab === 'time') {
@@ -7852,6 +7853,63 @@ if (typeof module !== 'undefined') module.exports = XW;
     return '<div class="field"><label for="' + id + '">' + label + '</label><select class="input" id="' + id + '">' + opt('', '— Chọn —', val) + (has ? '' : opt(val, val + ' (đang ghi)', val)) + list.map(function (o) { return opt(o, o, val); }).join('') + '</select></div>';
   }
   function uniq(u, k) { var o = {}; u.data.NV.forEach(function (e) { if (e[k]) o[e[k]] = 1; }); return Object.keys(o).sort(); }
+  /* KSB family: NV row only; legacy payroll inputs are never overwritten. */
+  function ksbFamilySummaryHtml(e, at) {
+    var x=KSBFamily.familySummary(e,at),n=function(v){return v===''?'Chưa cập nhật':esc(v);};
+    return '<p class="faint">Tính đến '+vn(at)+': '+(x.error?'Dữ liệu chi tiết chưa đọc được; giữ nguyên bản lưu.':!x.entered?'Chưa nhập danh sách chi tiết – chưa đối chiếu.':'Danh sách: <b>'+x.dependents+'</b> người được đánh dấu còn hiệu lực · <b>'+x.children+'</b> con · <b>'+x.underSix+'</b> con ≤6 tuổi'+(x.unknownBirth?' · '+x.unknownBirth+' con chưa xác định tuổi.':'.'))+'</p><p class="faint">Số người phụ thuộc hiện có: <b>'+n(x.legacyDependents)+'</b> · Số con ≤6 tuổi hiện có: <b>'+n(x.legacyUnderSix)+'</b>. Chưa đối chiếu với cơ cấu/điều chỉnh của từng kỳ lương; giữ nguyên số tính lương, không tự xác nhận điều kiện giảm trừ.</p>';
+  }
+  function ksbFamilyInputRow(p) {
+    function inp(k,type,label){return '<input class="input" data-family-field="'+k+'" aria-label="'+label+'" type="'+(type||'text')+'" value="'+esc(p[k]||'')+'"'+(k==='name'?' required':'')+'>';}
+    return '<tr data-family-row="'+esc(p.id)+'"><td>'+inp('name','text','Họ tên người thân')+'</td><td>'+inp('birth','date','Ngày sinh người thân')+'</td><td><select class="input" data-family-field="relation" aria-label="Mối quan hệ">'+opt('','— Chọn —',p.relation)+KSBFamily.RELATIONS.map(function(r){return opt(r,r,p.relation);}).join('')+'</select></td><td>'+inp('identity','text','CC/CCCD người thân')+'</td><td>'+inp('address','text','Cư trú người thân')+'</td><td>'+inp('start','date','Ngày bắt đầu phụ thuộc')+'</td><td>'+inp('end','date','Ngày kết thúc phụ thuộc')+'</td><td><label class="radio"><input type="checkbox" data-family-field="dependent"'+(p.dependent?' checked':'')+'> Người phụ thuộc</label></td><td>'+inp('note','text','Ghi chú người thân')+'</td><td><button type="button" class="btn btn-sm" data-family-remove>Xóa</button></td></tr>';
+  }
+  function ksbFamilyForm(e) {
+    var d=KSBFamily.familyRead(e);
+    return '<div class="dr-sec" id="ksbFamilyForm"><h4>Người thân &amp; Người phụ thuộc</h4>'+'<div data-family-summary>'+ksbFamilySummaryHtml(e,refDate())+'</div>'+(d.error?'<div class="notice">Chưa chỉnh sửa danh sách này được vì định dạng bản lưu không hợp lệ. Không ghi đè dữ liệu cũ.</div>':'<div class="tbl-wrap"><table class="tbl" style="min-width:1500px"><thead><tr>'+['Họ và tên *','Ngày sinh','Mối quan hệ','CC/CCCD','Cư trú','Bắt đầu phụ thuộc','Kết thúc phụ thuộc','Đăng ký','Ghi chú',''].map(function(t){return '<th>'+t+'</th>';}).join('')+'</tr></thead><tbody>'+d.people.map(ksbFamilyInputRow).join('')+'</tbody></table></div><button type="button" class="btn btn-sm" data-family-add style="margin-top:10px">+ Thêm người thân</button><p class="faint">Lưu cùng hồ sơ nhân viên. Trẻ em được thống kê theo quan hệ Con, độc lập với checkbox Người phụ thuộc.</p>')+'</div>';
+  }
+  function ksbBindFamily(m) {
+    var box=$('#ksbFamilyForm',m);if(!box)return;
+    box._dirty=false;
+    function changed(){box._dirty=true;var people=$$('[data-family-row]',box).map(function(tr){var p={id:tr.getAttribute('data-family-row')};$$('[data-family-field]',tr).forEach(function(el){p[el.getAttribute('data-family-field')]=el.type==='checkbox'?el.checked:el.value;});return p;}),draft=Object.assign({},e);draft[KSBFamily.FAMILY_FIELD]=JSON.stringify({version:1,people:people});$('[data-family-summary]',box).innerHTML=ksbFamilySummaryHtml(draft,refDate());}
+    var e=m._familyEmployee||{};box.addEventListener('input',changed);box.addEventListener('change',changed);
+    box.addEventListener('click',function(ev){var b=ev.target.closest('[data-family-add],[data-family-remove]');if(!b||pqRoNow())return;ev.preventDefault();box._dirty=true;if(b.hasAttribute('data-family-add')){$('tbody',box).insertAdjacentHTML('beforeend',ksbFamilyInputRow({id:crypto.randomUUID()}));}else b.closest('tr').remove();changed();});
+  }
+  function ksbReadFamilyForm(m) {
+    var box=$('#ksbFamilyForm',m);if(!box||!box._dirty)return null;
+    var people=$$('[data-family-row]',box).map(function(tr){var p={id:tr.getAttribute('data-family-row')};$$('[data-family-field]',tr).forEach(function(el){p[el.getAttribute('data-family-field')]=el.type==='checkbox'?el.checked:el.value;});return p;});
+    return KSBFamily.familyPack(people,HR.isoToday());
+  }
+  function ksbFamilyView(e) {
+    var d=KSBFamily.familyRead(e),h='<div class="dr-sec"><h4>Người thân &amp; Người phụ thuộc</h4>'+ksbFamilySummaryHtml(e,refDate());
+    if(d.people.length)h+='<div class="tbl-wrap"><table class="tbl"><thead><tr>'+['Họ tên','Ngày sinh','Quan hệ','CC/CCCD','Cư trú','Bắt đầu','Kết thúc','Người phụ thuộc','Ghi chú'].map(function(t){return '<th>'+t+'</th>';}).join('')+'</tr></thead><tbody>'+d.people.map(function(p){return '<tr>'+[p.name,p.birth?vn(p.birth):'',p.relation,S.showSens?p.identity:hsMask(p.identity),S.showSens?p.address:(p.address?'Đã lưu (ẩn)':''),p.start?vn(p.start):'',p.end?vn(p.end):'',p.dependent?'Có':'Không',p.note].map(function(v){return '<td>'+esc(v||'')+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>';
+    return h+'</div>';
+  }
+  /* Children welfare report: existing read-only report API and NV permissions. */
+  function ksbChildrenCols(){return ['Công ty','Phòng ban','Mã nhân viên','Họ và tên nhân viên','Họ và tên người thân','Ngày sinh','Tuổi tại ngày chốt','Nhóm tuổi','Quan hệ','Ghi chú','Cần đối chiếu trùng','Đánh dấu phụ thuộc','Hiệu lực tại ngày chốt','Bắt đầu phụ thuộc','Kết thúc phụ thuộc'];}
+  function ksbChildrenValues(r){return [r.company,r.dept,r.code,r.name,r.relative||r.child,r.birth?vn(r.birth):'',r.age===null?'':r.age,r.group,r.relation,r.note,r.duplicate?'Có thể trùng con của nhân viên khác':'',r.marked?'Có':'Không',r.marked?(r.effective?'Còn hiệu lực':'Chưa/không còn hiệu lực'):'Chưa đánh dấu',r.start?vn(r.start):'',r.end?vn(r.end):''];}
+  function ksbChildrenWorkbook(d){var sums=[];[['employees','Theo nhân viên'],['departments','Theo phòng ban'],['companies','Theo công ty'],['ages','Theo nhóm tuổi'],['relations','Theo mối quan hệ']].forEach(function(g){d.summary[g[0]].forEach(function(x){sums.push([g[1],x.name,x.count]);});});return [{name:'Người phụ thuộc',title:'Thống kê người phụ thuộc',note:'Ngày chốt: '+vn(d.cutoff),cols:ksbChildrenCols().map(function(t){return {t:t};}),rows:d.rows.map(ksbChildrenValues)},{name:'Tổng hợp',note:'Ngày chốt: '+vn(d.cutoff),cols:[{t:'Nhóm tổng hợp'},{t:'Đối tượng'},{t:'Số người'}],rows:sums}];}
+  function ksbChildrenReportState(){return ps('ksbChildren',{unit:'',dept:'',year:HR.isoToday().slice(0,4),cutoff:HR.isoToday(),ageGroup:'all',status:'active',relation:'all',registration:'all'});}
+  var KSB_CHILD_REPLY=null,KSB_CHILD_KEY='',KSB_CHILD_LOADING='',KSB_CHILD_ERROR='',KSB_CHILD_TURN=0;
+  function ksbChildrenQuery(){var f=ksbChildrenReportState(),us=selUnits();if(!f.relation)f.relation='all';if(!f.registration)f.registration='all';if(f.unit&&!us.some(function(u){return u.id===f.unit;})){f.unit='';f.dept='';}return new URLSearchParams({id:'KSB_CHILDREN',units:f.unit||us.map(function(u){return u.id;}).join(','),dept:f.dept,date:f.cutoff,year:f.year,ageGroup:f.ageGroup,status:f.status,relation:f.relation,registration:f.registration}).toString();}
+  function ksbChildrenLoad(key){if(KSB_CHILD_LOADING===key)return;KSB_CHILD_LOADING=key;var turn=++KSB_CHILD_TURN;svApi('bao-cao?'+key).then(function(j){if(turn!==KSB_CHILD_TURN)return;KSB_CHILD_LOADING='';KSB_CHILD_KEY=key;KSB_CHILD_ERROR=j.ok?'':j.loi||'Không đọc được báo cáo';KSB_CHILD_REPLY=j.ok?j:null;if(curPage==='report-KSB_CHILDREN')render();},function(){if(turn!==KSB_CHILD_TURN)return;KSB_CHILD_LOADING='';KSB_CHILD_KEY=key;KSB_CHILD_ERROR='Không kết nối được máy chủ';KSB_CHILD_REPLY=null;if(curPage==='report-KSB_CHILDREN')render();});}
+  PAGES['report-KSB_CHILDREN']=function(){
+    var f=ksbChildrenReportState(),key=ksbChildrenQuery();if(KSB_CHILD_KEY!==key){ksbChildrenLoad(key);return pageHead('Thống kê người phụ thuộc')+'<p>Đang đọc dữ liệu…</p>';}
+    var j=KSB_CHILD_REPLY,data=j&&j.data,us=selUnits();
+    var filters='<div class="filters card card-pad">'+selectBox('kcfUnit','Công ty',[['','Các công ty đang chọn']].concat(us.map(function(u){return [u.id,u.name];})),f.unit)+selectBox('kcfDept','Phòng ban',[['','Tất cả phòng ban']].concat((j?.departments||[]).map(function(x){return [x,x];})),f.dept)+field('kcfYear','Năm báo cáo',f.year,' type="number" min="1900" max="9999"')+field('kcfDate','Ngày chốt thống kê',f.cutoff,' type="date"')+selectBox('kcfRelation','Mối quan hệ',[['all','Tất cả'],['Con','Con (tất cả)']].concat(KSBFamily.RELATIONS.map(function(x){return [x,x];})),f.relation)+selectBox('kcfRegistration','Đăng ký phụ thuộc',[['all','Tất cả'],['marked','Đã đánh dấu'],['unmarked','Chưa đánh dấu'],['effective','Còn hiệu lực'],['ineffective','Đã đánh dấu, chưa/không còn hiệu lực']],f.registration)+selectBox('kcfAge','Nhóm tuổi',[['all','Tất cả'],['under16','Dưới 16 tuổi'],['under18','Dưới 18 tuổi']].concat(KSBFamily.AGE_GROUPS.map(function(x){return [x,x];})).concat([['Chưa xác định','Chưa xác định']]),f.ageGroup)+selectBox('kcfStatus','Tình trạng làm việc',[['all','Tất cả'],['active','Đang làm'],['left','Đã nghỉ'],['future','Chưa vào làm']],f.status)+'<button class="btn" data-act="family-june">Ngày 01/06</button></div>';
+    var head=pageHead('Thống kê người phụ thuộc','Tuổi tính theo ngày sinh đầy đủ tại '+vn(f.cutoff)+' · đối chiếu đăng ký phụ thuộc; nhóm Con bao gồm cả con chưa đánh dấu','<button class="btn" data-act="family-export"'+(!data?' disabled':'')+'>Xuất Excel</button>');
+    if(!data)return head+filters+'<div class="notice">'+esc(KSB_CHILD_ERROR||'Chưa có dữ liệu')+'</div>';
+    var notice='<p class="faint">'+data.total+' người thân · '+data.marked+' đã đánh dấu · '+data.effective+' còn hiệu lực · '+data.unmarked+' chưa đánh dấu · '+data.incomplete+' hồ sơ nhân viên chưa nhập danh sách chi tiết'+(data.invalid?' · '+data.invalid+' hồ sơ cần kiểm tra định dạng':'')+'. Không suy ra danh sách chi tiết từ số phụ thuộc cũ. Checkbox không thay cho xác nhận điều kiện giảm trừ. Cảnh báo trùng chỉ để HCNS đối chiếu, không tự gộp/xóa.</p>';
+    var rows=data.rows.map(function(r){return {r:r};}),cols=ksbChildrenCols().map(function(t,i){return {t:t,f:function(x){return ksbChildrenValues(x.r)[i];}};});
+    var sum='<div class="form-grid">'+[['employees','Theo nhân viên'],['departments','Theo phòng ban'],['companies','Theo công ty'],['ages','Theo nhóm tuổi'],['relations','Theo mối quan hệ']].map(function(g){return '<div class="card card-pad"><h3>'+g[1]+'</h3>'+data.summary[g[0]].map(function(x){return '<p>'+esc(x.name)+': <b>'+x.count+'</b></p>';}).join('')+'</div>';}).join('')+'</div>';
+    return head+filters+notice+table('ksb-children',cols,rows,{noExport:true})+sum;
+  };
+  BINDS['report-KSB_CHILDREN']=function(){
+    var f=ksbChildrenReportState(),map={kcfUnit:'unit',kcfDept:'dept',kcfYear:'year',kcfDate:'cutoff',kcfAge:'ageGroup',kcfStatus:'status',kcfRelation:'relation',kcfRegistration:'registration'};
+    Object.keys(map).forEach(function(id){var el=$('#'+id);if(el)el.addEventListener('change',function(){var k=map[id];if(k==='year'){if(!/^\d{4}$/.test(this.value)){toast('Năm báo cáo không hợp lệ','err');return;}var candidate=this.value+f.cutoff.slice(4);f.cutoff=KSBFamily.familyDate(candidate)||this.value+'-02-28';}if(k==='cutoff'){if(!KSBFamily.familyDate(this.value)){toast('Ngày chốt không hợp lệ','err');return;}f.year=this.value.slice(0,4);}f[k]=this.value;if(k==='relation'&&this.value==='Con')f.registration='all';if(k==='unit')f.dept='';render();});});
+  };
+  ACTS['family-june']=function(){var f=ksbChildrenReportState();f.cutoff=f.year+'-06-01';render();};
+  ACTS['family-export']=function(){if(!KSB_CHILD_REPLY?.data||KSB_CHILD_KEY!==ksbChildrenQuery())return;var d=KSB_CHILD_REPLY.data;saveXlsx(ksbChildrenWorkbook(d),'KSB_Thong_ke_nguoi_phu_thuoc_'+d.cutoff+'.xlsx');};
+  /* End KSB family. */
+
   function nvForm(u, e, isNew) {
     e = e || {};
     var pbs = (u.data.PB || []).map(function (p) { return p['Tên phòng ban']; }), cvs = (u.data.CV || []).map(function (c) { return c['Tên chức vụ']; });
@@ -7874,7 +7932,7 @@ if (typeof module !== 'undefined') module.exports = XW;
       '</div></div>' +
       '<div class="dr-sec"><h4>Gia đình, liên hệ khi cần thiết</h4><div class="form-grid g3">' +
       field('fNt', 'Họ tên người thân liên hệ', e['Người thân liên hệ']) + sel('fNtQh', 'Quan hệ', ['Vợ', 'Chồng', 'Bố', 'Mẹ', 'Con', 'Anh', 'Chị', 'Em', 'Khác'], e['Quan hệ với người thân'], 1) +
-      field('fNtSdt', 'SĐT người thân liên hệ', e['SĐT người thân liên hệ'], ' inputmode="tel" maxlength="13"') + '</div></div>' +
+      field('fNtSdt', 'SĐT người thân liên hệ', e['SĐT người thân liên hệ'], ' inputmode="tel" maxlength="13"') + '</div></div>' + ksbFamilyForm(e) +
       '<div class="dr-sec"><h4>Bảo hiểm, ngân hàng</h4><div class="form-grid g3">' +
       field('fBh', 'Số sổ BHXH', e['Số sổ BHXH'], ' maxlength="30"') + sel('fNh', 'Ngân hàng', uniq(u, 'Ngân hàng'), e['Ngân hàng'], 1) + field('fTk', 'Số tài khoản', e['Số tài khoản'], ' inputmode="numeric" maxlength="20"') + '</div></div></div>';
   }
@@ -7949,7 +8007,7 @@ if (typeof module !== 'undefined') module.exports = XW;
     var qrBar = '<div class="qr-bar" id="fQrBar"><button type="button" class="btn btn-sm" id="fQr">' + ic('files', 15) + 'Điền từ ảnh CCCD</button><span class="faint">Chọn ảnh chụp <b>mặt trước CCCD có mã QR</b> (rõ, không lóa) – phần mềm đọc mã QR ngay trên máy này, ảnh không gửi đi đâu và không được lưu lại.</span><input type="file" id="fQrF" accept="image/*" hidden></div><div id="fQrRes"></div>';
     var m = modal(isNew ? 'Thêm nhân sự' : e['Họ và tên'], isNew ? 'Trường có dấu * là bắt buộc. Thêm xong có thể cấp tài khoản và lập hợp đồng.' : (isMulti() ? shortUnit(u.name) + ' · ' : '') + id + ' · ' + ST_TXT[st], unitPick + qrBar + '<div id="fBody">' + nvForm(u, e, isNew) + '</div>' + foot);
     m.querySelector('.modal').classList.add('lg');
-    function bindAll() { $$('.dbox', m).forEach(bindDbox); ksbBindOther(m); var ld = $('#fLd', m); if (ld) ld.addEventListener('change', function () { var h = $('#fLdH', m); if (h) h.innerHTML = ldHint(ld.value); }); }
+    function bindAll() { $$('.dbox', m).forEach(bindDbox); ksbBindOther(m); m._familyEmployee=e||{}; ksbBindFamily(m); var ld = $('#fLd', m); if (ld) ld.addEventListener('change', function () { var h = $('#fLdH', m); if (h) h.innerHTML = ldHint(ld.value); }); }
     bindAll();
     $('#fQr', m).addEventListener('click', function () { $('#fQrF', m).click(); });
     $('#fQrF', m).addEventListener('change', function () { var f = this.files && this.files[0]; this.value = ''; if (f) cccdFill(m, f); });
@@ -7990,6 +8048,7 @@ if (typeof module !== 'undefined') module.exports = XW;
     var em = v('fEm'); if (em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return bad('fEm', 'Email chưa đúng');
     var npt = v('fNpt'); if (npt && !/^\d{1,2}$/.test(npt)) return bad('fNpt', 'Số người phụ thuộc là số');
     var con6 = v('fCon6'); if (con6 && !/^\d{1,2}$/.test(con6)) return bad('fCon6', 'Số con từ 6 tuổi trở xuống là số');
+    var familyValue;try{familyValue=ksbReadFamilyForm(m);}catch(error){toast(error.message,'err');return false;}
     var ntS = v('fNtSdt').replace(/[\s.\-]/g, ''); if (ntS && !/^0\d{9}$/.test(ntS)) return bad('fNtSdt', 'SĐT người thân cần 10 số, bắt đầu bằng 0');
     if (ntS && ntS === v('fSdt').replace(/[\s.\-]/g, '')) return bad('fNtSdt', 'SĐT người thân trùng số của chính nhân viên', 'Ghi số của người thân để liên hệ khi cần thiết.');
     if (ntS && !v('fNt')) return bad('fNt', 'Chưa có họ tên người thân', 'Có số điện thoại thì cần ghi người đó là ai.');
@@ -8004,6 +8063,7 @@ if (typeof module !== 'undefined') module.exports = XW;
     var row = { 'Mã NV': id, 'Họ và tên': name, 'Giới tính': v('fGt'), 'Ngày sinh': ns || '', 'Số CCCD/Mã số thuế': cccd, 'Ngày cấp CCCD': nc || '', 'Dân tộc': v('fDt'), 'Quê quán': v('fQq'), 'Địa chỉ thường trú': v('fDc'), 'Số điện thoại': sdt, 'Email công ty': em,
       'Phòng ban': v('fPb'), 'Chức vụ': v('fCv'), 'Chức danh công việc': v('fCd'), 'Tổ/Ca': v('fCa'), 'Loại lao động': v('fLd') === 'Toàn thời gian' && !(e && e['Loại lao động']) ? '' : v('fLd'), 'Ngày vào làm': vao, 'Trình độ': e && e['Trình độ'] || '', 'Tình trạng hôn nhân': v('fHn'), 'Số người phụ thuộc': npt === '' ? '' : +npt, 'Số con từ 6 tuổi trở xuống': con6 === '' ? '' : +con6, 'Người thân liên hệ': v('fNt').replace(/(^|\s)(\S)/g, function (x, a, b) { return a + b.toUpperCase(); }), 'Quan hệ với người thân': v('fNtQh'), 'SĐT người thân liên hệ': ntS, 'Số sổ BHXH': bh, 'Ngân hàng': v('fNh'), 'Số tài khoản': tk, 'Mã chấm công': v('fMcc') };
     Object.assign(row, other);
+    if(familyValue!==null)row[KSBFamily.FAMILY_FIELD]=familyValue;
     if (isNew) {
       row['Trạng thái'] = 'Đang làm việc'; row['Ngày nghỉ việc'] = '';
       editRow(u, 'NV', id, row, 'Thêm nhân sự ' + name + ' (' + id + ') – ' + row['Phòng ban'] + ', vào làm ' + vn(vao));
@@ -8011,7 +8071,7 @@ if (typeof module !== 'undefined') module.exports = XW;
       if (PS.nv2) PS.nv2.tab = HR.dnum(vao) > HR.dnum(refDate()) ? 'future' : 'active';
     } else {
       var patch = {}, ch = [];
-      Object.keys(row).forEach(function (k) { var a = row[k] == null ? '' : String(row[k]), b = e[k] == null ? '' : String(e[k]); if (a !== b) { patch[k] = row[k]; ch.push(/CCCD|BHXH|tài khoản/i.test(k) ? k.toLowerCase() : k.toLowerCase() + ': ' + (isIso(row[k]) ? vn(row[k]) : row[k] === '' ? 'bỏ trống' : row[k])); } });
+      Object.keys(row).forEach(function (k) { var a = row[k] == null ? '' : String(row[k]), b = e[k] == null ? '' : String(e[k]); if (a !== b) { patch[k] = row[k]; ch.push(k===KSBFamily.FAMILY_FIELD?'cập nhật danh sách người thân':/CCCD|BHXH|tài khoản/i.test(k) ? k.toLowerCase() : k.toLowerCase() + ': ' + (isIso(row[k]) ? vn(row[k]) : row[k] === '' ? 'bỏ trống' : row[k])); } });
       if (patch['Phòng ban'] !== undefined || patch['Chức danh công việc'] !== undefined) { // 17/11: ghi lịch sử điều chuyển có ngày hiệu lực
         var dng0 = d('fDcNg'); if (dng0 === null) return bad('fDcNg', 'Ngày hiệu lực chưa đúng', 'Nhập dd/mm/yyyy.'); var dng = dng0 || HR.isoToday(), der = dcBadDate(e, dng), L1 = dcList(u, id); if (der) return bad('fDcNg', der);
         if (L1.length && dng < L1[L1.length - 1].ngay) return bad('fDcNg', 'Ngày hiệu lực trước lần điều chuyển gần nhất (' + vn(L1[L1.length - 1].ngay) + ')', 'Ghi lần điều chuyển cũ ở hồ sơ → tab Quá trình công tác.');
@@ -8582,6 +8642,8 @@ if (typeof module !== 'undefined') module.exports = XW;
     function kv(pairs) { var rows = []; for (var i = 0; i < pairs.length; i += 2) { var a = pairs[i], b = pairs[i + 1] || ['', '']; rows.push('<tr><th>' + esc(a[0]) + '</th><td>' + esc(a[1] == null || a[1] === '' ? '—' : a[1]) + '</td><th>' + esc(b[0]) + '</th><td>' + esc(b[1] == null || b[1] === '' ? '—' : b[1]) + '</td></tr>'); } return '<table class="kv"><tbody>' + rows.join('') + '</tbody></table>'; }
     var st = HR.staffState(e, today, HR.maternitySet(u.data, today));
     html += '<h2>I. Thông tin chung</h2>' + kv([['Mã nhân viên', id], ['Họ và tên', e['Họ và tên']], ['Công ty', u.name], ['Phòng ban', e['Phòng ban']], ['Chức vụ', e['Chức vụ']], ['Chức danh', e['Chức danh công việc']], ['Ngày vào làm', vn(e['Ngày vào làm'])], ['Thâm niên', ksbTenure(e, today)], ['Trạng thái làm việc', ST_TXT[st] || e['Trạng thái']], ['Ngày nghỉ việc', vn(e['Ngày nghỉ việc'])], ['Ngày sinh', vn(e['Ngày sinh'])], ['Giới tính', e['Giới tính']], ['Điện thoại', e['Số điện thoại']], ['Email', e['Email công ty']], ['Địa chỉ thường trú', e['Địa chỉ thường trú']], ['Quê quán', e['Quê quán']], ['Dân tộc', e['Dân tộc']], ['Tình trạng hôn nhân', e['Tình trạng hôn nhân']], ['Số người phụ thuộc', e['Số người phụ thuộc']], ['Số con ≤ 6 tuổi', e['Số con từ 6 tuổi trở xuống']]].filter(function (x) { return ['Địa chỉ thường trú', 'Quê quán', 'Dân tộc', 'Tình trạng hôn nhân'].indexOf(x[0]) < 0 || x[1]; })) + '<h3>Thông tin khác</h3>' + kv(ksbOtherPairs(e));
+    var family=KSBFamily.familySummary(e,today);
+    html += '<h3>Người thân &amp; Người phụ thuộc</h3>' + (family.error ? '<p>Danh sách cần kiểm tra định dạng; giữ nguyên số liệu hiện có.</p>' : !family.entered ? '<p>Chưa nhập danh sách chi tiết – chưa đối chiếu. Giữ nguyên số người phụ thuộc và số con đã lưu ở trên.</p>' : kv([['Người phụ thuộc theo danh sách', family.dependents], ['Số con theo danh sách', family.children], ['Số con ≤6 tuổi theo danh sách', family.underSix], ['Ngày chốt', vn(today)]]) + '<p>Danh sách chưa đối chiếu với số tính lương; không tự xác nhận điều kiện giảm trừ.</p>' + table(['Họ tên', 'Ngày sinh', 'Quan hệ', 'Người phụ thuộc', 'Bắt đầu', 'Kết thúc', 'Ghi chú'], family.people.map(function(p){return [p.name, vn(p.birth), p.relation, p.dependent ? 'Có' : 'Không', vn(p.start), vn(p.end), p.note];})));
     var contracts = (u.data.HD || []).filter(function (x) { return x['Mã NV'] === id; });
     html += '<h2>II. Hợp đồng lao động</h2>' + table(['Số hợp đồng', 'Loại hợp đồng', 'Ngày hiệu lực', 'Ngày hết hạn', 'Trạng thái'], contracts.map(function (x) { return [x['Số hợp đồng'], x['Loại hợp đồng'], vn(x['Ngày hiệu lực']), vn(x['Ngày hết hạn']), HRR.contractState(x, HR.dnum(today))]; }));
     html += '<section class="qualifications"><h2>III. Quá trình công tác</h2>' + table(['Thời gian', 'Đơn vị công tác', 'Vị trí việc làm'], jobs.map(function (x) { return [ksbJobTime(x), x['Đơn vị công tác'] || x['Nơi'], x['Vị trí việc làm'] || x['Nội dung']]; }));
@@ -8723,6 +8785,7 @@ if (typeof module !== 'undefined') module.exports = XW;
       '<button type="button" class="kho-tile" data-act="kho" data-k="hoso" data-u="' + u.id + '" data-id="' + esc(id) + '">' + ic('folder', 28) + '<span><b>Hồ sơ</b><small>' + (nH ? nH + ' file' : 'Chưa có file') + '</small></span></button>' +
       '<button type="button" class="kho-tile" data-act="kho" data-k="hd" data-u="' + u.id + '" data-id="' + esc(id) + '">' + ic('folder', 28) + '<span><b>Hợp đồng đã ký</b><small>' + (nD ? nD + ' file' : 'Chưa có file') + '</small></span></button></div></div>';
     if (typeof tsProfileCard === 'function') h += tsProfileCard(u, id); // 16/11: thiết bị, tài sản đang giữ
+    h += '<div class="card card-pad">'+ksbFamilyView(e)+'</div>';
     h += ksbExperienceHtml(u, e);
     var QC = { 'Học vấn': 'info', 'Chứng chỉ': 'info', 'Công tác trước': 'mute', 'Khen thưởng': 'ok', 'Kỷ luật': 'bad', 'Tại công ty': 'pri' };
     h += '<div class="card card-pad"><div class="card-head"><div><h3>Các mốc tại công ty</h3><p>Khen thưởng, khiển trách và kỷ luật · mới nhất ở trên.</p></div><button class="btn btn-sm" data-act="qt-edit" data-u="' + u.id + '" data-id="' + esc(id) + '">+ Thêm mục</button></div>' +

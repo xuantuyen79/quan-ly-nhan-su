@@ -1,3 +1,4 @@
+import * as KSBFamily from '../src/ksb-family.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -5,7 +6,7 @@ import vm from 'node:vm';
 const html=await readFile(new URL('../src/phan-mem.html',import.meta.url),'utf8');
 const code=html.slice(html.indexOf('  var KSB_LEVELS'),html.indexOf('  /* End KSB personnel profile. */'));
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function context(){const c=vm.createContext({ACTS:{},esc,uLogoOf:u=>u.brand?.logo||'',cmp:(a,b)=>a>b?1:a<b?-1:0,HR:{isoToday:()=> '2026-11-19',dnum:x=>Date.parse(x+'T00:00:00Z')/86400000,staffState:()=> 'working',maternitySet:()=>new Set()},HRR:{contractState:()=> 'Đang hiệu lực'},ST_TXT:{working:'Đang đi làm'},vn:x=>x?x.split('-').reverse().join('/'):'',ymKey:x=>/^\d{2}\/\d{4}$/.test(x)?x.slice(3)+'-'+x.slice(0,2):x.slice(0,7),ymTxt:x=>x||'',dcList:()=>[],DT_ST:{dat:['Đạt'],chua:['Chưa học']},dtPersonRows:()=>[]});vm.runInContext(code,c);return c;}
+function context(){const c=vm.createContext({KSBFamily,ACTS:{},esc,uLogoOf:u=>u.brand?.logo||'',cmp:(a,b)=>a>b?1:a<b?-1:0,HR:{isoToday:()=> '2026-11-19',dnum:x=>Date.parse(x+'T00:00:00Z')/86400000,staffState:()=> 'working',maternitySet:()=>new Set()},HRR:{contractState:()=> 'Đang hiệu lực'},ST_TXT:{working:'Đang đi làm'},vn:x=>x?x.split('-').reverse().join('/'):'',ymKey:x=>/^\d{2}\/\d{4}$/.test(x)?x.slice(3)+'-'+x.slice(0,2):x.slice(0,7),ymTxt:x=>x||'',dcList:()=>[],DT_ST:{dat:['Đạt'],chua:['Chưa học']},dtPersonRows:()=>[]});vm.runInContext(code,c);return c;}
 const job=(f,t)=>({'Từ ngày':f,'Đến ngày':t});
 test('experience unions overlapping, nested, adjacent and leap-day intervals',()=>{const c=context();assert.equal(c.ksbUnionDays([job('2020-01-01','2020-12-31'),job('2020-06-01','2021-01-31'),job('2020-07-01','2020-07-05')]),397);assert.equal(c.ksbUnionDays([job('2020-02-28','2020-02-29'),job('2020-03-01','2020-03-01')]),3);});
 test('missing or invalid dates never fabricate experience',()=>{const c=context();assert.equal(c.ksbUnionDays([]),null);for(const r of [job('2020-02-30','2020-03-01'),job('2022-01-01','2020-01-01'),job('2020-01-01','')])assert.equal(c.ksbUnionDays([r]),null);assert.equal(c.ksbUnionDays([{'Từ tháng':'02/2020','Đến tháng':'02/2020'}]),29);});

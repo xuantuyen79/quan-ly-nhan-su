@@ -1,5 +1,7 @@
+import {familyReportRows,RELATIONS,AGE_GROUPS} from './ksb-family.js';
 // Read-only adapters for the approved KSB HRM UI v0.7.1 report group.
 export const REPORTS = [
+ ['KSB_CHILDREN','Thống kê người phụ thuộc','nv',[]],
  ['K03','Báo cáo tổng hợp nhân sự','nv',[]],
  ['F31','Trạng thái nhân viên hàng ngày','cc',['Tổ chức','Ngày','Điểm danh','Đi muộn','Nghỉ phép','Nhân sự mới','Nghỉ việc']],
  ['F32','Nhật ký nhập dữ liệu','nhap',[]],
@@ -39,7 +41,8 @@ export function reportAccess(user, settings, reportId) {
  const entry=matches[0];if(entry?.off)throw Object.assign(Error('Tài khoản đã ngừng sử dụng.'),{status:403});
  if(!entry&&user.sys)return {all:true,units:null,departments:[],report};
  const role=list(pq?.roles).find(r=>r.id===(entry?entry.role:user.r));
- if(!role||(!role.sys&&!['x','s'].includes(role.q?.[report[2]])))throw Object.assign(Error('Không có quyền xem báo cáo này.'),{status:403});
+ const q=reportId==='KSB_CHILDREN'?{...role?.q,...entry?.qx}:role?.q;
+ if(!role||(!role.sys&&!['x','s'].includes(q?.[report[2]])))throw Object.assign(Error('Không có quyền xem báo cáo này.'),{status:403});
  const units=!entry||entry.dv==='all'?null:list(entry.dv).map(x=>typeof x==='string'?x:x?.id).filter(Boolean);
  const departments=list(entry?.pb).filter(x=>typeof x==='string'&&x);
  return {all:!!role.sys,units,departments,report};
@@ -114,6 +117,7 @@ export async function reportsAPI(db,user,params,today) {
  const query={today:asof||today,year:params.get('year'),from:params.get('from'),to:params.get('to'),dept,month:params.get('month'),date:params.get('date')};
  if(query.from&&!iso(query.from)||query.to&&!iso(query.to)||query.date&&!iso(query.date))throw Object.assign(Error('Ngày báo cáo không hợp lệ.'),{status:400});
  const orgs=units.map(u=>({id:u.id,name:u.name})),departments=[...new Set(units.flatMap(u=>list(u.data.NV).map(e=>deptAt(u,e,today)).concat(list(u.data.PB).map(p=>p['Tên phòng ban']),list(u.dc).flatMap(d=>[d.pbCu,d.pbMoi]))).filter(x=>x&&(!scope.departments.length||scope.departments.includes(x))))].sort((a,b)=>a.localeCompare(b,'vi'));
+ if(id==='KSB_CHILDREN'){const cutoff=query.date||today,ageGroup=params.get('ageGroup')||'all',status=params.get('status')||'all',relation=params.get('relation')||'all',registration=params.get('registration')||'all';if(!['all','Con',...RELATIONS].includes(relation)||!['all','marked','unmarked','effective','ineffective'].includes(registration)||!['all','under16','under18','Chưa xác định',...AGE_GROUPS].includes(ageGroup))throw Object.assign(Error('Bộ lọc không hợp lệ.'),{status:400});if(!['all','active','left','future'].includes(status))throw Object.assign(Error('Trạng thái không hợp lệ.'),{status:400});const scoped=units.map(u=>({...u,data:{NV:list(u.data.NV).filter(e=>!scope.departments.length||scope.departments.includes(deptAt(u,e,cutoff))).map(e=>({...e,'Phòng ban':deptAt(u,e,cutoff)}))}}));return {ok:true,id,orgs,departments,data:familyReportRows(scoped,{cutoff,dept,status,ageGroup,relation,registration})};}
  if(id==='F32'||id==='F38')return {ok:true,id,designMissing:true,orgs,departments,rows:[],missing:['Bản nguồn v0.7.1 chưa có thiết kế cột, bộ lọc hoặc công thức cho báo cáo này.']};
  if(id==='K03'){const data=personnelData(units,query,scope);return {ok:true,id,orgs,departments,data,levels:[...new Set(DEFAULT_LEVELS.concat(units.flatMap(u=>list(u.profileCatalog?.levels)).concat(data.degrees.map(x=>x.name))))],majors:[...new Set(units.flatMap(u=>list(u.profileCatalog?.majors)).concat(data.majors.map(x=>x.name)))],missing:['Văn bằng/chuyên ngành là thông tin hồ sơ đang lưu; chưa có lịch sử hiệu lực đầy đủ để phục dựng tại mọi thời điểm quá khứ.']};}
  const punchMonth=id==='F31'?(query.date||today).slice(0,7):(query.month||today.slice(0,7));
