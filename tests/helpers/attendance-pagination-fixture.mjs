@@ -2,7 +2,7 @@ import {readFile} from 'node:fs/promises';import vm from 'node:vm';
 export const html=await readFile(new URL('../../src/phan-mem.html',import.meta.url),'utf8');
 const cut=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
 export const tableCode=cut('  var TB = {};','  function exportValue(');
-export const attendanceCode=html.match(/  function bcUnit[^\n]+/)[0]+html.match(/  function bcCellTxt[^\n]+/)[0]+html.match(/  function bcNum[^\n]+/)[0]+cut('  function bcInK(', '  /* ----- Ô công:');
+export const attendanceCode=html.match(/  function bcUnit[^\n]+/)[0]+html.match(/  function bcK\([^\n]+/)[0]+'\n'+html.match(/  function bcCellTxt[^\n]+/)[0]+html.match(/  function bcNum[^\n]+/)[0]+cut('  function bcInK(', '  /* ----- Ô công:');
 export function makeFixture(total=325){
  const s={codes:[],rule:{lateTimes:3,otMode:'confirm',otRateN:150},ruleSx:{}},units=[{id:'u1',name:'KSB giả lập'},{id:'u2',name:'Công ty giả lập B'}];
  function people(n,unit){return Array.from({length:n},(_,i)=>{const id='KSB'+String(i+1).padStart(4,'0'),dept=i%2?'Kỹ thuật':'Văn phòng',days={};for(let d=1;d<=30;d++){const dd=String(d).padStart(2,'0');days[dd]={dd,iso:'2026-11-'+dd,kind:'work',src:'calc',k:'X',tin:'07:30',tout:'19:15',file:{tin:'07:30',tout:'19:15',note:'Giả lập'},late:d===1?12:0,otRaw:d===1?2:0,otWait:d===1,issue:d===1?'thieu-ra':'',xl:d===1?[{k:'muon',min:12,st:'khong',so:''}]:[]};}return {id,name:'Nhân viên giả lập '+String(i+1).padStart(4,'0'),dept,e:{},exc:{sch:i>=Math.ceil(n/2)},sum:{std:22,work:20,paid:1,hol:1,unpaid:0,bh:0,salary:22,late:1,lateMin:12,early:0,otN:0,otR:0,otH:0,otWait:2,otPay:0,night:0,fileOt:0,issues:1,manual:0,hours:160,totH:160,stdH:176,extraH:0,hPaid:0,otNtH:0},days};});}

@@ -1,0 +1,44 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import {createHash} from 'node:crypto';
+const html=readFileSync(new URL('../src/phan-mem.html',import.meta.url),'utf8'),app=readFileSync(new URL('../src/app.html',import.meta.url),'utf8');
+function cut(a,b,s=html){let i=s.indexOf(a),j=s.indexOf(b,i);assert.ok(i>=0&&j>i,a);return s.slice(i,j);}
+const codes=[['X','work'],['P','paid'],['L','hol'],['KL','unpaid'],['Ô','bh']].map(([k,type])=>({k,type,w:1}));
+function ctx(){let c=vm.createContext({window:{},console});vm.runInContext(cut('  function bcCode(', '  function bcKind(')+cut('  function bcApplyCode(', '  // Tính cả tháng'),c);return c;}
+for(const [a,b,work,paid,hol,unpaid,bh]of [['X','P',.5,.5,0,0,0],['P','X',.5,.5,0,0,0],['X','KL',.5,0,0,.5,0],['P','P',0,1,0,0,0],['L','X',.5,0,.5,0,0],['Ô','X',.5,0,0,0,.5]])test('upstream split '+a+'·'+b,()=>{const c=ctx(),d={k:a,k2:b};c.bcSplit({codes},d);assert.deepEqual([d.cong,d.paidP,d.paidH,d.unpaid,d.bh],[work,paid,hol,unpaid,bh]);assert.equal(c.bcK(d),a+'·'+b);});
+function month({buoi='S',second=false,punch=true,kind='work',manual=null}={}){
+ const c=ctx(),s={codes,rule:{}},x={v:0,m:{},ok:{},lock:{}},iso='2026-12-01';if(manual)x.m['2026-12']={'DEV1|01':manual};
+ Object.assign(c,{ccOf:()=>s,bcX:()=>x,lcOf:()=>({v:0,d:{}}),bcSynEnd:()=>'',HR:{isoToday:()=> '2026-12-02'},refDate:()=>iso,bcDays:()=>[iso],SAMPLE_REF:'2026-01-01',wfMap:()=>({}),xmCfg:()=>({}),xmList:()=>[],BC_LEAVE:[[/phép/i,'P'],[/không/i,'KL']],deptAt:()=>'',ccShiftOf:()=>null,ccExc:()=>({}),ccShiftOn:s=>s,bcKind:()=>({k:kind}),LC_SP0:[],ccMin:s=>s?0:null,ccRoleK:(_s,k)=>k,ccCalcDay:()=>({late:0,early:0,code:'X',cong:1,note:[]})});
+ vm.runInContext(cut('  function bcMonth(', '  // 11/11 09:56'),c);
+ const u={id:'DEV',data:{NV:[{'Mã NV':'DEV1'}],DON:[{'Mã NV':'DEV1','Từ ngày':iso,'Đến ngày':iso,'Loại nghỉ':'Nghỉ phép năm','Buổi':buoi==='S'?'Sáng':'Chiều','Số ngày':.5,'Trạng thái':'Đã duyệt'}],CC:{'2026-12':punch?[{'Mã NV':'DEV1','Ngày':iso,'Giờ vào':'13:00','Giờ ra':'17:00'}]:[]}}};
+ if(second)u.data.DON.push({...u.data.DON[0],'Buổi':buoi==='S'?'Chiều':'Sáng'});
+ const p=c.bcMonth(u,'2026-12').ppl[0];return {c,p,u};
+}
+test('approved morning leave plus valid punches produces P·X and 0.5 paid/0.5 work',()=>{const {c,p}=month();assert.equal(c.bcK(p.days['01']),'P·X');assert.equal(p.sum.work,.5);assert.equal(p.sum.paid,.5);assert.equal(p.sum.salary,1);});
+test('afternoon leave, two opposite half leaves and no punch retain distinct halves',()=>{let {c,p}=month({buoi:'C'});assert.equal(c.bcK(p.days['01']),'X·P');({c,p}=month({second:true}));assert.equal(c.bcK(p.days['01']),'P·P');assert.equal(p.sum.paid,1);({c,p}=month({punch:false}));assert.equal(p.sum.work,0);assert.equal(p.sum.paid,.5);});
+test('holiday is not converted to half annual leave; manual split overrides approved leave',()=>{let {p}=month({kind:'hol',punch:false});assert.equal(p.sum.hol,1);assert.equal(p.sum.paid,0);({p}=month({manual:{k:'X',k2:'KL'}}));assert.equal(p.sum.work,.5);assert.equal(p.sum.unpaid,.5);assert.equal(p.sum.paid,0);});
+test('partial-period report uses same split totals and 0.5 symbol counts as full month',()=>{const {c,p,u}=month();vm.runInContext(cut('  function bxCcP(', '  function bxCcRows('),c);const a=c.bxCcP(u,p,{full:false,a:'2026-12-01',b:'2026-12-01'}),b=c.bxCcP(u,p,{full:true});for(const k of ['std','work','paid','hol'])assert.equal(a[k],b[k]);assert.equal(a.codes.P,.5);assert.equal(a.codes.X,.5);});
+test('annual leave quota debits 0.5; holidays/weekends excluded by existing workday rule',()=>{const {c,p,u}=month();Object.assign(c,{npRule:()=>({base:12,emp:{},carry:{on:false}}),ccAdd:d=>new Date(Date.parse(d+'T00:00Z')+864e5).toISOString().slice(0,10)});vm.runInContext(cut('  function npWorkDays(', '  PAGES.np ='),c);const q=c.npQuota(u,{'Mã NV':'DEV1'},'2026-12-02');assert.equal(q.used,.5);assert.equal(q.left,11.5);c.bcKind=()=>({k:'hol'});assert.equal(c.npWorkDays(u,null,'2026-12-01','2026-12-01'),0);});
+test('employee payload and app classify split symbols without changing actual clock times',()=>{const {c,p}=month();vm.runInContext(cut('  function wfCongOf(', '  // 30/11/2026 1.0.6'),c);const r=c.wfCongOf(p,false);assert.equal(r.ngay['01'],'P·X');assert.equal(r.phep,.5);assert.equal(r.cong,.5);assert.equal(r.ct['01'][0],'13:00');const a=vm.createContext({KT_DEF:{P:'paid',X:'work'}});vm.runInContext(cut('function kType(', '// ---- ngày làm việc',app),a);assert.equal(a.kType({},'P·X'),'work');assert.equal(a.kType({},'P·P'),'paid');});
+test('isolated D1 migration, old-schema compatibility and half-day API persistence',async t=>{
+ const req=createRequire(import.meta.url),runtime=createRequire(req.resolve('wrangler/package.json',{paths:[process.env.KSB_TEST_RUNTIME||process.cwd()]})),{build}=runtime('esbuild'),{Miniflare,convertV4MiniflareOptions}=runtime('miniflare');
+ const b=await build({entryPoints:[new URL('../src/worker.js',import.meta.url).pathname],bundle:true,write:false,format:'esm',platform:'browser',loader:{'.html':'text','.txt':'text'}}),mf=new Miniflare(convertV4MiniflareOptions({modules:true,script:b.outputFiles[0].text,compatibilityDate:'2025-09-01',d1Databases:{DB:'half-day-synthetic'}}));t.after(()=>mf.dispose());await mf.dispatchFetch('https://dev.test/api/qt/toi');const db=await mf.getD1Database('DB'),now=Date.now();await db.prepare("INSERT INTO cfg(k,v)VALUES('ql_pin','dev-configured')").run();await db.prepare("INSERT INTO nv(ma,ten,active,created)VALUES('DEV1','Synthetic',1,?)").bind(now).run();await db.prepare("INSERT INTO phien(tok,vai,ma,created,last)VALUES(?,'nv','DEV1',?,?)").bind(createHash('sha256').update('half-session').digest('hex'),now,now).run();const headers={cookie:'qtt_nv=half-session','content-type':'application/json'};
+ const post=x=>mf.dispatchFetch('https://dev.test/api/don',{method:'POST',headers,body:JSON.stringify({loai:'Nghỉ phép năm',tu:new Date(now+864e5).toLocaleDateString('en-CA',{timeZone:'Asia/Ho_Chi_Minh'}),ly_do:'Synthetic',...x})});
+ assert.equal((await db.prepare('PRAGMA table_info(don)').all()).results.some(x=>x.name==='buoi'),false);
+ assert.equal((await post({buoi:'S'})).status,503);assert.equal((await post({})).status,200);const before=JSON.stringify((await db.prepare('SELECT * FROM don').all()).results),nv=JSON.stringify((await db.prepare('SELECT * FROM nv').all()).results);
+ await db.exec(readFileSync(new URL('../migrations/20261201_half_day_leave.sql',import.meta.url),'utf8').split('\n').filter(l=>!l.startsWith('--')).join('\n'));const rows=(await db.prepare('SELECT * FROM don').all()).results;assert.equal(rows.length,1);assert.equal(rows[0].buoi,null);rows.forEach(r=>delete r.buoi);assert.equal(JSON.stringify(rows),before);
+ const date=new Date(now+2*864e5).toLocaleDateString('en-CA',{timeZone:'Asia/Ho_Chi_Minh'});
+ assert.equal((await post({tu:date,buoi:'S'})).status,200);assert.equal((await post({tu:date,buoi:'S'})).status,400);assert.equal((await post({tu:date,buoi:'C'})).status,200);assert.equal((await post({tu:date})).status,400);assert.equal((await post({tu:date,buoi:'INVALID'})).status,400);assert.equal((await post({tu:date,den:new Date(now+3*864e5).toLocaleDateString('en-CA',{timeZone:'Asia/Ho_Chi_Minh'}),buoi:'S'})).status,400);
+ const saved=(await db.prepare('SELECT buoi,so_ngay FROM don WHERE tu=? ORDER BY buoi').bind(date).all()).results;assert.deepEqual(saved,[{buoi:'C',so_ngay:.5},{buoi:'S',so_ngay:.5}]);const status=await(await mf.dispatchFetch('https://dev.test/api/trang-thai',{headers})).json();assert.equal(status.don.filter(d=>d.tu===date).length,2);assert.equal(JSON.stringify((await db.prepare('SELECT * FROM nv').all()).results),nv);
+ const so=(await db.prepare("SELECT so FROM don WHERE tu=? AND buoi='S'").bind(date).first()).so;
+ const approve=h=>mf.dispatchFetch('https://dev.test/api/duyet-don',{method:'POST',headers:h,body:JSON.stringify({so,dong_y:true})});
+ assert.equal((await approve(headers)).status,400);
+ await db.prepare("INSERT INTO nv(ma,ten,active,created)VALUES('MGR','Synthetic manager',1,?)").bind(now).run();
+ await db.prepare("INSERT INTO phien(tok,vai,ma,created,last)VALUES(?,'nv','MGR',?,?)").bind(createHash('sha256').update('manager-half-session').digest('hex'),now,now).run();
+ for(const [ma,d]of [['DEV1',{ten:'Synthetic',cty:'DEV',pb:'DEV',ql:'MGR'}],['MGR',{ten:'Synthetic manager',cty:'DEV',pb:'DEV',truong:1}]])await db.prepare('INSERT INTO ho_so(ma,du_lieu,at)VALUES(?,?,?)').bind(ma,JSON.stringify(d),now).run();
+ assert.equal((await approve({...headers,cookie:'qtt_nv=manager-half-session'})).status,200);
+ const approved=await db.prepare('SELECT trang_thai,buoi,so_ngay FROM don WHERE so=?').bind(so).first();assert.deepEqual(approved,{trang_thai:'Đã duyệt',buoi:'S',so_ngay:.5});
+});

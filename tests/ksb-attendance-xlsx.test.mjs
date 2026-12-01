@@ -13,3 +13,11 @@ for(const [month,n]of [['2026-02',28],['2028-02',29],['2026-04',30],['2026-01',3
  if(month==='2026-11'){await writeFile(new URL('../../../outputs/ksb-bang-cong-hai-dong-tieu-de.xlsx',import.meta.url),bytes);await writeFile(new URL('../../../work/ksb-xlsx-two-headers-sheet.xml',import.meta.url),xml);}
 });
 test('other XLSX exports retain their existing single header or group behavior',()=>{const {c}=fixture(1);loadWriter(c);for(const groups of [undefined,[{t:'Existing group',from:1,to:2}]]){const sheet={name:'Existing',cols:[{t:'ID'},{t:'One'},{t:'Two'}],rows:[['A',1,2]],groups};const xml=c.fflate.strFromU8(c.fflate.unzipSync(c.XW.build([sheet]))['xl/worksheets/sheet1.xml']);assert.match(xml,/>ID</);assert.equal((xml.match(/<row /g)||[]).length,groups?3:2);}});
+
+test('split half-day totals export with original two actual-time columns per day',()=>{
+ const {c,f}=fixture(1);c.PS.bc.m='2026-11';c.S.settings={maskExport:false};c.nowVn=()=> '01/12/2026';c.fileName=()=> 'DEV.xlsx';
+ vm.runInContext(html.slice(html.indexOf('  function exportValue('),html.indexOf('  function fileName(')),c);
+ const p=f.units[0].people[0];Object.assign(p.days['01'],{k:'P',k2:'X',tin:'13:00',tout:'17:00',file:{tin:'13:00',tout:'17:00'}});Object.assign(p.sum,{work:.5,paid:.5,salary:1});c.bcRows=()=>[{p,u:f.units[0],s:f.s}];let sheet;c.saveXlsx=s=>sheet=s[0];c.ACTS['bc-export']();
+ assert.equal(sheet.groups.length,30);assert.equal(sheet.cols.filter(c=>c.t==='Giờ vào').length,30);assert.equal(sheet.rows[0][4],'13:00');assert.equal(sheet.rows[0][5],'17:00');assert.ok(sheet.cols.some((col,i)=>col.t==='Ngày công'&&sheet.rows[0][i]===.5));assert.ok(sheet.cols.some((col,i)=>col.t==='Nghỉ phép, việc riêng'&&sheet.rows[0][i]===.5));
+ loadWriter(c);assert.ok(c.fflate.unzipSync(c.XW.build([sheet]))['xl/worksheets/sheet1.xml']);
+});
