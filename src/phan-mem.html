@@ -7429,7 +7429,7 @@ if (typeof module !== 'undefined') module.exports = XW;
     $$('.org-card').forEach(function (card) {
       var view = card.querySelector('.org-viewport'), chart = card.querySelector('.org-stage>.org');
       if (!view || !chart) return;
-      var stage = chart.parentNode, scale = 1, fitMode = true, frame = 0, pan = null;
+      var stage = chart.parentNode, scale = 0.72, fitMode = false, frame = 0, pan = null;
       var output = card.querySelector('output'), plus = card.querySelector('[data-org-zoom="in"]'), minus = card.querySelector('[data-org-zoom="out"]');
       function dimensions() { return { w: chart.offsetWidth, h: chart.offsetHeight }; }
       function apply(next, reset) {

@@ -83,3 +83,12 @@ test('built Worker desktop: dashboard rows, fit/zoom/pan/resize/filter/reload, a
  assert.deepEqual(errors,[]);const storedResponse=await mf.dispatchFetch('https://ksb.local/api/qt/kv?k=unit:'+uid,{headers});const stored=await storedResponse.json();const saved=JSON.parse(stored.z?gunzipSync(Buffer.from(stored.v,'base64')).toString():stored.v);assert.equal(JSON.stringify(saved.data),originalData,'stored personnel and departments changed');
  if(outDir)await writeFile(outDir+'/browser-evidence.json',JSON.stringify({evidence,align,errors,writes},null,2));
 });
+
+ test('organization opens at 72 percent; explicit fit and manual zoom remain available',()=>{
+ const listeners={},buttons=Object.fromEntries(['in','out','fit'].map(a=>[a,{getAttribute:()=>a,addEventListener:(_e,f)=>listeners[a]=f}]));
+ const output={},stage={style:{}},chart={parentNode:stage,offsetWidth:2000,offsetHeight:1000,style:{}},view={isConnected:true,style:{},clientWidth:1000,clientHeight:500,scrollLeft:0,scrollTop:0,getBoundingClientRect:()=>({top:200}),addEventListener(){}};
+ const card={querySelector:s=>s==='.org-viewport'?view:s==='.org-stage>.org'?chart:s==='output'?output:s.includes('in')?buttons.in:buttons.out,querySelectorAll:()=>Object.values(buttons)};
+ const c=vm.createContext({$$:()=>[card],document:{querySelector:()=>view},window:{innerHeight:1000,addEventListener(){},removeEventListener(){}},requestAnimationFrame:f=>{f();return 1;},cancelAnimationFrame(){}});
+ vm.runInContext(cut('  var orgViewportCleanup =','  BINDS.tochuc ='),c);c.bindOrgViewports();assert.equal(output.textContent,'72%');assert.equal(chart.style.transform,'scale(0.72)');listeners.in();assert.equal(output.textContent,'90%');listeners.fit();assert.equal(output.textContent,'50%');
+ c.bindOrgViewports();assert.equal(output.textContent,'72%');
+ });
