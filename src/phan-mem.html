@@ -2297,14 +2297,31 @@ body.no-mascot .cmd-in img{display:none}
 .bk-nag .bk-act{display:flex;gap:8px;flex-wrap:wrap}
 @media (max-width:640px){.br-card .br-grid{grid-template-columns:1fr}}
 
-/* 17/11 đợt 2: sơ đồ tổ chức cân đối – tên phòng, số người, nhân sự căn giữa ô; kiêm nhiệm mọi bộ phận */
-.od-h{display:flex;flex-direction:column;align-items:center;text-align:center;gap:1px;padding:10px 12px 9px}
-.od-h .od-c{padding-top:0;align-self:center}.od-h .od-bar{width:100%;margin-top:6px}
-.od-b{display:flex;flex-direction:column;align-items:center;padding:8px 8px 10px}
-.od-lead{padding-bottom:4px;display:flex;flex-direction:column;align-items:center;width:100%}
-.od-m{border-left:0;margin-left:0;padding-left:0;align-items:center;width:100%}
-.od .op{width:auto;max-width:100%;min-width:0}
-.od-more{display:flex;justify-content:center;padding:0 8px 8px}
+/* Organization cards: consistent left alignment and equal avatar/text columns. */
+.org-card .od-h{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:1px;padding:10px 12px 9px}
+.org-card .od-h .od-c{padding-top:0;align-self:flex-start}.org-card .od-h .od-bar{width:100%;margin-top:6px}
+.org-card .od-b{display:flex;flex-direction:column;align-items:stretch;padding:8px 8px 10px}
+.org-card .od-lead{padding-bottom:4px;display:flex;flex-direction:column;align-items:stretch;width:100%}
+.org-card .od-m{border-left:0;margin-left:0;padding-left:0;align-items:stretch;width:100%}
+.org-card .od .op{display:grid;grid-template-columns:40px minmax(0,1fr);justify-items:start;width:100%;max-width:100%;min-width:0;text-align:left}
+.org-card .op-tx{width:100%;align-items:flex-start;text-align:left}
+.org-card .op-tx b{white-space:normal;overflow-wrap:anywhere}
+.org-card .op-tx small{display:block;overflow:visible;overflow-wrap:anywhere}
+.org-card .od-more{display:flex;justify-content:flex-start;padding:0 6px 8px}
+.org-card .od-notes{justify-content:flex-start;text-align:left}
+.org-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.org-controls output{min-width:48px;font-size:12px;font-variant-numeric:tabular-nums}
+.org-controls .muted{font-size:12px}
+.org-viewport{position:relative;overflow:auto;width:100%;height:440px;min-height:200px;overscroll-behavior:contain;cursor:grab;border:1px solid var(--line);border-radius:10px}
+.org-viewport.panning{cursor:grabbing;user-select:none;touch-action:none}
+.org-stage{position:relative;min-width:100%;min-height:100%}
+.org-stage>.org{position:absolute;top:0;left:0;width:max-content;min-width:0;transform-origin:top left}
+@media print{
+  .org-controls{display:none!important}
+  .org-viewport{height:auto!important;min-height:0;overflow:visible;border:0}
+  .org-stage{width:auto!important;height:auto!important}
+  .org-stage>.org{position:relative;transform:none!important;left:0!important}
+}
 .od-plus{border:1px dashed var(--line-2);background:none;border-radius:99px;padding:3px 12px;font:inherit;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;opacity:.0;transition:opacity .15s}
 .od:hover .od-plus,.od-plus:focus-visible{opacity:1}.od-plus:hover{border-color:var(--pri);color:var(--pri-ink)}
 @media (hover:none){.od-plus{opacity:1}}
@@ -5327,7 +5344,10 @@ if (typeof module !== 'undefined') module.exports = XW;
     // 17/11 đợt 2: Ban Giám đốc (hoặc bộ phận có lãnh đạo) lên đầu mỗi công ty, các bộ phận khác giữ thứ tự danh mục
     var uOrd = {}, ROOTD = /^(ban\s+(tổng\s+)?giám\s+đốc|ban\s+lãnh\s+đạo|ban\s+điều\s+hành|hội\s+đồng\s+quản\s+trị)/i;
     d.depts.forEach(function (x, i) { if (!(x.unit in uOrd)) uOrd[x.unit] = i; });
-    var dRank = function (x) { if (ROOTD.test(x.name || '')) return 0; return d.people.some(function (p) { return p.unit === x.unit && (p.e['Phòng ban'] || '(Chưa ghi phòng ban)') === x.name && roleOf(p) === 'lead'; }) ? 1 : 2; };
+    var dRank = function (x) {
+      var u = us.filter(function (u) { return u.name === x.unit; })[0], org = u && ksbOrgDepartments(u);
+      if (org) { if (x.name === org.board) return -2; if (x.name === org.executive) return -1; }
+      if (ROOTD.test(x.name || '')) return 0; return d.people.some(function (p) { return p.unit === x.unit && (p.e['Phòng ban'] || '(Chưa ghi phòng ban)') === x.name && roleOf(p) === 'lead'; }) ? 1 : 2; };
     var DEP = d.depts.map(function (x, i) { return [x, i, dRank(x)]; }).sort(function (a, b) { return uOrd[a[0].unit] - uOrd[b[0].unit] || a[2] - b[2] || a[1] - b[1]; }).map(function (a) { return a[0]; });
     var rows = DEP.map(function (x, di) {
       var ps = d.people.filter(function (p) { return p.unit === x.unit && (p.e['Phòng ban'] || '(Chưa ghi phòng ban)') === x.name; });
@@ -6203,7 +6223,7 @@ if (typeof module !== 'undefined') module.exports = XW;
     var gap = list.filter(function (a) { return a.level === 'gap'; }).length;
     var top = list.slice(0, 6);
     return '<div class="card card-pad"><div class="card-head"><div><h3>Việc cần xử lý gấp</h3><p>Đối chiếu từ nhiều file, tính đến ' + vn(refDate()) + ' · ' + gap + ' việc gấp, ' + (list.length - gap) + ' việc cần xử lý</p></div><a class="btn btn-sm" href="#viec" data-go="viec">Xem tất cả ' + list.length + ' việc →</a></div>' +
-      (top.length ? '<div class="al-list">' + top.map(alertRow).join('') + '</div>' : '<p class="muted">Không có việc gấp. Tốt lắm!</p>') + '</div>';
+      (top.length ? '<div class="al-list">' + top.map(function (a) { return alertRow(a, false); }).join('') + '</div>' : '<p class="muted">Không có việc gấp. Tốt lắm!</p>') + '</div>';
   }
   // 0.1.2 – THẺ VIỆC: ảnh người liên quan · loại · nội dung · căn cứ · tờ lịch hạn xử lý · nút Mở hồ sơ / Đã xử lý
   var LV_IC = { gap: '<path d="M12 4 2.8 19.5h18.4Z"/><path d="M12 10v4.5M12 17.2v.1"/>', canh: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', nhac: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>' };
@@ -6214,6 +6234,7 @@ if (typeof module !== 'undefined') module.exports = XW;
     return '<span class="vc-who">' + (av ? '<img src="' + av + '" alt="">' : '<i>' + esc(givenName(a.name || a.id).charAt(0).toUpperCase()) + '</i>') + '<span>' + personLink(u, a.id, a.name) + '<small>' + esc(shortDept(a.dept || '')) + '</small></span></span>';
   }
   function alertRow(a, noWho) {
+    noWho = noWho === true; // Array.map also supplies a numeric index; only an explicit flag hides the person.
     var u = unitById(a.unitId), K = HRR.KINDS[a.kind] || { name: a.kind }, done = isDone(a), fx = alFix(a);
     var when = a.days === null || a.days === undefined ? '' : a.days < 0 ? 'Quá ' + (-a.days) + ' ngày' : a.days === 0 ? 'Hôm nay' : 'Còn ' + a.days + ' ngày';
     var cal = a.due ? '<span class="ev-cal vc-cal lv-' + a.level + '"><small>Th' + (+a.due.slice(5, 7)) + '/' + a.due.slice(2, 4) + '</small><b>' + (+a.due.slice(8, 10)) + '</b></span>' : '';
@@ -7229,6 +7250,7 @@ if (typeof module !== 'undefined') module.exports = XW;
       executive.children = children.filter(function (x) { return x !== executive; });
       executive.children.forEach(function (x) { x.parent = executive.code; });
       executive.parent = root.code; root.parent = null; root.children = [executive]; children = root.children;
+      depts = [root, executive].concat(executive.children);
     }
     return { u: u, people: people, depts: depts, leaders: leaders, root: root, bgd: root ? [] : bg.filter(function (p) { return !leaders.some(function (l) { return l.id === p.id && p.u === u; }); }), children: children };
   }
@@ -7393,11 +7415,78 @@ if (typeof module !== 'undefined') module.exports = XW;
     var body;
     if (f.view === 'cv') { var cvs = gather('CV'); body = '<div class="card card-pad"><div class="card-head"><div><h3>Chức vụ</h3><p>Đọc từ danh mục chức vụ trong dữ liệu (sheet CV)</p></div></div>' + (cvs.length ? table('dm-CV', uCol().concat(['Mã chức vụ', 'Tên chức vụ', 'Cấp bậc', 'Phụ cấp chức vụ (đồng/tháng)'].map(function (k) { return { t: k, f: function (x) { return x.r[k]; }, r: /Cấp|Phụ cấp/.test(k) ? 1 : 0 }; })), cvs, { title: 'Chức vụ', limit: 1000 }) : '<p class="muted">Chưa có danh mục chức vụ.</p>') + '</div>'; }
     else if (f.view === 'table') body = '<div id="orgTbl"></div>';
-    else body = orgs.map(function (o) { return '<div class="card card-pad org-card">' + orgChart(o, f) + '</div>'; }).join('') +
+    else body = orgs.map(function (o) { return '<div class="card card-pad org-card"><div class="org-controls" role="group" aria-label="Thu phóng sơ đồ ' + esc(shortUnit(o.u.name)) + '">' +
+      '<button type="button" class="btn btn-sm" data-org-zoom="out" aria-label="Thu nhỏ sơ đồ">Zoom −</button><output aria-live="polite"></output><button type="button" class="btn btn-sm" data-org-zoom="in" aria-label="Phóng to sơ đồ">Zoom +</button>' +
+      '<button type="button" class="btn btn-sm" data-org-zoom="fit">Vừa màn hình</button><span class="muted">Kéo vùng trống hoặc dùng thanh cuộn để xem khi phóng to</span></div>' +
+      '<div class="org-viewport" tabindex="0" role="region" aria-label="Sơ đồ ' + esc(shortUnit(o.u.name)) + '"><div class="org-stage">' + orgChart(o, f) + '</div></div></div>'; }).join('') +
       '<div class="org-leg"><span><i class="lg-head"></i>Trưởng bộ phận</span><span><i class="lg-mat"></i>Nghỉ thai sản</span><span><i class="lg-prob"></i>Thử việc</span><span><i class="lg-vac"></i>Còn trống theo định biên</span><span class="faint">Kéo một người sang ô phòng khác để chuyển phòng · bấm tên phòng để sửa</span></div>';
     return editBar() + pageHead('Sơ đồ tổ chức', 'Vẽ từ Danh mục phòng ban và Danh sách nhân sự · tính đến ' + vn(R), tools) + kpi + body;
   };
+  var orgViewportCleanup = null;
+  function bindOrgViewports() {
+    if (orgViewportCleanup) orgViewportCleanup();
+    var disposers = [];
+    $$('.org-card').forEach(function (card) {
+      var view = card.querySelector('.org-viewport'), chart = card.querySelector('.org-stage>.org');
+      if (!view || !chart) return;
+      var stage = chart.parentNode, scale = 1, fitMode = true, frame = 0, pan = null;
+      var output = card.querySelector('output'), plus = card.querySelector('[data-org-zoom="in"]'), minus = card.querySelector('[data-org-zoom="out"]');
+      function dimensions() { return { w: chart.offsetWidth, h: chart.offsetHeight }; }
+      function apply(next, reset) {
+        var d = dimensions(), old = scale, cx = (view.scrollLeft + view.clientWidth / 2) / old, cy = (view.scrollTop + view.clientHeight / 2) / old;
+        scale = Math.min(2, Math.max(0.01, next));
+        var w = Math.ceil(d.w * scale), h = Math.ceil(d.h * scale);
+        stage.style.width = w + 'px'; stage.style.height = h + 'px';
+        chart.style.transform = 'scale(' + scale + ')';
+        chart.style.left = Math.max(0, (view.clientWidth - w) / 2) + 'px';
+        view.scrollLeft = reset ? 0 : Math.max(0, cx * scale - view.clientWidth / 2);
+        view.scrollTop = reset ? 0 : Math.max(0, cy * scale - view.clientHeight / 2);
+        output.textContent = Math.round(scale * 100) + '%';
+        plus.disabled = scale >= 2; minus.disabled = scale <= 0.0101;
+      }
+      function fit() {
+        var d = dimensions();
+        if (!d.w || !d.h || !view.clientWidth || !view.clientHeight) return;
+        apply(Math.min(1, (view.clientWidth - 4) / d.w, (view.clientHeight - 4) / d.h), true);
+      }
+      function resize() {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(function () {
+          if (!view.isConnected) return;
+          var top = view.getBoundingClientRect().top;
+          // A chart below the fold uses the same desktop budget as the first chart.
+          var first = document.querySelector('.org-viewport'), firstTop = first ? first.getBoundingClientRect().top : top;
+          view.style.height = Math.max(200, Math.min(640, window.innerHeight - Math.max(0, firstTop) - 24)) + 'px';
+          if (fitMode) fit(); else apply(scale, false);
+        });
+      }
+      card.querySelectorAll('[data-org-zoom]').forEach(function (button) {
+        button.addEventListener('click', function () {
+          var action = button.getAttribute('data-org-zoom');
+          fitMode = action === 'fit';
+          if (fitMode) fit(); else apply(scale * (action === 'in' ? 1.25 : 0.8), false);
+        });
+      });
+      view.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0 || e.target.closest('button,a,input,select,textarea,[draggable="true"]')) return;
+        pan = { id: e.pointerId, x: e.clientX, y: e.clientY, left: view.scrollLeft, top: view.scrollTop };
+        view.setPointerCapture(e.pointerId); view.classList.add('panning'); e.preventDefault();
+      });
+      view.addEventListener('pointermove', function (e) {
+        if (!pan || pan.id !== e.pointerId) return;
+        view.scrollLeft = pan.left - (e.clientX - pan.x); view.scrollTop = pan.top - (e.clientY - pan.y);
+      });
+      function stopPan() { pan = null; view.classList.remove('panning'); }
+      view.addEventListener('pointerup', stopPan); view.addEventListener('pointercancel', stopPan); view.addEventListener('lostpointercapture', stopPan);
+      var observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+      if (observer) { observer.observe(card); observer.observe(chart); }
+      window.addEventListener('resize', resize); resize();
+      disposers.push(function () { cancelAnimationFrame(frame); if (observer) observer.disconnect(); window.removeEventListener('resize', resize); });
+    });
+    orgViewportCleanup = function () { disposers.forEach(function (dispose) { dispose(); }); orgViewportCleanup = null; };
+  }
   BINDS.tochuc = function () {
+    bindOrgViewports();
     var cb = $('#orgLeft'); if (cb) cb.addEventListener('change', function () { PS.tochuc.left = cb.checked; render(); });
     if ($('#orgTbl')) {
       var R = refDate(), rows = [];
