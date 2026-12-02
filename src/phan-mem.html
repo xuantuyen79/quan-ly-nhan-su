@@ -3147,6 +3147,63 @@ body.nav-hide .nav-hide-btn{background:var(--pri-soft);border-color:var(--pri);c
 @media (max-width:900px){.hi-wrap{grid-template-columns:1fr}.hi-doc{position:static}.hi-doc iframe,.hi-doc img{height:50vh}}
 .pq-qxh{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.45;margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--soft,#f3f6ef)}.pq-qxh:empty{display:none}.pq-qxh svg{flex:none;margin-top:2px}
 .pq-cus{display:block;font-size:11.5px;color:#9a6a00;margin-top:3px}.pq-sec{margin:22px 0 10px}.pq-sec h3{margin:0 0 4px;font-size:15px}.pq-sec p{margin:0;font-size:12.5px}.pq-qx-top{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;font-size:13px}.pq-qx-w{max-height:58vh}.pq-qs{min-width:200px;padding:4px 8px;height:auto}.pq-qs.cus{border-color:#E8A33D;background:#FFF8EA;font-weight:600}.anv-pq{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.anv-pq .btn{padding:2px 8px;font-size:12px}</style>
+<style id="ksb-admin-mobile">
+/* KSB admin only: contain mobile flex/grid intrinsic widths without clipping tables. */
+@media screen and (max-width:980px){
+  .shell>.main,#page,.topbar-inner,.scan-line{min-width:0;max-width:100%;box-sizing:border-box}
+  .topbar-inner{flex-wrap:nowrap}
+  .tb-r1,.tb-r2{width:100%;min-width:0;box-sizing:border-box}
+  .tb-r1 .top-status,.tb-tools{min-width:0;max-width:100%}
+  .tb-r2{flex-wrap:wrap}
+  .tb-r2 .find{min-width:0;max-width:100%}
+  .tb-r2 .tb-r3{min-width:0;max-width:100%}
+  .sv-note{max-width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere}
+  .sv-note i{flex:none}
+  .db-grid>*,.db-hero-txt,.page-head>*,.field{min-width:0}
+  .modal{min-width:0;max-width:100%}
+  .modal-body{min-width:0}
+  .modal-body .input{min-width:0;max-width:100%;box-sizing:border-box}
+}
+@media screen and (max-width:760px){
+  .topbar-inner{gap:8px;padding-top:8px;padding-bottom:8px}
+  .tb-r1{display:grid;grid-template-columns:38px minmax(0,1fr);gap:8px;align-items:start}
+  .tb-r1 .top-status{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;margin:0;width:100%;overflow:visible}
+  .tb-r1 #unitChip{grid-column:1/-1;width:100%;min-width:0}
+  .tb-r1 #unitChip select{width:100%;min-width:0;max-width:100%;text-overflow:ellipsis}
+  .tb-r1 .chip{min-width:0;padding:0 8px;font-size:12px}
+  .tb-r1 #refChip{justify-content:center;white-space:normal;height:auto;min-height:38px;line-height:1.3}
+  .tb-r1 #refChip svg{flex:none}
+  .tb-tools{grid-column:1/-1;flex-wrap:wrap;gap:6px;width:100%;justify-content:flex-end}
+  .tb-r2{gap:6px}
+  .tb-r2 .find{flex:1 1 100%;width:100%;max-width:none}
+  .tb-r2 .tb-r3{flex:1 1 100%;margin-left:0;justify-content:flex-start;font-size:11px}
+  .scan-line{overflow-wrap:anywhere}
+  .db-hero{display:block;padding:16px;border-radius:18px}
+  .db-hero-date,.db-hero h1{padding-right:64px}
+  .db-hero h1{font-size:21px;margin:8px 0 10px}
+  .db-wish{font-size:15px;line-height:1.4;margin:0 0 10px}
+  .db-hero p{font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+  .db-hero .db-dom{position:absolute;right:16px;top:16px;width:54px;height:54px}
+  .db-hero .db-dom img,.db-hero .db-dom.db-logo img{width:54px;height:54px;max-width:100%;padding:6px;border-radius:12px;box-sizing:border-box;animation:none}
+  .db-hero-act{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+  .db-hero-act .db-pill{min-width:0;min-height:36px;padding:7px 8px;font-size:12px;white-space:normal}
+  .db-hero-act .db-pill:last-child:nth-child(odd){grid-column:1/-1}
+  .container{padding-bottom:calc(var(--ksb-admin-nav-height,128px) + 24px)}
+  #mbar{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:0;padding:4px max(4px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))}
+  #mbar button{min-width:0;min-height:48px;justify-content:center;padding:4px 2px;gap:3px}
+  #mbar button span{font-size:10px;line-height:1.2;overflow-wrap:anywhere}
+  #mbar button svg{width:20px;height:20px;flex:none}
+  #mbar button.on::before{top:-4px}
+  .tb-tools>.dom-fab{position:static;inset:auto;flex:none;width:34px;height:34px;margin:0;box-shadow:none}
+  .tb-tools>.dom-fab img{width:28px;height:28px;max-width:100%;object-fit:contain}
+  .tb-tools>.dom-fab .fab-bubble{display:none}
+  .toast-wrap{bottom:calc(var(--ksb-admin-nav-height,128px) + 10px);max-width:calc(100vw - 28px)}
+  .modal-bg{padding:12px max(10px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+  .modal{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px)}
+  .modal-head{padding:16px 14px 10px}.modal-head h2{overflow-wrap:anywhere}
+  .modal-body{padding:6px 14px 16px}
+}
+</style>
 </head>
 <body>
 <div class="shell">
@@ -25032,6 +25089,21 @@ function reportPrintOverlay(){if(!state.reportPrint)return'';const d=reportData(
     });
   }
   boot();
+})();
+</script>
+<script id="ksb-admin-mobile-layout">
+// UI-only: keep feedback reachable without covering actions; measure the actual safe-area nav.
+(function () {
+  var bar = document.getElementById('mbar'), fab = document.querySelector('.dom-fab'), tools = document.querySelector('.tb-tools');
+  if (!bar || !fab || !tools) return;
+  var home = document.createComment('KSB feedback desktop position'); fab.before(home);
+  var mobile = window.matchMedia('(max-width:760px)');
+  function measure() { var h = getComputedStyle(bar).display === 'none' ? 0 : Math.ceil(bar.getBoundingClientRect().height); document.documentElement.style.setProperty('--ksb-admin-nav-height', h + 'px'); }
+  function layout() { if (mobile.matches) { if (fab.parentNode !== tools) tools.appendChild(fab); } else if (fab.previousSibling !== home) home.after(fab); measure(); }
+  if (mobile.addEventListener) mobile.addEventListener('change', layout); else mobile.addListener(layout);
+  window.addEventListener('resize', measure);
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(measure).observe(bar);
+  layout();
 })();
 </script>
 </body>
