@@ -14,7 +14,7 @@ import ASSET_ENGINE from './ksb-assets-engine.txt';
 import QLTS_PORT from './qlts-port.html';
 import {qltsDocumentPDF} from './qlts-port-pdf.js';
 import QLTS_ADAPTER from './qlts-port-adapter.txt';
-import { assetCatalogAPI } from './ksb-asset-import.js';
+import { canonical, assetCatalogAPI } from './ksb-asset-import.js';
 import APP_SOURCE from './app.html';
 import { withTableUI } from './ksb-table-ui.js';
 import TABLE_UI_SCRIPT from './ksb-table-ui-runtime.txt';
@@ -946,6 +946,7 @@ async function qtKvList(db, scope) {
   }
   return { rows, owners };
 }
+function qtAssetRead(scope) { return !!scope && (scope.sys || !scope.pb.length && ['x','s'].includes(scope.q.taisan)); }
 async function qtKvReadable(db, scope, row, context) {
   if (scope.sys) return true;
   const k = row.k;
@@ -958,6 +959,7 @@ async function qtKvReadable(db, scope, row, context) {
     if (cached && cached.ver === row.ver && cached.at === row.at && cached.z === row.z) rec = cached.rec;
     else { const text = await qtKvText(db, k); rec = JSON.parse(row.z ? await gunzipB64(text) : text).r; }
     if (!rec || !rec.u || !scope.unitOk(rec.u)) return false;
+    if (rec.kho === 'ts' && !qtAssetRead(scope)) return false;
     if (!scope.pb.length) return true;
     if (!rec.nv) return false;
     const loadCodes = async () => {
@@ -1412,8 +1414,8 @@ async function api(req, env, url) {
     if (r === 'kv' && req.method === 'GET') {
       const k = String(url.searchParams.get('k') || ''); const row = await db.prepare('SELECT k, ver, at, nguoi, n, z FROM qt_kv WHERE k = ?').bind(k).first(); if (!row) return bad('Chưa có dữ liệu này trên máy chủ.', 404);
       if (!await qtKvReadable(db, QS, row)) return bad('Tài khoản không được đọc dữ liệu ngoài phạm vi được giao.', 403);
-      if (k.indexOf('unit:') === 0 && QS.pb.length) { // giới hạn phòng ban: máy chủ chỉ gửi phần của phòng ban được xem
-        let raw = await qtKvText(db, k); try { raw = row.z ? await gunzipB64(raw) : raw; return json({ ok: true, k, ver: row.ver + '~' + QS.pb.slice().sort().join('|'), at: row.at, nguoi: row.nguoi, z: 0, v: JSON.stringify(qtDeptClone(JSON.parse(raw), QS.pb)) }); } catch (e) { return bad('Không đọc được dữ liệu công ty trên máy chủ.', 500); }
+      if (k.indexOf('unit:') === 0 && (QS.pb.length || !qtAssetRead(QS))) { // giới hạn phòng ban: máy chủ chỉ gửi phần của phòng ban được xem
+        let raw = await qtKvText(db, k); try { raw = row.z ? await gunzipB64(raw) : raw; return json({ ok: true, k, ver: QS.pb.length ? row.ver + '~' + QS.pb.slice().sort().join('|') : row.ver, at: row.at, nguoi: row.nguoi, z: 0, v: JSON.stringify((() => { const unit = QS.pb.length ? qtDeptClone(JSON.parse(raw), QS.pb) : JSON.parse(raw); if (!qtAssetRead(QS)) delete unit.ts; return unit; })()) }); } catch (e) { return bad('Không đọc được dữ liệu công ty trên máy chủ.', 500); }
       }
       const parts = (await db.prepare('SELECT v FROM qt_part WHERE k = ? ORDER BY i').bind(k).all()).results.map(x => x.v);
       return json({ ok: true, k, ver: row.ver, at: row.at, nguoi: row.nguoi, z: row.z, v: parts.join('') });
@@ -1423,6 +1425,15 @@ async function api(req, env, url) {
       if (!QS.w) { return bad('Tài khoản chỉ có quyền xem – máy chủ không nhận thay đổi.', 403); }
       if (k.indexOf('unit:') === 0 && !QS.unitOk(k.slice(5))) { return bad('Tài khoản không được giao công ty này.', 403); }
       let v = String(body.v == null ? '' : body.v), z = body.z ? 1 : 0;
+      if (k.startsWith('kho:') && !QS.sys) {
+        try {
+          const rec = JSON.parse(z ? await gunzipB64(v) : v).r;
+          if (!rec?.u || !QS.unitOk(rec.u) || rec.kho === 'ts' && !QS.can(['taisan'])) return bad('Không có quyền lưu tài liệu trong đơn vị này.',403);
+          const prior = await db.prepare('SELECT k,ver,at,z FROM qt_kv WHERE k = ?').bind(k).first();
+          if (prior && !await qtKvReadable(db,QS,prior)) return bad('Không có quyền thay tài liệu này.',403);
+          if (prior && !QS.can(['taisan'])) { const text=await qtKvText(db,k), r=JSON.parse(prior.z?await gunzipB64(text):text).r; if(r?.kho==='ts')return bad('Không có quyền sửa tài liệu tài sản.',403); }
+        } catch(e) { return bad('Tài liệu không hợp lệ.',400); }
+      }
       if (k === 'units' && !QS.sys) { // chỉ Quản trị hệ thống bớt công ty; công ty ngoài phạm vi của tài khoản luôn được giữ lại
         try {
           const oldTxt = await qtKvText(db, 'units'), oz = (await db.prepare("SELECT z FROM qt_kv WHERE k = 'units'").first() || {}).z;
@@ -1441,9 +1452,20 @@ async function api(req, env, url) {
         if (old) { const op = (await db.prepare('SELECT v FROM qt_part WHERE k = ? ORDER BY i').bind(k).all()).results.map(x => x.v).join(''); try { a = JSON.parse(op).pq || null; } catch (e) { } }
         if (JSON.stringify(pqCore(a)) !== JSON.stringify(pqCore(b))) return bad('Chỉ quản trị viên mới sửa được phân quyền tài khoản.', 403);
       } else if (k === 'settings' && !U.sys && z) return bad('Dữ liệu cài đặt phải gửi dạng chưa nén.');
+      if(k.startsWith('unit:') && !QS.sys) {
+        try {
+          const proposed = JSON.parse(z ? await gunzipB64(v) : v), oldText = old ? await qtKvText(db,k) : '', oldZ = old ? (await db.prepare('SELECT z FROM qt_kv WHERE k = ?').bind(k).first()).z : 0;
+          const current = oldText ? JSON.parse(oldZ ? await gunzipB64(oldText) : oldText) : {};
+          if (!QS.can(['taisan'])) {
+            if (Object.hasOwn(proposed,'ts') && canonical(proposed.ts) !== canonical(current.ts)) return bad('Không có quyền sửa dữ liệu tài sản.',403);
+            if (Object.hasOwn(current,'ts')) proposed.ts = current.ts;
+          }
+          v = z ? await gzipB64(JSON.stringify(proposed)) : JSON.stringify(proposed);
+        } catch(e) { return bad('Không đọc được dữ liệu công ty.',400); }
+      }
       if(k.startsWith('unit:')) {
         try { const guarded=await protectedAssetUnitSave(db,U,{...body,k,v,z,base});
-          if(guarded?.conflict){const e=guarded.conflict;return json({ok:false,xung_dot:true,ver:e.meta.ver,at:e.meta.at,nguoi:e.meta.nguoi,z:e.meta.z,v:e.text,loi:'Dữ liệu công ty vừa thay đổi; gộp lại với bản mới.'},409);}
+          if(guarded?.conflict){const e=guarded.conflict, restricted=!qtAssetRead(QS), unit=restricted?structuredClone(e.unit):null;if(unit)delete unit.ts;return json({ok:false,xung_dot:true,ver:e.meta.ver,at:e.meta.at,nguoi:e.meta.nguoi,z:restricted?0:e.meta.z,v:restricted?JSON.stringify(unit):e.text,loi:'Dữ liệu công ty vừa thay đổi; gộp lại với bản mới.'},409);}
           if(guarded)return json({ok:true,ver:guarded.version,at:now,nguoi:U.ten});
         }catch(e){return bad(e.message,e.status||400);}
       }
@@ -1455,7 +1477,7 @@ async function api(req, env, url) {
       if (k === 'settings' && !z) { try { const br = JSON.parse(v).brand || {}, lg = String(br.logo || ''); await setCfg(db, { br_ten: String(br.name || '').slice(0, 40), br_logo: /^data:image\/(png|webp|jpeg|svg\+xml);base64,/.test(lg) && lg.length < 250000 ? lg : '' }); } catch (e) { } } // 16/11/2026: thương hiệu riêng → app nhân viên, trang đăng nhập
       return json({ ok: true, ver, at: now, nguoi: U.ten });
     }
-    if (r === 'kv-xoa' && req.method === 'POST') { if (!QS.w || (String(body.k || '').startsWith('unit:') && !QS.sys)) return bad('Không có quyền xóa dữ liệu này.', 403); const k = String(body.k || ''); if (!/^(kho|unit):[A-Za-z0-9._-]{1,80}$/.test(k)) return bad('Chỉ xóa được file kho hoặc dữ liệu một công ty.'); await db.batch([db.prepare('DELETE FROM qt_part WHERE k = ?').bind(k), db.prepare('DELETE FROM qt_kv WHERE k = ?').bind(k)]); return json({ ok: true }); }
+    if (r === 'kv-xoa' && req.method === 'POST') { if (!QS.w || (String(body.k || '').startsWith('unit:') && !QS.sys)) return bad('Không có quyền xóa dữ liệu này.', 403); const k = String(body.k || ''); if (k.startsWith('kho:') && !QS.sys) { const row=await db.prepare('SELECT k,ver,at,z FROM qt_kv WHERE k = ?').bind(k).first(); if(row) { if(!await qtKvReadable(db,QS,row))return bad('Không có quyền xóa tài liệu này.',403); const text=await qtKvText(db,k), rec=JSON.parse(row.z?await gunzipB64(text):text).r; if(rec?.kho==='ts'&&!QS.can(['taisan']))return bad('Không có quyền xóa tài liệu tài sản.',403); } } if (!/^(kho|unit):[A-Za-z0-9._-]{1,80}$/.test(k)) return bad('Chỉ xóa được file kho hoặc dữ liệu một công ty.'); await db.batch([db.prepare('DELETE FROM qt_part WHERE k = ?').bind(k), db.prepare('DELETE FROM qt_kv WHERE k = ?').bind(k)]); return json({ ok: true }); }
     // ----- tài khoản: chỉ quản trị viên -----
     if (r === 'tai-khoan' && req.method === 'GET') return json({ ok: true, now, list: (await db.prepare('SELECT ma, ten, active, qt, mk IS NOT NULL AS co_mk, mk_doi, login_at, lock_until FROM nv WHERE qt IS NOT NULL').all()).results.map(x => ({ ...x, qt: qtOf(x) })) });
     if (r === 'tai-khoan' && req.method === 'POST') {

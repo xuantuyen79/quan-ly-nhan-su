@@ -15,3 +15,7 @@ Follow this workflow for every upstream update:
 - Keep deferred features out of the current approved scope. Do not import upstream asset/recruitment UI, payroll/leave changes, automatic HR transfers or update workflows by default.
 - Run syntax checks and relevant regression/DEV tests; disclose unverified browser/device/Production behavior. Review and provide Git diff and a concise acceptance report.
 - Do not commit, push, merge or deploy unless the user explicitly authorizes those actions.
+
+## Admin feature authorization
+- Every new/integrated admin feature must declare its permission in the existing QLNS permission editor, gate menus/actions, and enforce the same permission and company/department scope in backend APIs.
+- Preserve assigned rights; never auto-grant new permissions or create a second authorization system. Test both allowed and denied accounts. A feature is complete only when business behavior and authorization both pass.

@@ -11,7 +11,7 @@ const merge=between('  function svIsObj(','  function svPartName(');
 function setup(syncCode=sync){
  const unit={id:'dev',ver:1,wf:{},data:{NV:[]},ts:{ds:Array.from({length:82},(_,i)=>({ma:'DEV-'+i,giu:i<56?'DEV-EMP':'',ls:[]})),ksb:{gd:[],bb:[]}}};
  const server=structuredClone(unit);let resolve,reject,calls=0,writes=0;
- const c={S:{units:[unit]},SV:{base:{'unit:dev':JSON.stringify(unit)},kv:{},hash:{},mute:0},SV_MGU:null,svOn:()=>true,svApi:async()=>({ok:true,v:server,z:0,ver:2}),svDec:v=>structuredClone(v),svHash:v=>v,svKvSave:()=>{},svQueue:()=>{},dbSet:async(k,v)=>{structuredClone(v);writes++;},wfSync0:()=>{calls++;return new Promise((a,b)=>{resolve=a;reject=b;});}};
+ const c={pqLvl:()=>'s',S:{units:[unit]},SV:{base:{'unit:dev':JSON.stringify(unit)},kv:{},hash:{},mute:0},SV_MGU:null,svOn:()=>true,svApi:async()=>({ok:true,v:server,z:0,ver:2}),svDec:v=>structuredClone(v),svHash:v=>v,svKvSave:()=>{},svQueue:()=>{},dbSet:async(k,v)=>{structuredClone(v);writes++;},wfSync0:()=>{calls++;return new Promise((a,b)=>{resolve=a;reject=b;});}};
  vm.createContext(c);vm.runInContext(syncCode+clean+refresh+merge,c);
  return {c,unit,server,resolve:v=>resolve(v),reject:e=>reject(e),calls:()=>calls,writes:()=>writes};
 }

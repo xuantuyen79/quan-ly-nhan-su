@@ -71,6 +71,33 @@ test('CORE permission matrix on isolated Worker and D1; no real accounts',async 
  await t.test('unassigned role is denied',async()=>assert.equal((await call('NOROLE','kv?k=unit:A')).status,403));
  await t.test('sync operations respect feature write permission and department read-only restriction',async()=>{const send=ma=>mf.dispatchFetch('https://local.test/api/sync/ho-so',{method:'POST',headers:{cookie:'qtt_qt=token-'+ma,authorization:'Bearer phien','content-type':'application/json'},body:JSON.stringify({list:[]})});assert.equal((await send('EDITOR')).status,200);assert.equal((await send('VIEWER')).status,403);assert.equal((await send('DEPT')).status,403);assert.equal((await send('CUSTOM')).status,200);});
  await t.test('qx is optional; QLTS authorization applies explicit allow/deny without changing role',async()=>{const {authorizeAssetWriter}=await import('../src/ksb-assets-api.js');await assert.rejects(authorizeAssetWriter(db,{ma:'EDITOR'},'A'),/Không có quyền/);await authorizeAssetWriter(db,{ma:'CUSTOM'},'A');await assert.rejects(authorizeAssetWriter(db,{ma:'CUSTOM'},'B'),/Không có quyền/);});
+
+ await t.test('QLTS read/write scope, shared KV protection and asset documents use existing taisan right',async()=>{
+  const original={...structuredClone(A),ts:{ds:[{id:'asset-A',ma:'DEV-ASSET',ten:'Synthetic',giu:'P1'}],pg:[]}};
+  await store('unit:A',original);
+  await store('kho:assetdoc',{r:{id:'assetdoc',u:'A',kho:'ts',name:'DEV document'},b:'REVW'});
+  for(const ma of ['VIEWER','WIFI','DEPT']){
+   const j=await(await call(ma,'kv?k=unit:A')).json();assert.equal(j.ok,true);assert.equal(JSON.parse(j.v).ts,undefined,ma);
+   assert.equal((await call(ma,'kv?k=kho:assetdoc')).status,403,ma);
+   const list=await(await call(ma,'du-lieu')).json();assert.ok(!list.list.some(x=>x.k==='kho:assetdoc'));
+  }
+  for(const ma of ['EDITOR','CUSTOM','SYS']){const j=await(await call(ma,'kv?k=unit:A')).json();assert.deepEqual(JSON.parse(j.v).ts,original.ts);assert.equal((await call(ma,'kv?k=kho:assetdoc')).status,200);}
+  const edit=structuredClone(original);edit.ts.ds[0].ten='forged';assert.equal((await put('EDITOR','unit:A',edit)).status,403);
+  const hr=structuredClone(original);delete hr.ts;hr.info={note:'allowed HR save'};assert.equal((await put('EDITOR','unit:A',hr)).status,200);
+  const saved=JSON.parse((await db.prepare("SELECT v FROM qt_part WHERE k='unit:A'").first()).v);assert.deepEqual(saved.ts,original.ts);assert.deepEqual(saved.info,hr.info);
+  assert.equal((await put('CUSTOM','unit:A',edit,2)).status,200);
+  for(const ma of ['EDITOR','WIFI']){
+   assert.equal((await put(ma,'kho:newasset',{r:{u:'A',kho:'ts'},b:'REVW'},0)).status,403);
+   assert.equal((await call(ma,'kv-xoa',{k:'kho:assetdoc'})).status,403);
+   assert.equal((await put(ma,'kho:assetdoc',{r:{u:'A',kho:'hoso'},b:'replacement'})).status,403);
+   const r=await call(ma,'tai-san-nghiep-vu',{unit:'A',requestId:'unauthorized-test',action:'catalogDelete',payload:{ma:'DEV-ASSET'}});assert.equal(r.status,403);
+  }
+  assert.equal((await call('CUSTOM','tai-san-nghiep-vu',{unit:'B',requestId:'wrong-company-test',action:'catalogDelete',payload:{ma:'DEV-ASSET'}})).status,403);
+  // Explicit account denial overrides an editor role; gzip settings remain supported.
+  const deny=structuredClone(settings);deny.pq.users.find(x=>x.nv==='CUSTOM').qx.taisan='';await store('settings',deny,1);
+  assert.equal(JSON.parse((await(await call('CUSTOM','kv?k=unit:A')).json()).v).ts,undefined);
+  await store('settings',settings);await store('unit:A',A);
+ });
  assert.deepEqual(JSON.parse((await db.prepare("SELECT v FROM qt_part WHERE k='settings'").first()).v),settings);
  assert.equal((await db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE type='table' AND name='qt_log'").first()).n,0);
 });
@@ -87,4 +114,17 @@ test('Wi-Fi-only background synchronization still pulls attendance without sendi
  const c={HR:{isoToday:()=> '2026-11-29'},p2:n=>String(n).padStart(2,'0'),pqLvl:m=>m==='ccwifi'?'s':'',wfCall:async(u,p,b)=>{calls.push({p,b});return {list:p.startsWith('cham?')?[{ma:'P1',t:0}]:[],ok:true};},wfPeople:()=>{throw Error('must not send HR');},wfMineIdx:()=>({P1:1}),wfIso:()=> '2026-11-29',ccAdd:x=>x,nvIndex:()=>({P1:{}}),ACACHE:{},bcX:()=>X,wfSendCong:async()=>1,wfBsSet:()=>0,xmPull:async()=>0,lcAppSync:()=>{throw Error('must not send schedule');},hsAppSync:()=>{throw Error('must not send files');},wfLog:()=>{},saveUnits:()=>{},nowVn:()=> '2026-11-29',u};
  vm.createContext(c);const a=html.indexOf('  function wfSync0(u) {'),b=html.indexOf('  /* -----',a);vm.runInContext(html.slice(a,b),c);const r=await c.wfSync0(u);
  assert.equal(r.res.cong,1);assert.equal(u.wf.punches['2026-11'][0].ma,'P1');assert.ok(calls.some(x=>x.p.startsWith('cham?')));assert.ok(calls.every(x=>!x.b));assert.deepEqual(u.wf.noPin,['P1']);
+});
+
+test('QLTS menu aliases use existing permission matrix and deny iframe reads without rights',()=>{
+ const code=html.slice(html.indexOf('  function pqLvl('),html.indexOf('  function pqFirst('));let ctx={role:{q:{taisan:''}},pb:[]};
+ const c={pqCtx:()=>ctx,modOf:id=>id==='ts-move'?{assetRoute:'cap-phat',perm:'taisan'}:{id}};vm.createContext(c);vm.runInContext(code,c);
+ for(const [right,want] of [['',''],['x','x'],['s','s']]){ctx.role.q.taisan=right;assert.equal(c.pqLvl('taisan'),want);assert.equal(c.pqLvl('ts-move'),want);}
+ ctx.pb=['P'];assert.equal(c.pqLvl('ts-move'),'');ctx={role:{sys:1},pb:[]};assert.equal(c.pqLvl('ts-move'),'s');
+ assert.match(html,/if\(!pqLvl\('taisan'\)\)throw new Error\('Không có quyền xem tài sản'\)/);
+ assert.match(html,/Quản lý tài sản \(toàn bộ chức năng\)/);
+});
+
+test('shared HR synchronization omits asset changes for accounts without asset edit permission',()=>{
+ const code=html.slice(html.indexOf('  function svClean('),html.indexOf('  function svLabel('));const c={PQ_UI:[],pqLvl:()=> 'x'};vm.createContext(c);vm.runInContext(code,c);const u={id:'A',data:{NV:[]},ts:{ds:[{ma:'DEV'}]}};assert.equal(c.svClean('unit:A',u).ts,undefined);assert.equal(u.ts.ds.length,1);c.pqLvl=()=> 's';assert.deepEqual(c.svClean('unit:A',u).ts,u.ts);
 });
