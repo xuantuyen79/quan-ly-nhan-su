@@ -6317,7 +6317,7 @@ if (typeof module !== 'undefined') module.exports = XW;
     st.page = +b.getAttribute('data-nv-page'); tbRefreshUi(st, b);
   });
   ACTS['tb-more'] = function (a, id) { TB[id].limit += 500; if (REFRESH) REFRESH(); };
-  ACTS['tb-export'] = function (a, id) { var c = TB[id] && TB[id].cur; if (!c) return; exportRows(c.title || 'Du lieu', c.cols, c.list, c.note); };
+  ACTS['tb-export'] = function (a, id) { var c = TB[id] && TB[id].cur; if (!c) return; if(id==='nv2')return nvFullExport(c.list); exportRows(c.title || 'Du lieu', c.cols, c.list, c.note); };
   function exportValue(c, r) { var v = c.x ? c.x(r) : c.f(r); if (c.sens && S.settings.maskExport) v = HR.maskValue(v); if (isIso(v)) return vn(v); return v === undefined ? null : v; }
   function exportRows(title, cols, list, note, options) {
     options = options || {};
@@ -7928,12 +7928,12 @@ if (typeof module !== 'undefined') module.exports = XW;
     var DEFS = nvColDefs(refDate(), cfg().contractDays), cur = nvPick().slice();
     function body() { return '<div class="pick-top"><span id="pkN">Đang chọn <b>' + cur.length + '</b> cột</span><span class="link-row" style="margin:0"><button class="btn btn-sm" data-pk="def">Mặc định</button><button class="btn btn-sm" data-pk="all">Chọn tất cả</button><button class="btn btn-sm" data-pk="none">Bỏ hết</button></span></div><div class="pick-grid">' +
       NV_GRP.map(function (g) { return '<fieldset><legend>' + g[1] + '</legend>' + DEFS.filter(function (d) { return d.grp === g[0]; }).map(function (d) { return '<label class="radio"><input type="checkbox" data-pc="' + d.id + '"' + (cur.indexOf(d.id) >= 0 ? ' checked' : '') + '> ' + esc(d.t) + (d.col.sens ? ' <span class="faint" title="Che số khi xem, khi tải Excel theo Cài đặt">(che số)</span>' : '') + '</label>'; }).join('') + '</fieldset>'; }).join('') + '</div>' +
-      '<p class="faint" style="font-size:12.5px;margin:10px 0 0">Cột Nhân sự (tên, mã) luôn hiện. Bảng hiện đúng các cột đã chọn; nút Tải Excel của bảng tải đúng các cột đó. Số CCCD, sổ BHXH, tài khoản được che khi xem (bấm Hiện số ở thanh trên để xem đủ) và khi tải theo Cài đặt → Che số khi xuất.</p>'; }
+      '<p class="faint" style="font-size:12.5px;margin:10px 0 0">Cột Nhân sự (tên, mã) luôn hiện. Bảng hiện đúng các cột đã chọn; nút Tải Excel xuất đầy đủ hồ sơ được phép truy cập, không phụ thuộc các cột đã chọn. Số CCCD, sổ BHXH, tài khoản được che khi xem (bấm Hiện số ở thanh trên để xem đủ) và khi tải theo Cài đặt → Che số khi xuất.</p>'; }
     var m = modal('Chọn hiển thị', 'Chọn các trường thông tin đưa ra bảng Danh sách nhân sự', '<div id="pkB">' + body() + '</div><div class="link-row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Hủy</button><button class="btn btn-primary" id="pkOk">Áp dụng</button></div>');
     m.querySelector('.modal').classList.add('lg');
     m.addEventListener('change', function (ev) { var c = ev.target.closest('[data-pc]'); if (!c) return; var id = c.getAttribute('data-pc'); if (c.checked && cur.indexOf(id) < 0) cur.push(id); if (!c.checked) cur = cur.filter(function (x) { return x !== id; }); $('#pkN', m).innerHTML = 'Đang chọn <b>' + cur.length + '</b> cột'; });
     m.addEventListener('click', function (ev) { var b = ev.target.closest('[data-pk]'); if (!b) return; var k = b.getAttribute('data-pk'); cur = k === 'def' ? NV_COL_DEF.slice() : k === 'all' ? DEFS.map(function (d) { return d.id; }) : []; $('#pkB', m).innerHTML = body(); });
-    $('#pkOk', m).addEventListener('click', function () { var ord = DEFS.map(function (d) { return d.id; }); S.settings.nvCols = ord.filter(function (id) { return cur.indexOf(id) >= 0; }); if (!S.settings.nvCols.length) S.settings.nvCols = ['pb']; saveSettings(); m.close(); render(); toast('Bảng hiện ' + S.settings.nvCols.length + ' cột', 'ok', 'Tải Excel ở góc bảng để lấy đúng các cột này.'); });
+    $('#pkOk', m).addEventListener('click', function () { var ord = DEFS.map(function (d) { return d.id; }); S.settings.nvCols = ord.filter(function (id) { return cur.indexOf(id) >= 0; }); if (!S.settings.nvCols.length) S.settings.nvCols = ['pb']; saveSettings(); m.close(); render(); toast('Bảng hiện ' + S.settings.nvCols.length + ' cột', 'ok', 'Tải Excel ở góc bảng để xuất đầy đủ hồ sơ theo bộ lọc và quyền truy cập.'); });
   };
   BINDS.nv = function () {
     if (!$('#nArea')) return;
@@ -7955,13 +7955,23 @@ if (typeof module !== 'undefined') module.exports = XW;
       if (pick.indexOf('cd') < 0) cols.push({ t: 'Chức danh', f: function (x) { return x.e['Chức danh công việc']; }, hide: 1 });
       pick.forEach(function (id) { if (byId[id]) cols.push(byId[id].col); });
       cols.push({ t: '', nosort: 1, noExport: 1, f: function () { return ''; }, h: function (x) { return '<button class="btn btn-sm" data-act="nv-edit" data-u="' + x.u.id + '" data-id="' + esc(x.e['Mã NV']) + '">Sửa</button>'; } });
-      $('#nArea').innerHTML = table('nv2', cols, rows, { title: 'Danh sach nhan su', note: 'Trạng thái tính đến ' + vn(R), cls: 'nv-tbl', empty: 'Không có ai trong nhóm này.', nvPagination: true, nvFilterKey: JSON.stringify([f.q, f.kh, f.dept, f.cv, f.hd, f.tab, R, selUnits().map(function (u) { return u.id; })]) });
+      $('#nArea').innerHTML = table('nv2', cols, rows, { title: 'Danh sach nhan su', noExport: !pqLvl('xuat'), note: 'Trạng thái tính đến ' + vn(R), cls: 'nv-tbl', empty: 'Không có ai trong nhóm này.', nvPagination: true, nvFilterKey: JSON.stringify([f.q, f.kh, f.dept, f.cv, f.hd, f.tab, R, selUnits().map(function (u) { return u.id; })]) });
     }
     var area = $('#nArea');
     area.addEventListener('change', function (ev) { if (ev.target.id !== 'nvPageSize') return; var st = TB.nv2; st.pageSize = +ev.target.value; st.page = 1; refresh(); });
     area.addEventListener('click', function (ev) { var button = ev.target.closest('[data-nv-page]'); if (!button || button.disabled) return; TB.nv2.page = +button.getAttribute('data-nv-page'); refresh(); });
     REFRESH = refresh; bindFilters('nv2', { nQ: 'q', nKh: 'kh', nDept: 'dept', nCv: 'cv', nHd: 'hd' }, refresh); refresh();
   };
+  async function nvFullExport(rows) {
+    if (!pqLvl('nv') || !pqLvl('xuat')) { toast('Không có quyền xuất dữ liệu nhân sự', 'err'); return; }
+    if (!svOn()) { toast('Cần kết nối máy chủ QLNS để kiểm tra quyền xuất', 'err'); return; }
+    if (!rows.length) { toast('Không có nhân viên phù hợp bộ lọc', 'err'); return; }
+    var selected=rows.map(function(x){return {unit:x.u.id,code:String(x.e['Mã NV'])};}),versions={};
+    for(var x of selected){var key='unit:'+x.unit;if(SV.fly[key]||SV.pend[key]){toast('Dữ liệu đang đồng bộ; thử xuất lại sau khi lưu xong','err');return;}versions[x.unit]=SV.kv[key];}
+    var b=busy('Đang xuất đầy đủ hồ sơ nhân sự…');
+    try { var j=await svApi('nhan-su-excel',{employees:selected,versions:versions,asof:refDate()});if(!j.ok)throw new Error(j.loi||'Chưa xuất được hồ sơ');saveXlsx(j.sheets,j.file); }
+    catch(e) { toast('Chưa xuất được hồ sơ nhân sự','err',e.message); } finally { b.done(); }
+  }
   function tenure(e, R) { var a = HR.dnum(e['Ngày vào làm']), b = HR.dnum(e['Ngày nghỉ việc']) || HR.dnum(R); if (a === null) return ''; var mo = Math.floor((b - a) / 30.44); return mo < 0 ? 'chưa vào làm' : mo < 12 ? (mo ? mo + ' tháng' : 'dưới 1 tháng') : nfmt(Math.floor(mo / 12 * 10) / 10) + ' năm'; }
   ACTS['nv-viec'] = function (a, id) {
     var f = ps('viec', { lv: '', han: '7', kind: '', dept: '', q: '', st: 'todo', view: 'lv' });

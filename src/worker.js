@@ -8,6 +8,7 @@ import qrcode from './qrcode.mjs';
 import { gpsReady, gpsAllowed, gpsVerify, gpsAdmin } from './ksb-gps.js';
 import { sendKsbFeedback } from './ksb-feedback.js';
 import { reportsAPI } from './ksb-reports.js';
+import {personnelExportAPI} from './ksb-hr-export.js';
 import { assetsTransactionAPI, protectedAssetUnitSave } from './ksb-assets-api.js';
 import {assetMailCron} from './ksb-assets-mail.js';
 import ASSET_ENGINE from './ksb-assets-engine.txt';
@@ -1385,6 +1386,10 @@ async function api(req, env, url) {
       catch (e) { return bad('Không kết nối được Resend. Thử lại sau ít phút.', 502); }
       if (!rs.ok) return bad('Resend chưa gửi được: ' + String(j.message || j.name || ('mã ' + rs.status)).slice(0, 300), 502);
       return json({ ok: true, id: j.id || '' });
+    }
+    if (r === 'nhan-su-excel' && req.method === 'POST') {
+      try { return json(await personnelExportAPI(db, await qtScope(db,U), body, isoVN(now))); }
+      catch(e) { return bad(e.message,e.status||400); }
     }
     if (r === 'bao-cao' && req.method === 'GET') {
       try { return json(await reportsAPI(db, U, url.searchParams, isoVN(now))); }
