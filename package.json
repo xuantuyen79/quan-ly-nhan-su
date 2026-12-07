@@ -1,13 +1,14 @@
 {
   "name": "quan-ly-nhan-su",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "private": true,
   "description": "Phần mềm quản lý nhân sự – bản đầy đủ (Cloudflare Worker + D1) – Quản trị tử tế",
   "license": "AGPL-3.0-only",
   "homepage": "https://github.com/quantritute/quan-ly-nhan-su",
   "scripts": {
     "deploy": "wrangler deploy",
-    "dev": "wrangler dev"
+    "dev": "wrangler dev",
+    "build:core-v109": "node tools/build-core-v109.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.40.0"

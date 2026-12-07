@@ -1,3 +1,4 @@
+import {departmentTools} from '../src/ksb-departments.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
@@ -16,7 +17,7 @@ function fixture(){
  depts.forEach((dept,i)=>{const code='PB'+i;let first='';for(let j=0;j<counts[i];j++){const id='UI'+String(++n).padStart(3,'0');first ||=id;data.NV.push({'Mã NV':id,'Họ và tên':'Nhân sự kiểm thử '+id,'Phòng ban':dept,'Chức vụ':i===1?'Chủ tịch HĐQT':i===0?(j?'Phó Tổng Giám đốc':'Tổng Giám đốc'):j?'Chuyên viên':'Trưởng phòng','Ngày vào làm':'2020-01-01','Trạng thái':'Đang làm việc','Giới tính':'Nam'});}data.PB.push({'Mã phòng ban':code,'Tên phòng ban':dept,'Mã NV trưởng bộ phận':first});});
  return {id:uid,name:'KSB — DỮ LIỆU KIỂM THỬ CÁCH LY',source:'local',folder:'ui-only',kn:[],ver:1,data};
 }
-function context(u){return vm.createContext({ACTS:{},HR:{maternitySet:()=>new Set(),dnum:x=>x?Date.parse(x)/86400000:null,staffState:()=> 'working',ymLabel:x=>x,vnDate:x=>x},HRR:{contractsOf:()=>({}),currentContract:()=>null},nvIndex:u=>Object.fromEntries(u.data.NV.map(e=>[e['Mã NV'],e])),cmp:(a,b)=>String(a||'').localeCompare(String(b||'')),shortName:x=>x,shortDept:x=>x,shortUnit:x=>x,unitById:id=>id===u.id?u:null,isMulti:()=>false,maAllU:()=>[u],esc:x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),avatarOf:()=>'',givenName:x=>x,vn:x=>x});}
+function context(u){return vm.createContext({S:{settings:{}},pbParG:(n,u)=>departmentTools().ancestors(u,n)[0]||'',pbDescG:(n,u)=>departmentTools().descendants(u,n),KSBDepartments:departmentTools(),ACTS:{},HR:{maternitySet:()=>new Set(),dnum:x=>x?Date.parse(x)/86400000:null,staffState:()=> 'working',ymLabel:x=>x,vnDate:x=>x},HRR:{contractsOf:()=>({}),currentContract:()=>null},nvIndex:u=>Object.fromEntries(u.data.NV.map(e=>[e['Mã NV'],e])),cmp:(a,b)=>String(a||'').localeCompare(String(b||'')),shortName:x=>x,shortDept:x=>x,shortUnit:x=>x,unitById:id=>id===u.id?u:null,isMulti:()=>false,maAllU:()=>[u],esc:x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),avatarOf:()=>'',givenName:x=>x,vn:x=>x});}
 test('dashboard and flat organization order follow actual HĐQT → executive model without data mutations',()=>{
  for(const board of ['HĐQT','Hội đồng quản trị','Hội đồng quản trị (HĐQT)']){
  const u=fixture();u.data.PB[1]['Tên phòng ban']=board;u.data.NV.filter(e=>e['Phòng ban']==='HĐQT').forEach(e=>e['Phòng ban']=board);const before=JSON.stringify(u),c=context(u);vm.runInContext(orgCode+cut('  function teamCard(','  // SỰ KIỆN / CÔNG VIỆC'),c);

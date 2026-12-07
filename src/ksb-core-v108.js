@@ -1,6 +1,7 @@
 // Authorization mapping for upstream CORE additions. Existing roles and accounts are never modified.
 const fields = [
   [['bn'], ['bcnn']],
+  [['sq'], ['soqlld']],
   [['bh','tg'], ['bhtg']],
   [['bh','tk'], ['bhtg']],
   [['bh','cfg','kk'], ['bhtg']]
@@ -35,6 +36,10 @@ export function coreUnitView(scope,unit) {
 }
 export function coreUnitGuard(scope,proposed,current) {
   if(scope.sys)return proposed;
+  const parents = u => JSON.stringify(((u && u.data && u.data.PB) || []).map(r => [r['Mã phòng ban'], r['Thuộc phòng ban'] || '']).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))));
+  if(parents(proposed)!==parents(current) && !write(scope,['tochuc','nv'])) {
+    const error=new Error('Không có quyền sửa cơ cấu phòng ban.');error.status=403;throw error;
+  }
   for(const [path,mods] of writeFields) {
     if(write(scope,mods))continue;
     const before=get(current,path),after=get(proposed,path);

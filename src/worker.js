@@ -1,3 +1,5 @@
+import {departmentTools} from './ksb-departments.js';
+const KSBDepartments = departmentTools();
 import { coreDocumentAllowed, coreUnitView, coreUnitGuard } from './ksb-core-v108.js';
 /* Chấm công Wi-Fi – BẢN THỬ NGHIỆM (Quản trị tử tế)
    Cloudflare Worker + D1. Một file máy chủ, giao diện trong app.html.
@@ -32,7 +34,7 @@ import HRM_SOURCE from './phan-mem.html'; // 08/11: Phần mềm quản lý nhâ
 
 const HRM_HTML = withTableUI(HRM_SOURCE.replace('<head>', () => '<head><script>' + FAMILY_RUNTIME + '\n' + ASSET_ENGINE + QLTS_ADAPTER + '\nwindow.KSBQLTSSource=' + JSON.stringify(withTableUI(QLTS_PORT, TABLE_UI_SCRIPT)).replace(/</g,'\\u003c') + ';</script>'), TABLE_UI_SCRIPT);
 
-const VER = '1.0.8-ksb.1';  // 13/11/2026 18:30 (bản 0.8.1 phần mềm): một tài khoản chung – tài khoản có quyền quản trị dùng mật khẩu, trang /quan-tri, dữ liệu phần mềm quản trị lưu trên máy chủ, mã cài đặt lần đầu. Trước: '0.4.6';  // 13/11/2026 14:55: nhiều người có quyền duyệt đơn (ai duyệt trước thì đơn chuyển trạng thái, ghi tên người duyệt) + màn Bộ phận của tôi. Trước: '0.4.5';  // 12/11/2026 22:54: ca có yêu cầu có mặt sớm (som, som_ngay) hiện trên app. Trước: '0.4.4';  // 12/11/2026: hành trình hội nhập trên app nhân viên (đi cùng phần mềm 0.6.1)
+const VER = '1.0.9-ksb.dev';  // 13/11/2026 18:30 (bản 0.8.1 phần mềm): một tài khoản chung – tài khoản có quyền quản trị dùng mật khẩu, trang /quan-tri, dữ liệu phần mềm quản trị lưu trên máy chủ, mã cài đặt lần đầu. Trước: '0.4.6';  // 13/11/2026 14:55: nhiều người có quyền duyệt đơn (ai duyệt trước thì đơn chuyển trạng thái, ghi tên người duyệt) + màn Bộ phận của tôi. Trước: '0.4.5';  // 12/11/2026 22:54: ca có yêu cầu có mặt sớm (som, som_ngay) hiện trên app. Trước: '0.4.4';  // 12/11/2026: hành trình hội nhập trên app nhân viên (đi cùng phần mềm 0.6.1)
 // trước: VER '0.4.1'  // 07/11/2026: nối Phần mềm quản lý nhân sự toàn diện (đồng bộ nhân viên, lượt chấm, đơn nghỉ, xác nhận công)
 /* 07/11/2026 17:42 – CHẾ ĐỘ BẢN THỬ (để mọi người trải nghiệm, góp ý): bật khi chạy ở tên miền chamcong-thu.* hoặc biến môi trường DEMO=1.
    Không cần mật khẩu trang Quản lý và trang Mã QR chấm công; có sẵn tài khoản nhân viên mẫu (PIN chung DEMO_PIN); khóa các thao tác làm hỏng dữ liệu dùng chung;
@@ -105,7 +107,9 @@ async function hoSoPush(db, body, allow) {
   for (const x of (Array.isArray(body.list) ? body.list : []).slice(0, 2000)) { const ma = String(x.ma || '').toUpperCase(); if (!MA_RE.test(ma) || (allow && !allow(ma))) continue; const js = JSON.stringify(x.d || {}); if (js.length > 900000) continue; st.push(db.prepare('INSERT INTO ho_so (ma, du_lieu, at) VALUES (?, ?, ?) ON CONFLICT(ma) DO UPDATE SET du_lieu = excluded.du_lieu, at = excluded.at').bind(ma, js, Date.now())); n++; }
   for (let i = 0; i < st.length; i += 100) await db.batch(st.slice(i, i + 100)); return n;
 }
-async function hoSoOf(db, ma) { const r = await db.prepare('SELECT du_lieu, at FROM ho_so WHERE ma = ?').bind(ma).first(); if (!r) return null; try { const d = JSON.parse(r.du_lieu); d.at = r.at; return d; } catch (e) { return null; } }
+const upMa = x => String(x == null ? '' : x).trim().toUpperCase();
+function hsUp(d) { if (!d || typeof d !== 'object') return d; if (d.ql) d.ql = upMa(d.ql); if (Array.isArray(d.duyet)) d.duyet = d.duyet.map(x => x && typeof x === 'object' ? { ...x, ma: upMa(x.ma) } : upMa(x)); if (Array.isArray(d.xem)) d.xem = d.xem.map(upMa); return d; }
+async function hoSoOf(db, ma) { const r = await db.prepare('SELECT du_lieu, at FROM ho_so WHERE ma = ?').bind(ma).first(); if (!r) return null; try { const d = JSON.parse(r.du_lieu); d.at = r.at; return hsUp(d); } catch (e) { return null; } }
 function jsonOr(v) { if (!v) return null; try { return JSON.parse(v); } catch (e) { return null; } }
 async function dkList(db, tu, allow) { return (await db.prepare('SELECT * FROM dk_ca WHERE ngay >= ? ORDER BY ma, ngay').bind(tu).all()).results.filter(x => !allow || allow(x.ma)); }
 // 11/11 15:32: mỗi ngày tạo lại vài đơn mẫu đang chờ duyệt để quản lý trực tiếp thử Duyệt / Từ chối trên app (mỗi quản lý 1 đơn của 1 nhân viên dưới quyền)
@@ -143,26 +147,40 @@ async function hsLite(db, demo) {
   try {
     for (const r of (await db.prepare("SELECT ma, json_extract(du_lieu,'$.ten') ten, json_extract(du_lieu,'$.cty') cty, json_extract(du_lieu,'$.pb') pb, json_extract(du_lieu,'$.cd') cd, json_extract(du_lieu,'$.ql') ql, json_extract(du_lieu,'$.truong') truong, json_extract(du_lieu,'$.duyet') duyet FROM ho_so WHERE json_valid(du_lieu)").all()).results) {
       let dz = null; try { dz = r.duyet ? JSON.parse(r.duyet) : null; } catch (e) { }
-      by[r.ma] = { ten: r.ten || '', cty: r.cty || '', pb: r.pb || '', cd: r.cd || '', ql: r.ql || '', truong: r.truong ? 1 : 0, duyet: Array.isArray(dz) && dz.length ? dz : null };
+      by[r.ma] = { ten: r.ten || '', cty: r.cty || '', pb: r.pb || '', cd: r.cd || '', ql: upMa(r.ql), truong: r.truong ? 1 : 0, duyet: Array.isArray(dz) && dz.length ? dz.map(x => x && typeof x === 'object' ? {...x, ma: upMa(x.ma)} : upMa(x)) : null };
     }
   } catch (e) { }
   if (demo) for (const c of DEMO.cty) for (const e of c.ds) if (!by[e.ma] && e.hs) by[e.ma] = { ten: e.hs.ten || e.ten, cty: e.hs.cty || c.ten, pb: e.hs.pb || e.pb || '', cd: e.hs.cd || e.cd || '', ql: e.hs.ql || '', truong: e.hs.truong ? 1 : 0, duyet: Array.isArray(e.hs.duyet) && e.hs.duyet.length ? e.hs.duyet : null };
+  const ids = (await db.prepare('SELECT ma FROM nv').all()).results.map(x => x.ma);
+  Object.defineProperty(by, '_approvalCodes', { value: ids });
   return by;
 }
-function nguoiDuyet(by, ma) {
-  const h = by[ma]; if (!h) return [];
-  let l = [];
-  if (h.duyet) l = h.duyet.map(x => String((x && x.ma) || x || ''));
-  else {
-    if (h.ql) l.push(h.ql);
-    const ks = Object.keys(by).filter(k => by[k].cty === h.cty), head = ks.find(k => by[k].truong && by[k].pb === h.pb && k !== ma), gd = ks.find(k => !by[k].ql);
-    if (head) l.push(head);
-    // 13/11/2026 17:45 anh chốt: Giám đốc chỉ là người duyệt DỰ PHÒNG – chỉ nhận đơn khi nhân sự không có quản lý trực tiếp và cũng không có trưởng bộ phận
-    if (!l.filter(x => x && x !== ma && by[x]).length && gd) l.push(gd);
-  }
-  return [...new Set(l)].filter(x => x && x !== ma && by[x]);
+// Resolve a legacy case alias only when it identifies exactly one existing account.
+// The non-enumerable request-local list also includes accounts without a ho_so row.
+function approvalCode(by, value) {
+  const key = upMa(value); if (!key) return '';
+  const matches = (by._approvalCodes || Object.keys(by)).filter(ma => upMa(ma) === key);
+  return matches.length === 1 ? matches[0] : '';
 }
-function duocDuyet(by, me, d) { return d.ma !== me && (d.duyet_ma === me || nguoiDuyet(by, d.ma).includes(me)); }
+function nguoiDuyet(by, ma) {
+  ma = approvalCode(by, ma); const h = ma && by[ma]; if (!h) return [];
+  let l = [];
+  if (h.duyet) l = h.duyet.map(x => approvalCode(by, (x && x.ma) || x || ''));
+  else {
+    // An ambiguous configured manager must not silently fall back to another person.
+    if (h.ql && !approvalCode(by, h.ql)) return [];
+    if (h.ql) l.push(approvalCode(by, h.ql));
+    const ks = Object.keys(by).filter(k => by[k].cty === h.cty), head = ks.find(k => by[k].truong && by[k].pb === h.pb && upMa(k) !== upMa(ma)), gd = ks.find(k => !by[k].ql);
+    if (head) l.push(approvalCode(by, head));
+    // Preserve KSB: director is only a fallback, never a newly added parent-level approver.
+    if (!l.filter(x => x && upMa(x) !== upMa(ma) && by[x]).length && gd) l.push(approvalCode(by, gd));
+  }
+  return [...new Set(l)].filter(x => x && upMa(x) !== upMa(ma) && by[x]);
+}
+function duocDuyet(by, me, d) {
+  const actor = approvalCode(by, me), owner = approvalCode(by, d.ma);
+  return !!actor && !!owner && upMa(owner) !== upMa(actor) && (approvalCode(by, d.duyet_ma) === actor || nguoiDuyet(by, owner).includes(actor));
+}
 // Additive half-day migration is applied manually after approval, never by ensureSchema.
 async function donBuoiReady(db) { return (await db.prepare('PRAGMA table_info(don)').all()).results.some(c => c.name === 'buoi'); }
 async function donChoDuyet(db, by, me) {
@@ -1502,6 +1520,14 @@ async function api(req, env, url) {
         } catch(e) { return bad(e.status ? e.message : 'Không đọc được dữ liệu công ty.',e.status || 400); }
       }
       if(k.startsWith('unit:')) {
+        try {
+          const proposed = JSON.parse(z ? await gunzipB64(v) : v);
+          const prior = old ? await db.prepare('SELECT z FROM qt_kv WHERE k = ?').bind(k).first() : null;
+          const raw = old ? await qtKvText(db,k) : '';
+          const current = raw ? JSON.parse(prior.z ? await gunzipB64(raw) : raw) : {};
+          if (proposed.id !== k.slice(5)) return bad('Định danh công ty không khớp dữ liệu.',400);
+          KSBDepartments.validate(proposed,current);
+        } catch(e) { return bad(e.message,400); }
         try { const guarded=await protectedAssetUnitSave(db,U,{...body,k,v,z,base});
           if(guarded?.conflict){const e=guarded.conflict, restricted=!QS.sys, unit=restricted?coreUnitView(QS,structuredClone(e.unit)):null;if(unit&&!qtAssetRead(QS))delete unit.ts;return json({ok:false,xung_dot:true,ver:e.meta.ver,at:e.meta.at,nguoi:e.meta.nguoi,z:restricted?0:e.meta.z,v:restricted?JSON.stringify(unit):e.text,loi:'Dữ liệu công ty vừa thay đổi; gộp lại với bản mới.'},409);}
           if(guarded)return json({ok:true,ver:guarded.version,at:now,nguoi:U.ten});
