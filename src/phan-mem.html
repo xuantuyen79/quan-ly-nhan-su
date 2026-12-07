@@ -25616,7 +25616,7 @@ var cur = ndSnap(u), out = cur, sd = { n: 0, kept: 0 };
     ['Báo cáo cơ quan nhà nước – kỳ báo cáo', [['ky', 'Kỳ báo cáo'], ['nam', 'Năm báo cáo'], ['tu_ngay', 'Kỳ số liệu từ ngày'], ['den_ngay', 'Kỳ số liệu đến ngày'], ['ngay_bc', 'Ngày lập (dd/mm/yyyy)'], ['ngay_bc_full', 'Địa danh, ngày … tháng … năm …'], ['kinh_gui', 'Kính gửi'], ['so_bc', 'Số báo cáo']]],
     ['Báo cáo cơ quan nhà nước – số liệu', [['tong_ld', 'Tổng số lao động'], ['ld_nu', 'Lao động nữ'], ['ld_sx', 'Lao động trực tiếp sản xuất'], ['ld_nn', 'Lao động nghề nặng nhọc, độc hại'], ['ld_ctn', 'Lao động chưa thành niên'], ['ld_ct', 'Lao động cao tuổi'], ['ot_nguoi', 'Số người làm thêm giờ'], ['ot_gio', 'Tổng số giờ làm thêm'], ['ot_max', 'Giờ làm thêm cao nhất trong 1 tháng'], ['quy_luong', 'Tổng quỹ lương (triệu đồng)'], ['ld_sx_nu', 'Lao động nữ trực tiếp sản xuất'], ['ld_nn_nu', 'Lao động nữ nghề nặng nhọc, độc hại'], ['ld_15', 'Lao động dưới 15 tuổi'], ['ld_kt', 'Lao động là người khuyết tật'], ['ld_atvs', 'Người làm công tác an toàn, vệ sinh lao động'], ['ld_yt', 'Người làm công tác y tế'], ['tn0', 'Số liệu tai nạn lao động (0 khi không xảy ra)'], ['noi_nhan', 'Đơn vị nhận báo cáo']]]];
   (function () {
-    if (!MODS.some(function (m) { return m.id === 'bcnn'; })) { var i = MODS.map(function (m) { return m.id; }).indexOf('taisan'); if (i < 0) i = MODS.map(function (m) { return m.id; }).indexOf('hd'); MODS.splice(i < 0 ? MODS.length : i + 1, 0, { id: 'bcnn', g: 'ns', t: 'Báo cáo cơ quan nhà nước', st: 'ok', k: 'bao cao co quan nha nuoc so noi vu dinh ky 01/pli tinh hinh su dung lao dong an toan ve sinh lao dong tai nan lao dong y te lao dong bao hiem that nghiep cho thue lai nhac han nop' }); }
+    if (!MODS.some(function (m) { return m.id === 'bcnn'; })) { var i = MODS.map(function (m) { return m.id; }).indexOf('taisan'); if (i < 0) i = MODS.map(function (m) { return m.id; }).indexOf('hd'); MODS.splice(i < 0 ? MODS.length : i + 1, 0, { id: 'bcnn', g: 'reports', t: 'Báo cáo cơ quan nhà nước', st: 'ok', k: 'bao cao co quan nha nuoc so noi vu dinh ky 01/pli tinh hinh su dung lao dong an toan ve sinh lao dong tai nan lao dong y te lao dong bao hiem that nghiep cho thue lai nhac han nop' }); }
     IC.bcnn = '<path d="M5 21V9l7-5 7 5v12"/><path d="M9 21v-6h6v6"/><path d="M3 21h18"/><path d="M12 8.5v2.5"/>';
     BN_FIELDS.forEach(function (g) { g[1].forEach(function (f) { if (!TPL_KEYS[f[0]]) TPL_KEYS[f[0]] = f[1]; }); });
     if (HRR && HRR.KINDS && !HRR.KINDS.bcnn) HRR.KINDS.bcnn = { name: 'Báo cáo cơ quan nhà nước sắp / quá hạn nộp', law: 'Báo cáo cơ quan nhà nước (Nhân sự)' };
@@ -27110,7 +27110,7 @@ function reportPrintOverlay(){if(!state.reportPrint)return'';const d=reportData(
   (function () {
     if (!MODS.some(function (m) { return m.id === 'soqlld'; })) {
       var ids = MODS.map(function (m) { return m.id; }), i = ids.indexOf('bcnn'); if (i < 0) i = ids.indexOf('hd');
-      MODS.splice(i < 0 ? MODS.length : i + 1, 0, { id: 'soqlld', g: 'ns', t: 'Sổ quản lý lao động', st: 'ok', k: 'so quan ly lao dong nghi dinh 145 dieu 3 xuat trinh thanh tra kiem tra luu tru danh sach lao dong' });
+      MODS.splice(i < 0 ? MODS.length : i + 1, 0, { id: 'soqlld', g: 'reports', t: 'Sổ quản lý lao động', st: 'ok', k: 'so quan ly lao dong nghi dinh 145 dieu 3 xuat trinh thanh tra kiem tra luu tru danh sach lao dong' });
     }
     IC.soqlld = '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 7h6"/><path d="M9 10.5h6"/><path d="M9 14h4"/>';
   })();
