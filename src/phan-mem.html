@@ -6846,7 +6846,7 @@ if (typeof module !== 'undefined') module.exports = XW;
   function escDrawer(e) { if (e.key === 'Escape' && drawer && !$('.modal-bg')) closeDrawer(); }
   function closeDrawer() { if (drawer) { drawer.remove(); drawer = null; } S.showSens = false; document.removeEventListener('keydown', escDrawer); }
   function ksbEducationPairs(u, e) {
-    return ksbQtRows(u, e['Mã NV'], 'Học vấn').map(function (r) { return [String(r['Trình độ'] || r['Nội dung'] || '').trim() || 'Chưa cập nhật', String(r['Chuyên ngành đào tạo'] || '').trim() || 'Chưa cập nhật']; });
+    return ksbEducationRows(u, e['Mã NV']).map(function (r) { return [String(r['Trình độ'] || r['Nội dung'] || '').trim() || 'Chưa cập nhật', String(r['Chuyên ngành đào tạo'] || '').trim() || 'Chưa cập nhật']; });
   }
   function ksbEducationText(u, e) { return ksbEducationPairs(u, e).map(function (p) { return p.join(' – '); }).join('; ') || 'Chưa cập nhật'; }
   function ksbEducationInfo(u, e) {
@@ -8874,9 +8874,19 @@ if (typeof module !== 'undefined') module.exports = XW;
   /* KSB personnel profile: existing NV/QT edit layer, no separate store. */
   var KSB_LEVELS = ['Lao động phổ thông (LĐPT)', 'Sơ cấp nghề', 'Trung cấp', 'Cao đẳng', 'Đại học', 'Thạc sĩ (ThS)', 'Cử nhân', 'Kỹ sư', 'Tiến sĩ'];
   var KSB_CERT_DAYS = 30; // Approved: soon within 30 days, expired after the end date.
+  function ksbEducationRank(value) {
+    var key = String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/\([^)]*\)/g, '').trim().replace(/\s+/g, ' ');
+    return ({ 'tien si': 9, 'tien sy': 9, 'ts': 9, 'thac si': 8, 'thac sy': 8, 'ths': 8, 'dai hoc': 7, 'dh': 7, 'cu nhan': 7, 'ky su': 7, 'cao dang': 6, 'cd': 6, 'trung cap': 5, 'tc': 5, 'so cap nghe': 4, 'so cap': 4, 'lao dong pho thong': 3, 'ldpt': 3 })[key] || 0;
+  }
+  function ksbEducationRows(u, id) {
+    // Sort the filtered view only: never reorder stored QT or detach a degree from its major.
+    return ksbQtRows(u, id, 'Học vấn').sort(function (a, b) {
+      return ksbEducationRank(b['Trình độ'] || b['Nội dung']) - ksbEducationRank(a['Trình độ'] || a['Nội dung']) || cmp(b['Đến ngày'] || ymKey(b['Đến tháng'] || '') || b['Ngày cấp'] || b['Năm tốt nghiệp'] || '', a['Đến ngày'] || ymKey(a['Đến tháng'] || '') || a['Ngày cấp'] || a['Năm tốt nghiệp'] || '');
+    });
+  }
   function ksbCatalog(u) {
     var c = u.profileCatalog || {};
-    return { levels: KSB_LEVELS.concat(c.levels || []).filter(function (x, i, a) { return a.indexOf(x) === i; }), majors: (c.majors || []).slice() };
+    return { levels: KSB_LEVELS.concat(c.levels || []).filter(function (x, i, a) { return a.indexOf(x) === i; }).sort(function (a, b) { return ksbEducationRank(b) - ksbEducationRank(a); }), majors: (c.majors || []).slice() };
   }
   function ksbDay(v) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(v || ''))) return null;
@@ -8954,11 +8964,11 @@ if (typeof module !== 'undefined') module.exports = XW;
     return [r['Đơn vị công tác'] || r['Nơi'], r['Vị trí việc làm'] || r['Nội dung']].filter(Boolean).join(' · ');
   }
   function ksbExperienceHtml(u, e) {
-    var id = e['Mã NV'], degrees = ksbQtRows(u, id, 'Học vấn'), certs = ksbQtRows(u, id, 'Chứng chỉ'), jobs = ksbQtRows(u, id, 'Công tác trước');
+    var id = e['Mã NV'], degrees = ksbEducationRows(u, id), certs = ksbQtRows(u, id, 'Chứng chỉ'), jobs = ksbQtRows(u, id, 'Công tác trước');
     var stats = [['Thâm niên tại KSB', ksbTenure(e, HR.isoToday())], ['Kinh nghiệm ghi nhận', ksbDuration(ksbUnionDays(jobs))], ['Văn bằng', degrees.length], ['Chứng chỉ chuyên môn', certs.length], ['Quá trình công tác', jobs.length]];
     var h = '<div class="card card-pad"><div class="card-head"><div><h3>Kinh nghiệm &amp; Học vấn</h3><p>Văn bằng, chứng chỉ và kinh nghiệm đã ghi nhận trong hồ sơ.</p></div><button class="btn btn-sm" data-act="ksb-catalog-edit" data-u="' + esc(u.id) + '">Danh mục</button></div><div class="mini-kpis">' + stats.map(function (x) { return '<div><span>' + x[0] + '</span><b style="font-size:16px">' + esc(x[1]) + '</b></div>'; }).join('') + '</div>';
     [['Văn bằng', degrees, 'Học vấn'], ['Chứng chỉ chuyên môn', certs, 'Chứng chỉ'], ['Quá trình công tác', jobs, 'Công tác trước']].forEach(function (group) {
-      var rows = group[1].slice().sort(function (a, b) { return cmp(b['Đến ngày'] || ymKey(b['Đến tháng']) || b['Ngày cấp'] || b['Năm tốt nghiệp'] || '', a['Đến ngày'] || ymKey(a['Đến tháng']) || a['Ngày cấp'] || a['Năm tốt nghiệp'] || ''); });
+      var rows = group[2] === 'Học vấn' ? group[1] : group[1].slice().sort(function (a, b) { return cmp(b['Đến ngày'] || ymKey(b['Đến tháng']) || b['Ngày cấp'] || b['Năm tốt nghiệp'] || '', a['Đến ngày'] || ymKey(a['Đến tháng']) || a['Ngày cấp'] || a['Năm tốt nghiệp'] || ''); });
       h += '<div class="dr-sec"><div class="card-head"><h4>' + group[0] + '</h4><button class="btn btn-sm" data-act="qt-edit" data-u="' + esc(u.id) + '" data-id="' + esc(id) + '" data-type="' + esc(group[2]) + '">+ Thêm ' + (group[2] === 'Học vấn' ? 'văn bằng' : group[2] === 'Chứng chỉ' ? 'chứng chỉ' : 'quá trình công tác') + '</button></div>';
       h += rows.length ? '<ol class="qt ksb-profile-qt">' + rows.map(function (row) { var time = row['Loại quá trình'] === 'Công tác trước' ? ksbJobTime(row) : row['Từ ngày'] ? vn(row['Từ ngày']) + ' – ' + vn(row['Đến ngày']) : ([ymTxt(row['Từ tháng']), ymTxt(row['Đến tháng'])].filter(Boolean).join(' – ') || row['Năm tốt nghiệp'] || (row['Ngày cấp'] ? vn(row['Ngày cấp']) : '')); return '<li><span class="qt-d">' + esc(time) + '</span><b>' + esc(ksbQtContent(row)) + '</b>' + (row['Ghi chú'] ? '<small>' + esc(row['Ghi chú']) + '</small>' : '') + '<button class="lnk qt-ed" data-act="qt-edit" data-u="' + esc(u.id) + '" data-id="' + esc(id) + '" data-row="' + esc(row['Mã dòng']) + '">Sửa</button></li>'; }).join('') + '</ol>' : '<p class="muted">Chưa có dữ liệu.</p>';
       h += '</div>';
@@ -9040,7 +9050,7 @@ if (typeof module !== 'undefined') module.exports = XW;
   }
   function ksbPrintDay(now) { return new Date((now === undefined ? Date.now() : now) + 7 * 3600000).toISOString().slice(0, 10); }
   function ksbPrintHtml(u, e, today) {
-    var id = e['Mã NV'], degrees = ksbQtRows(u, id, 'Học vấn'), certs = ksbQtRows(u, id, 'Chứng chỉ'), jobs = ksbQtRows(u, id, 'Công tác trước').slice().sort(function (a, b) { return cmp(b['Đến ngày'] || ymKey(b['Đến tháng']) || '', a['Đến ngày'] || ymKey(a['Đến tháng']) || ''); });
+    var id = e['Mã NV'], degrees = ksbEducationRows(u, id), certs = ksbQtRows(u, id, 'Chứng chỉ'), jobs = ksbQtRows(u, id, 'Công tác trước').slice().sort(function (a, b) { return cmp(b['Đến ngày'] || ymKey(b['Đến tháng']) || '', a['Đến ngày'] || ymKey(a['Đến tháng']) || ''); });
     var html = '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Hồ sơ ' + esc(id) + '</title><style>' +
       '@page{size:A4;margin:14mm 15mm}*{box-sizing:border-box}body{margin:0;color:#182c43;font:10pt/1.35 Arial,sans-serif;background:#fff}header{border-bottom:2px solid #195ba4;padding-bottom:9px;display:flex;align-items:center;gap:18px}.logo{max-width:52mm;min-width:25mm;font-size:11pt;font-weight:700;color:#195ba4}.logo img{display:block;width:38mm;height:18mm;object-fit:contain;object-position:left center}.company{font-weight:700;font-size:10pt}.internal{font-size:8pt;letter-spacing:1px;color:#5e7186;margin-top:3px}.title{text-align:center;margin:10px 0}.title h1{font-size:17pt;color:#174e80;margin:4px 0 8px}.title p{margin:0;color:#526b84;font-size:9pt}h2{font-size:11pt;color:#174e80;border-bottom:1px solid #9bb8d5;padding-bottom:5px;margin:10px 0 5px;break-after:avoid-page}h3{font-size:10pt;margin:9px 0 5px;break-after:avoid-page}table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:9pt;margin-bottom:7px}th,td{border:1px solid #cedae5;padding:4px 6px;vertical-align:top;overflow-wrap:anywhere;white-space:pre-wrap}th{background:#edf3f8;color:#355674;font-weight:700;text-align:left}thead{display:table-header-group}tr{break-inside:avoid-page;page-break-inside:avoid}tbody tr{orphans:2;widows:2}.kv th{width:19%}.kv td{width:31%;font-weight:600}.empty{color:#65778a;margin:6px 0 9px;font-size:9pt}p{orphans:3;widows:3}.sign{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px;align-content:start;margin-top:14px;break-inside:avoid-page;page-break-inside:avoid;min-height:240px;padding-bottom:160px;border-bottom:1px solid #d2dce6;text-align:center}.sign .sign-date{grid-column:2;grid-row:1;font-size:9pt}.sign .sign-person{grid-column:1;grid-row:2}.sign .sign-reviewer{grid-column:2;grid-row:2}.sign b{font-size:9pt}.sign p{font-size:9pt;margin:5px 0}footer{border-top:1px solid #d2dce6;padding-top:6px;color:#64778c;font-size:8pt;margin-top:10px}@media screen{body{max-width:210mm;padding:14mm 15mm;margin:auto;box-shadow:0 1px 15px #ccd4df}}@media print{body{padding:0;box-shadow:none}}</style></head><body>' +
       '<header><div class="logo">' + (uLogoOf(u) ? '<img src="' + esc(uLogoOf(u)) + '" alt="Logo công ty">' : esc(u.name)) + '</div><div><div class="company">' + esc(u.name) + '</div><div class="internal">TÀI LIỆU NỘI BỘ · HỒ SƠ CÁN BỘ, NHÂN VIÊN</div></div></header><div class="title"><h1>HỒ SƠ NHÂN SỰ TỔNG HỢP</h1></div>';
