@@ -1,3 +1,5 @@
+import {validateProbationDocument} from './ksb-core-v110-documents.js';
+import {avatarAPI,probationRecipients,imageBytes} from './ksb-core-v110.js';
 import {departmentTools} from './ksb-departments.js';
 const KSBDepartments = departmentTools();
 import { coreDocumentAllowed, coreUnitView, coreUnitGuard } from './ksb-core-v108.js';
@@ -10,7 +12,7 @@ import { coreDocumentAllowed, coreUnitView, coreUnitGuard } from './ksb-core-v10
 import qrcode from './qrcode.mjs';
 import { gpsReady, gpsAllowed, gpsVerify, gpsAdmin } from './ksb-gps.js';
 import { sendKsbFeedback } from './ksb-feedback.js';
-import { reportsAPI } from './ksb-reports.js';
+import { reportsAPI,readReportValue } from './ksb-reports.js';
 import {personnelExportAPI} from './ksb-hr-export.js';
 import { assetsTransactionAPI, protectedAssetUnitSave } from './ksb-assets-api.js';
 import {assetMailCron} from './ksb-assets-mail.js';
@@ -34,7 +36,7 @@ import HRM_SOURCE from './phan-mem.html'; // 08/11: Phần mềm quản lý nhâ
 
 const HRM_HTML = withTableUI(HRM_SOURCE.replace('<head>', () => '<head><script>' + FAMILY_RUNTIME + '\n' + ASSET_ENGINE + QLTS_ADAPTER + '\nwindow.KSBQLTSSource=' + JSON.stringify(withTableUI(QLTS_PORT, TABLE_UI_SCRIPT)).replace(/</g,'\\u003c') + ';</script>'), TABLE_UI_SCRIPT);
 
-const VER = '1.0.9-ksb.dev';  // 13/11/2026 18:30 (bản 0.8.1 phần mềm): một tài khoản chung – tài khoản có quyền quản trị dùng mật khẩu, trang /quan-tri, dữ liệu phần mềm quản trị lưu trên máy chủ, mã cài đặt lần đầu. Trước: '0.4.6';  // 13/11/2026 14:55: nhiều người có quyền duyệt đơn (ai duyệt trước thì đơn chuyển trạng thái, ghi tên người duyệt) + màn Bộ phận của tôi. Trước: '0.4.5';  // 12/11/2026 22:54: ca có yêu cầu có mặt sớm (som, som_ngay) hiện trên app. Trước: '0.4.4';  // 12/11/2026: hành trình hội nhập trên app nhân viên (đi cùng phần mềm 0.6.1)
+const VER = '1.0.10-ksb.dev';  // 13/11/2026 18:30 (bản 0.8.1 phần mềm): một tài khoản chung – tài khoản có quyền quản trị dùng mật khẩu, trang /quan-tri, dữ liệu phần mềm quản trị lưu trên máy chủ, mã cài đặt lần đầu. Trước: '0.4.6';  // 13/11/2026 14:55: nhiều người có quyền duyệt đơn (ai duyệt trước thì đơn chuyển trạng thái, ghi tên người duyệt) + màn Bộ phận của tôi. Trước: '0.4.5';  // 12/11/2026 22:54: ca có yêu cầu có mặt sớm (som, som_ngay) hiện trên app. Trước: '0.4.4';  // 12/11/2026: hành trình hội nhập trên app nhân viên (đi cùng phần mềm 0.6.1)
 // trước: VER '0.4.1'  // 07/11/2026: nối Phần mềm quản lý nhân sự toàn diện (đồng bộ nhân viên, lượt chấm, đơn nghỉ, xác nhận công)
 /* 07/11/2026 17:42 – CHẾ ĐỘ BẢN THỬ (để mọi người trải nghiệm, góp ý): bật khi chạy ở tên miền chamcong-thu.* hoặc biến môi trường DEMO=1.
    Không cần mật khẩu trang Quản lý và trang Mã QR chấm công; có sẵn tài khoản nhân viên mẫu (PIN chung DEMO_PIN); khóa các thao tác làm hỏng dữ liệu dùng chung;
@@ -920,6 +922,8 @@ async function qtScope(db, U) {
   const dv = su && Array.isArray(su.dv) ? su.dv.map(d => String(typeof d === 'string' ? d : (d && d.id) || '')).filter(Boolean) : 'all';
   const pb = su && Array.isArray(su.pb) ? su.pb.map(v => String(v)).filter(Boolean) : [];
   const q = Object.assign({}, role.q && typeof role.q === 'object' ? role.q : {}, su && su.qx && typeof su.qx === 'object' ? su.qx : {}); // 25/11/2026 1.0.5: phân quyền chi tiết từng tài khoản (su.qx) ghi đè quyền vai trò
+  // The new trial workflow consumes existing personnel/contract records; it never grants those rights.
+  if(q.dgtv && (!['nv','hoso'].some(k=>['x','s'].includes(q[k])) || !['x','s'].includes(q.hd))){q.dgtv='';if(!Object.values(q).some(v=>['x','s'].includes(v)))return QT_NONE;}
   return { sys: 0, role: role.id, w: !pb.length && Object.keys(q).some(k => q[k] === 's'), dv, pb, q,
     can: mods => !pb.length && mods.some(m => q[m] === 's'),
     unitOk: id => dv === 'all' || dv.includes(String(id)) };
@@ -987,7 +991,8 @@ async function qtKvReadable(db, scope, row, context) {
   const k = row.k;
   if (k.startsWith('unit:')) return scope.unitOk(k.slice(5));
   if (k === 'settings' || k === 'units') return true; // shared bootstrap configuration, not employee documents
-  if (!k.startsWith('kho:')) return scope.dv === 'all' && !scope.pb.length && (k === 'done' || k === 'ndhist');
+  if(k==='done')return !scope.pb.length&&(scope.dv==='all'||['x','s'].includes(scope.q.viec));
+  if (!k.startsWith('kho:')) return scope.dv === 'all' && !scope.pb.length && k === 'ndhist';
   try {
     const cached = context && context.owners.get(k);
     let rec;
@@ -1372,6 +1377,7 @@ async function api(req, env, url) {
     }
     const QS = /^(du-lieu|kv|kv-xoa)$/.test(r) ? await qtScope(db, U) : null;
     if (QS && QS.none) return bad('Tài khoản chưa được gán vai trò trong Phân quyền tài khoản.', 403);
+    if (r === 'anh-ho-so') { try { return json(await avatarAPI(db,await qtScope(db,U),url.searchParams,body,req.method,now)); } catch(e) { return bad(e.message,e.status||400); } }
     if (r === 'doi-mk' && req.method === 'POST') {
       const cu = String(body.cu || ''), moi = String(body.moi || ''), e = pwBad(moi); if (e) return bad(e);
       if (!U.ma) { if (!await checkPw(cu, cfg.ql_salt, cfg.ql_pin)) return bad('Mật khẩu hiện tại chưa đúng.'); const salt = randHex(16); await setCfg(db, { ql_pin: await hashPw(moi, salt), ql_salt: salt }); return json({ ok: true }); }
@@ -1430,6 +1436,8 @@ async function api(req, env, url) {
       const h = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       const msg = { from: cfg.mail_name ? cfg.mail_name + ' <' + cfg.mail_from + '>' : cfg.mail_from, to: [to], subject, text, html: '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:#1f2a1c;white-space:pre-wrap">' + h(text) + '</div>' };
       if (cfg.mail_reply) msg.reply_to = cfg.mail_reply;
+      if (body.files?.length) { try { if(!Array.isArray(body.files)||body.files.length>3) throw new Error('Tối đa 3 tệp'); const expected=await probationRecipients(db,await qtScope(db,U),body.probation); if(to.toLowerCase()!==expected) return bad('Người nhận không đúng hồ sơ thử việc.',403); const files=body.files.map(validateProbationDocument); if(files.reduce((n,f)=>n+f.data.length,0)>4200000) return bad('Tổng tệp quá lớn.',413); msg.attachments=files.map(f=>({filename:f.name,content:f.data})); } catch(e) { return bad(e.message,e.status||400); } }
+
       let rs, j = {};
       try { rs = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: 'Bearer ' + cfg.mail_key, 'content-type': 'application/json' }, body: JSON.stringify(msg) }); j = await rs.json().catch(() => ({})); }
       catch (e) { return bad('Không kết nối được Resend. Thử lại sau ít phút.', 502); }
@@ -1468,6 +1476,7 @@ async function api(req, env, url) {
     if (r === 'kv' && req.method === 'GET') {
       const k = String(url.searchParams.get('k') || ''); const row = await db.prepare('SELECT k, ver, at, nguoi, n, z FROM qt_kv WHERE k = ?').bind(k).first(); if (!row) return bad('Chưa có dữ liệu này trên máy chủ.', 404);
       if (!await qtKvReadable(db, QS, row)) return bad('Tài khoản không được đọc dữ liệu ngoài phạm vi được giao.', 403);
+      if(k==='done'&&!QS.sys){try{const raw=await qtKvText(db,k),all=JSON.parse(row.z?await gunzipB64(raw):raw),selected=Object.fromEntries(Object.entries(all||{}).filter(([key])=>QS.unitOk(key.split('|')[0])));return json({ok:true,k,ver:row.ver,at:row.at,z:0,v:JSON.stringify(selected)});}catch{return bad('Không đọc được trạng thái cảnh báo.',400);}}
       if (k.indexOf('unit:') === 0 && (!QS.sys)) { // giới hạn phòng ban: máy chủ chỉ gửi phần của phòng ban được xem
         let raw = await qtKvText(db, k); try { raw = row.z ? await gunzipB64(raw) : raw; return json({ ok: true, k, ver: QS.pb.length ? row.ver + '~' + QS.pb.slice().sort().join('|') : row.ver, at: row.at, nguoi: row.nguoi, z: 0, v: JSON.stringify((() => { const unit = QS.pb.length ? qtDeptClone(JSON.parse(raw), QS.pb) : JSON.parse(raw); if (!qtAssetRead(QS)) delete unit.ts; return coreUnitView(QS,unit); })()) }); } catch (e) { return bad('Không đọc được dữ liệu công ty trên máy chủ.', 500); }
       }
@@ -1501,7 +1510,11 @@ async function api(req, env, url) {
       const old = await db.prepare('SELECT ver, at, nguoi FROM qt_kv WHERE k = ?').bind(k).first(), base = body.base == null ? 0 : +body.base;
       if (old && !body.force && old.ver !== base) return json({ ok: false, xung_dot: true, ver: old.ver, at: old.at, nguoi: old.nguoi, loi: 'Dữ liệu trên máy chủ vừa được ' + (old.nguoi || 'người khác') + ' cập nhật.' }, 409);
       if (!old && !body.force && base > 0) return json({ ok: false, xung_dot: true, ver: 0, loi: 'Dữ liệu này vừa bị xóa trên máy chủ.' }, 409);
-      if (k === 'settings' && !QS.sys) { const prior=old?await db.prepare('SELECT z FROM qt_kv WHERE k = ?').bind(k).first():null; const raw=old?await qtKvText(db,k):''; const before=old?JSON.parse(prior.z?await gunzipB64(raw):raw):{}; const after=JSON.parse(z?await gunzipB64(v):v); if(JSON.stringify(before.appHide||{})!==JSON.stringify(after.appHide||{}))return bad('Chỉ quản trị hệ thống thay đổi menu ứng dụng nhân viên.',403); }
+      if(k==='done'&&!QS.sys){
+        if(!QS.can(['viec']))return bad('Không có quyền để sau hoặc xử lý cảnh báo.',403);
+        try{const before=old?await readReportValue(db,k):{},after=JSON.parse(z?await gunzipB64(v):v);if(!after||Array.isArray(after)||typeof after!=='object')return bad('Dữ liệu cảnh báo không hợp lệ.');for(const key of new Set([...Object.keys(before||{}),...Object.keys(after)])){const unit=key.split('|')[0];if(QS.unitOk(unit)&&!QS.pb.length)continue;if(Object.hasOwn(after,key)&&canonical((before||{})[key])!==canonical(after[key]))return bad('Cảnh báo nằm ngoài phạm vi công ty / phòng ban.',403);if(Object.hasOwn(before||{},key))after[key]=before[key];}v=z?await gzipB64(JSON.stringify(after)):JSON.stringify(after);}catch(e){return bad('Không đọc được dữ liệu cảnh báo.',400);}
+      }
+      if (k === 'settings' && !QS.sys) { const prior=old?await db.prepare('SELECT z FROM qt_kv WHERE k = ?').bind(k).first():null; const raw=old?await qtKvText(db,k):''; const before=old?JSON.parse(prior.z?await gunzipB64(raw):raw):{}; const after=JSON.parse(z?await gunzipB64(v):v); if(JSON.stringify(before.dgTc||[])!==JSON.stringify(after.dgTc||[])&&(!QS.can(['dgtv'])||QS.dv!=='all'||QS.pb.length))return bad('Tiêu chí dùng chung cần quyền đánh giá thử việc toàn hệ thống.',403); if(JSON.stringify(before.appHide||{})!==JSON.stringify(after.appHide||{}))return bad('Chỉ quản trị hệ thống thay đổi menu ứng dụng nhân viên.',403); }
       if (k === 'settings' && !U.sys && !z) { // chỉ quản trị viên được đổi phân quyền
         let a = null, b = null; try { b = JSON.parse(v).pq || null; } catch (e) { return bad('Dữ liệu cài đặt không đọc được.'); }
         if (old) { const op = (await db.prepare('SELECT v FROM qt_part WHERE k = ? ORDER BY i').bind(k).all()).results.map(x => x.v).join(''); try { a = JSON.parse(op).pq || null; } catch (e) { } }
@@ -1526,6 +1539,7 @@ async function api(req, env, url) {
           const raw = old ? await qtKvText(db,k) : '';
           const current = raw ? JSON.parse(prior.z ? await gunzipB64(raw) : raw) : {};
           if (proposed.id !== k.slice(5)) return bad('Định danh công ty không khớp dữ liệu.',400);
+          for(const f of Object.values(proposed.dgtv?.mau||{})) validateProbationDocument(f);
           KSBDepartments.validate(proposed,current);
         } catch(e) { return bad(e.message,400); }
         try { const guarded=await protectedAssetUnitSave(db,U,{...body,k,v,z,base});
@@ -1671,7 +1685,7 @@ async function api(req, env, url) {
       { const BY = await hsLite(db, demo); o.duyet = (await donChoDuyet(db, BY, s.nv.ma)).concat(await xmChoDuyet(db, BY, s.nv.ma)); // 13/11: mọi người có quyền duyệt đều thấy đơn · 16/11: kèm đơn xin đi muộn / về sớm
         o.nguoi_duyet = nguoiDuyet(BY, s.nv.ma).map(x => BY[x].ten);
         const tv = Object.keys(BY).filter(k => nguoiDuyet(BY, k).includes(s.nv.ma)); if (tv.length) o.bp = { n: tv.length }; }
-      const av = await db.prepare('SELECT at FROM anh WHERE ma = ?').bind(s.nv.ma).first(); o.me.anh = av ? av.at : 0;
+      const av = await db.prepare('SELECT at, data FROM anh WHERE ma = ?').bind(s.nv.ma).first(); o.me.anh = av && av.data ? av.at : 0;
       o.cong = (await db.prepare('SELECT ym, du_lieu, chot, xn, xn_at, phan_hoi FROM cong WHERE ma = ? ORDER BY ym DESC LIMIT ' + (demo ? 6 : 3)).bind(s.nv.ma).all()).results.map(r => ({ ...r, du_lieu: JSON.parse(r.du_lieu || '{}') }));
       const HS = await hsOf(db, s.nv.ma, demo); o.xm_cfg = xmCfgOf(HS, demo); // 16/11: đơn xin đi muộn / về sớm
       if (o.xm_cfg.on) o.xm = (await db.prepare('SELECT so, ngay, kieu, gio, phut, ly_do, tao, trang_thai, nguoi_duyet, ngay_duyet, ly_do_tc FROM xin_muon WHERE ma = ? AND ngay >= ? ORDER BY ngay DESC, tao DESC LIMIT 30').bind(s.nv.ma, isoVN(now - 92 * 864e5)).all()).results;
@@ -1946,7 +1960,7 @@ async function api(req, env, url) {
     (await db.prepare(`SELECT ma, loai FROM don WHERE trang_thai = 'Đã duyệt' AND tu <= ? AND den >= ? AND ma IN (${ph})`).bind(today, today, ...tv).all()).results.forEach(r => { nghi[r.ma] = r.loai; });
     if (demo) tv.forEach(ma => { const e = demoFind(ma); if (e && !pun[ma] && !nghi[ma]) { const sy = demoSynDay(e, today), hm = v => String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0'); if (sy && now >= dayT(today, sy.vao)) pun[ma] = { vao: hm(sy.vao), ra: now >= dayT(today, sy.ra) ? hm(sy.ra) : '' }; } }); // bản thử: giờ vào/ra mẫu của hôm nay theo đúng công thức dữ liệu mẫu
     if (demo) tv.forEach(ma => { const e = demoFind(ma); if (e && !nghi[ma]) { const d = (e.don || []).find(x => x.trang_thai === 'Đã duyệt' && x.tu <= today && today <= x.den); if (d) nghi[ma] = d.loai; } });
-    (await db.prepare(`SELECT ma, at FROM anh WHERE ma IN (${ph})`).bind(...tv).all()).results.forEach(x => { av[x.ma] = x.at; });
+    (await db.prepare(`SELECT ma, at FROM anh WHERE length(data)>0 AND ma IN (${ph})`).bind(...tv).all()).results.forEach(x => { av[x.ma] = x.at; });
     const cho = await donChoDuyet(db, BY, me), choMa = {}; cho.forEach(d => { choMa[d.ma] = 1; });
     const xong = (await db.prepare(`SELECT d.so, d.ma, n.ten, d.loai, d.tu, d.den, d.so_ngay, d.trang_thai, d.nguoi_duyet, d.ngay_duyet, d.ly_do_tc FROM don d LEFT JOIN nv n ON n.ma = d.ma WHERE d.trang_thai IN ('Đã duyệt','Từ chối') AND d.ngay_duyet >= ? AND d.ma IN (${ph}) ORDER BY d.cap_nhat DESC LIMIT 15`).bind(isoVN(now - 30 * 864e5), ...tv).all()).results;
     const yms = (await db.prepare(`SELECT DISTINCT ym FROM cong WHERE ma IN (${ph}) ORDER BY ym DESC LIMIT 6`).bind(...tv).all()).results.map(x => x.ym), ymq = String(url.searchParams.get('ym') || ''), ym = yms.includes(ymq) ? ymq : yms[0] || '';
@@ -1967,15 +1981,14 @@ async function api(req, env, url) {
   }
   if (p === '/api/anh') {
     const s = await session(db, req, 'nv'); if (!s) return new Response('Phiên đăng nhập đã hết', { status: 401 });
-    const r = await db.prepare('SELECT data FROM anh WHERE ma = ?').bind(String(url.searchParams.get('ma') || '').toUpperCase()).first(); if (!r) return new Response('', { status: 404 });
+    const r = await db.prepare('SELECT data FROM anh WHERE ma = ?').bind(String(url.searchParams.get('ma') || '').toUpperCase()).first(); if (!r?.data) return new Response('', { status: 404 });
     return new Response(Uint8Array.from(atob(r.data), c => c.charCodeAt(0)), { headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=86400', 'x-content-type-options': 'nosniff' } });
   }
   if (p === '/api/anh-dai-dien' && req.method === 'POST') {
     const s = await session(db, req, 'nv'); if (!s) return bad('Phiên đăng nhập đã hết. Đăng nhập lại.', 401);
     if (demo) return bad(DEMO_NO);
-    if (body.xoa) { await db.prepare('DELETE FROM anh WHERE ma = ?').bind(s.nv.ma).run(); return json({ ok: true }); }
-    const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(body.data || '')); if (!m || m[1].length > 160000) return bad('Ảnh không hợp lệ hoặc quá lớn.');
-    await db.prepare('INSERT INTO anh (ma, data, at) VALUES (?, ?, ?) ON CONFLICT(ma) DO UPDATE SET data = excluded.data, at = excluded.at').bind(s.nv.ma, m[1], now).run(); return json({ ok: true, at: now });
+    let data='';try{if(!body.xoa)data=imageBytes(body.data).base64;}catch(e){return bad(e.message,400);}
+    await db.prepare('INSERT INTO anh(ma,data,at)VALUES(?,?,?) ON CONFLICT(ma) DO UPDATE SET data=excluded.data,at=max(anh.at+1,excluded.at)').bind(s.nv.ma,data,now).run();const av=await db.prepare('SELECT at FROM anh WHERE ma=?').bind(s.nv.ma).first();return json({ok:true,at:av.at});
   }
   if (p === '/api/doi-pin' && req.method === 'POST') {
     const s = await session(db, req, 'nv'); if (!s) return bad('Phiên đăng nhập đã hết. Đăng nhập lại.', 401);

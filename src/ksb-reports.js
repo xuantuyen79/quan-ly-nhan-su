@@ -1,3 +1,5 @@
+import {personnelAnalytics} from './ksb-hr-analytics.js';
+import {departmentTools} from './ksb-departments.js';
 import {familyReportRows,RELATIONS,AGE_GROUPS} from './ksb-family.js';
 // Read-only adapters for the approved KSB HRM UI v0.7.1 report group.
 export const REPORTS = [
@@ -41,7 +43,7 @@ export function reportAccess(user, settings, reportId) {
  const entry=matches[0];if(entry?.off)throw Object.assign(Error('Tài khoản đã ngừng sử dụng.'),{status:403});
  if(!entry&&user.sys)return {all:true,units:null,departments:[],report};
  const role=list(pq?.roles).find(r=>r.id===(entry?entry.role:user.r));
- const q=reportId==='KSB_CHILDREN'?{...role?.q,...entry?.qx}:role?.q;
+ const q=['KSB_CHILDREN','K03'].includes(reportId)?{...role?.q,...entry?.qx}:role?.q;
  if(!role||(!role.sys&&!['x','s'].includes(q?.[report[2]])))throw Object.assign(Error('Không có quyền xem báo cáo này.'),{status:403});
  const units=!entry||entry.dv==='all'?null:list(entry.dv).map(x=>typeof x==='string'?x:x?.id).filter(Boolean);
  const departments=list(entry?.pb).filter(x=>typeof x==='string'&&x);
@@ -56,13 +58,13 @@ export async function readReportValue(db,key) {
 function group(people,values) {const m=new Map();for(const p of people)for(const value of new Set(values(p)))m.set(value,(m.get(value)||0)+1);return [...m].map(([name,count])=>({name,count})).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,'vi'));}
 export function personnelData(units,query,scope) {
  const year=String(query.year||query.today.slice(0,4));if(!/^\d{4}$/.test(year)||+year<1900||+year>+query.today.slice(0,4))throw Object.assign(Error('Năm báo cáo không hợp lệ.'),{status:400});
- const cutoff=year===query.today.slice(0,4)?query.today:year+'-12-31',start=iso(query.from)||year+'-01-01',end=iso(query.to)||cutoff;
- if(start>end||start.slice(0,4)!==year||end.slice(0,4)!==year||end>cutoff)throw Object.assign(Error('Khoảng thời gian phải nằm trong năm báo cáo đến ngày chốt.'),{status:400});
+ const cutoff=query.analysis?(iso(query.to)||(year===query.today.slice(0,4)?query.today:year+'-12-31')):(year===query.today.slice(0,4)?query.today:year+'-12-31'),start=iso(query.from)||year+'-01-01',end=iso(query.to)||cutoff;
+ if(start>end||(!query.analysis&&(start.slice(0,4)!==year||end.slice(0,4)!==year))||end>cutoff||end>query.today)throw Object.assign(Error('Khoảng thời gian phải nằm trong năm báo cáo đến ngày chốt.'),{status:400});
  const records=[],seen=new Set();
  for(const u of units)for(const e of list(u.data?.NV)){
   const code=text(e['Mã NV']);if(!code)continue;
   const dept=deptAt(u,e,cutoff);if(scope.departments.length&&!scope.departments.includes(dept))continue;
-  if(query.dept&&dept!==query.dept)continue;
+  if(query.dept&&!departmentTools().matches(u,dept,query.dept))continue;
   if(seen.has(code))throw Object.assign(Error('Mã nhân viên bị trùng trong phạm vi báo cáo: '+code),{status:409});seen.add(code);
   const ed=education(u,e),gender=['Nam','Nữ'].includes(e['Giới tính'])?e['Giới tính']:'Chưa cập nhật';
   records.push({code,name:text(e['Họ và tên']),org:u.id,company:u.name,dept,pos:text(e['Chức danh công việc']||e['Chức vụ']),joined:iso(e['Ngày vào làm']),leftDate:iso(e['Ngày nghỉ việc']),gender,degree:ed.degree,majors:ed.majors,major:ed.majors.join('; '),universityPlus:ed.universityPlus,educationAmbiguous:ed.educationAmbiguous,legacyUnmapped:ed.legacyUnmapped,active:active(e,cutoff),status:text(e['Trạng thái'])||'Chưa cập nhật'});
@@ -114,12 +116,12 @@ export async function reportsAPI(db,user,params,today) {
  for(const uid of ids){const u=await readReportValue(db,'unit:'+uid);if(u?.data)units.push(u);}
  const asof=params.get('asof');
  if(asof&&(!iso(asof)||asof>today))throw Object.assign(Error('Ngày chốt không hợp lệ.'),{status:400});
- const query={today:asof||today,year:params.get('year'),from:params.get('from'),to:params.get('to'),dept,month:params.get('month'),date:params.get('date')};
+ const query={today:asof||today,year:params.get('year'),from:params.get('from'),to:params.get('to'),dept,month:params.get('month'),date:params.get('date'),analysis:params.get('analysis')==='1',ageCuts:params.get('ageCuts')};
  if(query.from&&!iso(query.from)||query.to&&!iso(query.to)||query.date&&!iso(query.date))throw Object.assign(Error('Ngày báo cáo không hợp lệ.'),{status:400});
  const orgs=units.map(u=>({id:u.id,name:u.name})),departments=[...new Set(units.flatMap(u=>list(u.data.NV).map(e=>deptAt(u,e,today)).concat(list(u.data.PB).map(p=>p['Tên phòng ban']),list(u.dc).flatMap(d=>[d.pbCu,d.pbMoi]))).filter(x=>x&&(!scope.departments.length||scope.departments.includes(x))))].sort((a,b)=>a.localeCompare(b,'vi'));
  if(id==='KSB_CHILDREN'){const cutoff=query.date||today,ageGroup=params.get('ageGroup')||'all',status=params.get('status')||'all',relation=params.get('relation')||'all',registration=params.get('registration')||'all';if(!['all','Con',...RELATIONS].includes(relation)||!['all','marked','unmarked','effective','ineffective'].includes(registration)||!['all','under16','under18','Chưa xác định',...AGE_GROUPS].includes(ageGroup))throw Object.assign(Error('Bộ lọc không hợp lệ.'),{status:400});if(!['all','active','left','future'].includes(status))throw Object.assign(Error('Trạng thái không hợp lệ.'),{status:400});const scoped=units.map(u=>({...u,data:{NV:list(u.data.NV).filter(e=>!scope.departments.length||scope.departments.includes(deptAt(u,e,cutoff))).map(e=>({...e,'Phòng ban':deptAt(u,e,cutoff)}))}}));return {ok:true,id,orgs,departments,data:familyReportRows(scoped,{cutoff,dept,status,ageGroup,relation,registration})};}
  if(id==='F32'||id==='F38')return {ok:true,id,designMissing:true,orgs,departments,rows:[],missing:['Bản nguồn v0.7.1 chưa có thiết kế cột, bộ lọc hoặc công thức cho báo cáo này.']};
- if(id==='K03'){const data=personnelData(units,query,scope);return {ok:true,id,orgs,departments,data,levels:[...new Set(DEFAULT_LEVELS.concat(units.flatMap(u=>list(u.profileCatalog?.levels)).concat(data.degrees.map(x=>x.name))))],majors:[...new Set(units.flatMap(u=>list(u.profileCatalog?.majors)).concat(data.majors.map(x=>x.name)))],missing:['Văn bằng/chuyên ngành là thông tin hồ sơ đang lưu; chưa có lịch sử hiệu lực đầy đủ để phục dựng tại mọi thời điểm quá khứ.']};}
+ if(id==='K03'){const data=personnelData(units,query,scope);data.analytics=personnelAnalytics(units,data.records,{...query,from:data.start,to:data.end},scope);return {ok:true,id,orgs,departments,data,levels:[...new Set(DEFAULT_LEVELS.concat(units.flatMap(u=>list(u.profileCatalog?.levels)).concat(data.degrees.map(x=>x.name))))],majors:[...new Set(units.flatMap(u=>list(u.profileCatalog?.majors)).concat(data.majors.map(x=>x.name)))],missing:['Văn bằng/chuyên ngành là thông tin hồ sơ đang lưu; chưa có lịch sử hiệu lực đầy đủ để phục dựng tại mọi thời điểm quá khứ.']};}
  const punchMonth=id==='F31'?(query.date||today).slice(0,7):(query.month||today.slice(0,7));
  const punches=['F31','F34','F36'].includes(id)?(await db.prepare('SELECT ma,t,loai,huy FROM cham WHERE t>=? AND t<? ORDER BY t').bind(Date.parse(punchMonth+'-01T00:00:00+07:00')-864e5,Date.parse(punchMonth+'-01T00:00:00+07:00')+32*864e5).all()).results:[];
  const leaves=id==='F31'?(await db.prepare('SELECT ma,loai,tu,den,trang_thai FROM don WHERE tu<=? AND den>=?').bind(query.date||today,query.date||today).all()).results:[];
