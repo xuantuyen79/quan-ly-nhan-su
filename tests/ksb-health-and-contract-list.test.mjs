@@ -319,8 +319,9 @@ test('Worker/D1 enforces health report, export, unit view/guard, department scop
 });
 
 test('UI verification: profile basic info format, import synonyms/undo/conflict keep, default roles and Contract Repository List View', () => {
-  // 1. Default roles do not auto-grant suckhoe
+  // 1. Default roles do not auto-grant suckhoe & sidebar icon is defined
   assert.match(html, /m\.id==='suckhoe'\?'':rule\(m\)/);
+  assert.match(html, /IC\.suckhoe\s*=\s*'<path /);
 
   // 2. Profile renders Tình trạng sức khỏe inside Thông tin cơ bản <dl class="kv2"> with long Vietnamese date format
   assert.match(html, /ksbEducationInfo\(u, e\) \+ khProfile\(u, e\) \+ '<\/dl>/);

@@ -5042,6 +5042,7 @@ if (typeof module !== 'undefined') module.exports = XW;
     {id:'report-F38',g:'reports',t:'Báo cáo lương',st:'ok',rpt:1,perm:'bl',k:'bao cao KSB'}
   );
   IC.g_reports = IC.cocau;
+  IC.suckhoe = '<path d="M19.5 12.6 12 20l-7.5-7.4a5 5 0 0 1 7.5-6.6 5 5 0 0 1 7.5 6.6Z"/><path d="M7.5 12h2.3l1.3-2.4 1.8 4.2 1.2-1.8h2.4"/>';
   MODS.filter(function(m){return m.rpt;}).forEach(function(m){IC[m.id]=IC.cocau;});
   var NAV = MODS; // giữ tên cũ cho phần kiểm tra trang hợp lệ
   function modOf(id) { return MODS.filter(function (m) { return m.id === id; })[0]; }
