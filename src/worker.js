@@ -1,3 +1,5 @@
+import {healthReportAPI,healthHistoryRead,healthHistoryMerge} from './ksb-health-api.js';
+import {healthEngine,Health,healthCan,healthUnitView,healthUnitGuard} from './ksb-health.js';
 import {validateProbationDocument} from './ksb-core-v110-documents.js';
 import {avatarAPI,probationRecipients,imageBytes} from './ksb-core-v110.js';
 import {departmentTools} from './ksb-departments.js';
@@ -31,10 +33,11 @@ import { DEMO_HN } from './demo-hoinhap.js';
 import { DEMO_DT } from './demo-daotao.js'; // 12/11 16:30: khóa đào tạo nội bộ mẫu (0.6.1 bản thử)
 import { TAY_LATIN, TAY_VI } from './font-tay.js'; // 12/11: phông viết tay cho phần chào mừng hội nhập // 12/11: hành trình hội nhập mẫu (0.6.1 bản thử)
 import { OG_QL_B64, OG_NV_B64 } from './og-anh.js'; // 08/11: ảnh chia sẻ Facebook/Zalo cho bản chạy thử
+import HEALTH_RUNTIME from './ksb-health-runtime.txt';
 import FAMILY_RUNTIME from './ksb-family-runtime.txt';
 import HRM_SOURCE from './phan-mem.html'; // 08/11: Phần mềm quản lý nhân sự toàn diện bản xem trước (build/index.html chép sang khi node build.js)
 
-const HRM_HTML = withTableUI(HRM_SOURCE.replace('<head>', () => '<head><script>' + FAMILY_RUNTIME + '\n' + ASSET_ENGINE + QLTS_ADAPTER + '\nwindow.KSBQLTSSource=' + JSON.stringify(withTableUI(QLTS_PORT, TABLE_UI_SCRIPT)).replace(/</g,'\\u003c') + ';</script>'), TABLE_UI_SCRIPT);
+const HRM_HTML = withTableUI(HRM_SOURCE.replace('<head>', () => '<head><script>' + HEALTH_RUNTIME + '\n' + FAMILY_RUNTIME + '\n' + ASSET_ENGINE + QLTS_ADAPTER + '\nwindow.KSBQLTSSource=' + JSON.stringify(withTableUI(QLTS_PORT, TABLE_UI_SCRIPT)).replace(/</g,'\\u003c') + ';</script>'), TABLE_UI_SCRIPT);
 
 const VER = '1.0.10-ksb.dev';  // 13/11/2026 18:30 (bản 0.8.1 phần mềm): một tài khoản chung – tài khoản có quyền quản trị dùng mật khẩu, trang /quan-tri, dữ liệu phần mềm quản trị lưu trên máy chủ, mã cài đặt lần đầu. Trước: '0.4.6';  // 13/11/2026 14:55: nhiều người có quyền duyệt đơn (ai duyệt trước thì đơn chuyển trạng thái, ghi tên người duyệt) + màn Bộ phận của tôi. Trước: '0.4.5';  // 12/11/2026 22:54: ca có yêu cầu có mặt sớm (som, som_ngay) hiện trên app. Trước: '0.4.4';  // 12/11/2026: hành trình hội nhập trên app nhân viên (đi cùng phần mềm 0.6.1)
 // trước: VER '0.4.1'  // 07/11/2026: nối Phần mềm quản lý nhân sự toàn diện (đồng bộ nhân viên, lượt chấm, đơn nghỉ, xác nhận công)
@@ -932,7 +935,7 @@ async function qtKvText(db, k) { return (await db.prepare('SELECT v FROM qt_part
 async function gunzipB64(b64) { const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); return await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); }
 async function gzipB64(txt) { const u8 = new Uint8Array(await new Response(new Blob([txt]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); let o = ''; for (let i = 0; i < u8.length; i += 0x8000) o += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(o); }
 // Bản sao dữ liệu một công ty chỉ gồm các phòng ban được xem – chép đúng pqDeptClone của phần mềm (phanquyen.js) để máy chủ và giao diện cắt giống nhau
-const QT_EKEY = { NV: 'Mã NV', PB: 'Mã phòng ban', HD: 'Số hợp đồng', PL: 'Số phụ lục', GT: 'Mã NV', QT: 'Mã dòng', DON: 'Số đơn' };
+const QT_EKEY = { SK:'Mã kết quả', NV: 'Mã NV', PB: 'Mã phòng ban', HD: 'Số hợp đồng', PL: 'Số phụ lục', GT: 'Mã NV', QT: 'Mã dòng', DON: 'Số đơn' };
 function qtDeptClone(u, pbs) {
   const c = {}; Object.keys(u || {}).forEach(k => { if (k.charAt(0) !== '_') c[k] = structuredClone(u[k]); });
   const set = {}; pbs.forEach(p => { set[String(p).trim().toLowerCase()] = 1; });
@@ -1444,6 +1447,7 @@ async function api(req, env, url) {
       if (!rs.ok) return bad('Resend chưa gửi được: ' + String(j.message || j.name || ('mã ' + rs.status)).slice(0, 300), 502);
       return json({ ok: true, id: j.id || '' });
     }
+    if(r==='suc-khoe'&&req.method==='POST'){try{return json(await healthReportAPI(db,await qtScope(db,U),body));}catch(e){return bad(e.message,e.status||400);}}
     if (r === 'nhan-su-excel' && req.method === 'POST') {
       try { return json(await personnelExportAPI(db, await qtScope(db,U), body, isoVN(now))); }
       catch(e) { return bad(e.message,e.status||400); }
@@ -1476,9 +1480,10 @@ async function api(req, env, url) {
     if (r === 'kv' && req.method === 'GET') {
       const k = String(url.searchParams.get('k') || ''); const row = await db.prepare('SELECT k, ver, at, nguoi, n, z FROM qt_kv WHERE k = ?').bind(k).first(); if (!row) return bad('Chưa có dữ liệu này trên máy chủ.', 404);
       if (!await qtKvReadable(db, QS, row)) return bad('Tài khoản không được đọc dữ liệu ngoài phạm vi được giao.', 403);
+      if(k==='ndhist'&&!QS.sys){try{return json({ok:true,k,ver:row.ver,at:row.at,nguoi:row.nguoi,z:0,v:JSON.stringify(healthHistoryRead(QS,await readReportValue(db,k)))});}catch(e){return bad('Không đọc được lịch sử nhập.',400);}}
       if(k==='done'&&!QS.sys){try{const raw=await qtKvText(db,k),all=JSON.parse(row.z?await gunzipB64(raw):raw),selected=Object.fromEntries(Object.entries(all||{}).filter(([key])=>QS.unitOk(key.split('|')[0])));return json({ok:true,k,ver:row.ver,at:row.at,z:0,v:JSON.stringify(selected)});}catch{return bad('Không đọc được trạng thái cảnh báo.',400);}}
       if (k.indexOf('unit:') === 0 && (!QS.sys)) { // giới hạn phòng ban: máy chủ chỉ gửi phần của phòng ban được xem
-        let raw = await qtKvText(db, k); try { raw = row.z ? await gunzipB64(raw) : raw; return json({ ok: true, k, ver: QS.pb.length ? row.ver + '~' + QS.pb.slice().sort().join('|') : row.ver, at: row.at, nguoi: row.nguoi, z: 0, v: JSON.stringify((() => { const unit = QS.pb.length ? qtDeptClone(JSON.parse(raw), QS.pb) : JSON.parse(raw); if (!qtAssetRead(QS)) delete unit.ts; return coreUnitView(QS,unit); })()) }); } catch (e) { return bad('Không đọc được dữ liệu công ty trên máy chủ.', 500); }
+        let raw = await qtKvText(db, k); try { raw = row.z ? await gunzipB64(raw) : raw; return json({ ok: true, k, ver: QS.pb.length ? row.ver + '~' + QS.pb.slice().sort().join('|') : row.ver, at: row.at, nguoi: row.nguoi, z: 0, v: JSON.stringify((() => { const unit = QS.pb.length ? qtDeptClone(JSON.parse(raw), QS.pb) : JSON.parse(raw); if (!qtAssetRead(QS)) delete unit.ts; return healthUnitView(QS,coreUnitView(QS,unit)); })()) }); } catch (e) { return bad('Không đọc được dữ liệu công ty trên máy chủ.', 500); }
       }
       const parts = (await db.prepare('SELECT v FROM qt_part WHERE k = ? ORDER BY i').bind(k).all()).results.map(x => x.v);
       return json({ ok: true, k, ver: row.ver, at: row.at, nguoi: row.nguoi, z: row.z, v: parts.join('') });
@@ -1510,6 +1515,8 @@ async function api(req, env, url) {
       const old = await db.prepare('SELECT ver, at, nguoi FROM qt_kv WHERE k = ?').bind(k).first(), base = body.base == null ? 0 : +body.base;
       if (old && !body.force && old.ver !== base) return json({ ok: false, xung_dot: true, ver: old.ver, at: old.at, nguoi: old.nguoi, loi: 'Dữ liệu trên máy chủ vừa được ' + (old.nguoi || 'người khác') + ' cập nhật.' }, 409);
       if (!old && !body.force && base > 0) return json({ ok: false, xung_dot: true, ver: 0, loi: 'Dữ liệu này vừa bị xóa trên máy chủ.' }, 409);
+      if(k==='ndhist'){try{const after=JSON.parse(z?await gunzipB64(v):v),prior=old?await readReportValue(db,k):[];v=JSON.stringify(healthHistoryMerge(QS,after,prior));z=0;}catch(e){return bad(e.message,e.status||400);}}
+      if(k.startsWith('unit:')&&QS.sys){try{const after=JSON.parse(z?await gunzipB64(v):v),before=old?await readReportValue(db,k):{};healthUnitGuard(QS,after,before,U.ten,now);v=z?await gzipB64(JSON.stringify(after)):JSON.stringify(after);}catch(e){return bad(e.message,e.status||400);}}
       if(k==='done'&&!QS.sys){
         if(!QS.can(['viec']))return bad('Không có quyền để sau hoặc xử lý cảnh báo.',403);
         try{const before=old?await readReportValue(db,k):{},after=JSON.parse(z?await gunzipB64(v):v);if(!after||Array.isArray(after)||typeof after!=='object')return bad('Dữ liệu cảnh báo không hợp lệ.');for(const key of new Set([...Object.keys(before||{}),...Object.keys(after)])){const unit=key.split('|')[0];if(QS.unitOk(unit)&&!QS.pb.length)continue;if(Object.hasOwn(after,key)&&canonical((before||{})[key])!==canonical(after[key]))return bad('Cảnh báo nằm ngoài phạm vi công ty / phòng ban.',403);if(Object.hasOwn(before||{},key))after[key]=before[key];}v=z?await gzipB64(JSON.stringify(after)):JSON.stringify(after);}catch(e){return bad('Không đọc được dữ liệu cảnh báo.',400);}
@@ -1528,6 +1535,7 @@ async function api(req, env, url) {
             if (Object.hasOwn(proposed,'ts') && canonical(proposed.ts) !== canonical(current.ts)) return bad('Không có quyền sửa dữ liệu tài sản.',403);
             if (Object.hasOwn(current,'ts')) proposed.ts = current.ts;
           }
+          healthUnitGuard(QS,proposed,current,U.ten,now);
           coreUnitGuard(QS,proposed,current);
           v = z ? await gzipB64(JSON.stringify(proposed)) : JSON.stringify(proposed);
         } catch(e) { return bad(e.status ? e.message : 'Không đọc được dữ liệu công ty.',e.status || 400); }
@@ -1543,7 +1551,7 @@ async function api(req, env, url) {
           KSBDepartments.validate(proposed,current);
         } catch(e) { return bad(e.message,400); }
         try { const guarded=await protectedAssetUnitSave(db,U,{...body,k,v,z,base});
-          if(guarded?.conflict){const e=guarded.conflict, restricted=!QS.sys, unit=restricted?coreUnitView(QS,structuredClone(e.unit)):null;if(unit&&!qtAssetRead(QS))delete unit.ts;return json({ok:false,xung_dot:true,ver:e.meta.ver,at:e.meta.at,nguoi:e.meta.nguoi,z:restricted?0:e.meta.z,v:restricted?JSON.stringify(unit):e.text,loi:'Dữ liệu công ty vừa thay đổi; gộp lại với bản mới.'},409);}
+          if(guarded?.conflict){const e=guarded.conflict, restricted=!QS.sys, unit=restricted?healthUnitView(QS,coreUnitView(QS,structuredClone(e.unit))):null;if(unit&&!qtAssetRead(QS))delete unit.ts;return json({ok:false,xung_dot:true,ver:e.meta.ver,at:e.meta.at,nguoi:e.meta.nguoi,z:restricted?0:e.meta.z,v:restricted?JSON.stringify(unit):e.text,loi:'Dữ liệu công ty vừa thay đổi; gộp lại với bản mới.'},409);}
           if(guarded)return json({ok:true,ver:guarded.version,at:now,nguoi:U.ten});
         }catch(e){return bad(e.message,e.status||400);}
       }

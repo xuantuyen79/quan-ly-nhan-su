@@ -1,3 +1,4 @@
+import {Health,healthCan} from './ksb-health.js';
 import {readReportValue} from './ksb-reports.js';
 import {familyRead,FAMILY_FIELD} from './ksb-family.js';
 const list=v=>Array.isArray(v)?v:[];
@@ -27,13 +28,14 @@ function value(key,v,mask){
  if(typeof v==='boolean')return v?'Có':'Không';
  return textId(key)?String(v):v;
 }
-function flat(record,prefix='',out={}){
+const HEALTH_COLS=new Set(['Loại sức khỏe','Ngày khám sức khỏe','Bệnh viện/cơ sở khám sức khỏe']);
+function flat(record,prefix='',out={},allowHealth=false){
  if(binaryRecord(record))return out;
  for(const [key,v] of Object.entries(record||{})){
-  if(forbidden(key)||attachmentKey(key)||key===FAMILY_FIELD||binaryRecord(v))continue;
+  if(forbidden(key)||attachmentKey(key)||key===FAMILY_FIELD||!(allowHealth&&HEALTH_COLS.has(key))&&/sức khỏe|suc khoe|health/i.test(key)||binaryRecord(v))continue;
   const name=prefix?prefix+' · '+key:key;
-  if(typeof v==='string'&&/^[\[{]/.test(v.trim())){try{const o=JSON.parse(v);if(o&&typeof o==='object'){if(!Array.isArray(o))flat(o,name,out);continue;}}catch{}}
-  if(v&&typeof v==='object'&&!Array.isArray(v))flat(v,name,out);
+  if(typeof v==='string'&&/^[\[{]/.test(v.trim())){try{const o=JSON.parse(v);if(o&&typeof o==='object'){if(!Array.isArray(o))flat(o,name,out,allowHealth);continue;}}catch{}}
+  if(v&&typeof v==='object'&&!Array.isArray(v))flat(v,name,out,allowHealth);
   else if(!Array.isArray(v)&&['string','number','boolean'].includes(typeof v)||v===null)out[name]=v;
  }
  return out;
@@ -42,15 +44,15 @@ function flat(record,prefix='',out={}){
 function collectDetails(record,prefix,identity,add){
  if(binaryRecord(record))return;
  for(const [key,raw]of Object.entries(record||{})){
-  if(forbidden(key)||attachmentKey(key)||key===FAMILY_FIELD||binaryRecord(raw))continue;
+  if(forbidden(key)||attachmentKey(key)||key===FAMILY_FIELD||/sức khỏe|suc khoe|health/i.test(key)||binaryRecord(raw))continue;
   let v=raw;if(typeof v==='string'&&/^[\[{]/.test(v.trim())){try{v=JSON.parse(v);}catch{}}
   const name=prefix?prefix+' · '+key:key;
   if(Array.isArray(v))for(const child of v){const detail=child&&typeof child==='object'?flat(child):{[key]:child};add(name,{...detail,...identity});if(child&&typeof child==='object')collectDetails(child,name,identity,add);}
   else if(v&&typeof v==='object')collectDetails(v,name,identity,add);
  }
 }
-function sheet(name,records,mask,canMoney,canHD){
- const rows=records.map(r=>Object.fromEntries(Object.entries(flat(r)).filter(([k])=>(canMoney||!money(k))&&(canHD||!contract(k)))));
+function sheet(name,records,mask,canMoney,canHD,allowHealth=false){
+ const rows=records.map(r=>Object.fromEntries(Object.entries(flat(r,'',{},allowHealth)).filter(([k])=>(canMoney||!money(k))&&(canHD||!contract(k)))));
  const all=[...new Set(rows.flatMap(Object.keys))], identity=['Mã pháp nhân','Mã NV','Họ và tên','Công ty'];
  const keys=identity.filter(k=>all.includes(k)).concat(all.filter(k=>!identity.includes(k)));
  // A sheet exists only for a stored group, without fabricated default values.
@@ -71,6 +73,7 @@ export function personnelWorkbook(units,selections,{asof,mask=true,scope}){
   const composite=JSON.stringify([selected.unit,selected.code]);if(seen.has(composite))fail('Nhân viên bị chọn trùng trong cùng pháp nhân.',409);seen.add(composite);
   const identity={'Mã pháp nhân':u.id,'Mã NV':selected.code,'Họ và tên':e['Họ và tên']||'','Công ty':u.name||''};
   const row={...flat(e),...identity};delete row[FAMILY_FIELD];
+  if(healthCan(scope)){const health=Health.latest(u.data?.SK,selected.code,'',asof);row['Loại sức khỏe']=health?.['Loại sức khỏe']?'Loại '+health['Loại sức khỏe']:'';row['Ngày khám sức khỏe']=health?.['Ngày khám']||'';row['Bệnh viện/cơ sở khám sức khỏe']=health?.['Nơi khám']||'';}
   const hd=list(u.data?.HD).filter(h=>h['Mã NV']===selected.code);
   if(canHD){const h=currentContract(hd,asof);if(h)for(const [k,v]of Object.entries(flat(h)))if(!['Mã NV','Họ và tên'].includes(k))row['Hợp đồng hiện tại · '+k]=v;}
   const joined=e['Ngày vào làm'],left=e['Ngày nghỉ việc'],end=date(left)&&left<asof?left:asof;
@@ -92,7 +95,7 @@ export function personnelWorkbook(units,selections,{asof,mask=true,scope}){
   // Additional stored personnel tables (exclude attendance/payroll/account/asset stores).
   for(const [type,name]of [['LS','Lịch sử lương'],['QD','Quyết định nhân sự']])if(type!=='LS'||allowed(scope,'bl'))for(const r of list(u.data?.[type]).filter(r=>r['Mã NV']===selected.code)){add(name,{...flat(r),...identity});collectDetails(r,name,identity,add);}
  }
- return [sheet('Danh sách nhân sự tổng hợp',summary,mask,canMoney,canHD),...[...groups].map(([name,rows])=>sheet(name,rows,mask,canMoney,canHD))];
+ return [sheet('Danh sách nhân sự tổng hợp',summary,mask,canMoney,canHD,healthCan(scope)),...[...groups].map(([name,rows])=>sheet(name,rows,mask,canMoney,canHD))];
 }
 export async function personnelExportAPI(db,scope,body,today){
  if(!scope||scope.none||!allowed(scope,'nv')||!allowed(scope,'xuat'))fail('Không có quyền xuất dữ liệu nhân sự.',403);

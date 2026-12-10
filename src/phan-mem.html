@@ -3282,7 +3282,44 @@ body.nav-hide .nav-hide-btn{background:var(--pri-soft);border-color:var(--pri);c
 .cn-add{all:unset;cursor:pointer;font-size:11.5px;color:var(--pri);margin-top:4px;display:inline-block}.cn-add:hover{text-decoration:underline}
 .cn-addl{display:flex;flex-direction:column;gap:4px;max-height:60vh;overflow:auto}.cn-ai{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surface);font:inherit;color:var(--ink);cursor:pointer}.cn-ai:hover{border-color:var(--pri)}.cn-ai small{color:var(--muted);font-size:12px}.cn-ai small i{color:var(--pri);font-style:normal;font-weight:600}.cn-ai:disabled{opacity:.45;cursor:not-allowed}
 </style>
-</head>
+<style>
+/* Signed contract repository: compact List View; no changes to storage/actions. */
+.modal.lg.kho-modal{width:min(1080px,100%)}
+.kho-contract-list{display:flex;flex-direction:column;gap:6px}
+.kho-contract-list .kf{display:flex;flex-direction:row;align-items:center;overflow:visible;min-width:0;gap:12px;padding:8px 12px;border-radius:10px;transition:border-color .15s}
+.kho-contract-list .kf:hover{border-color:var(--pri)}
+.kho-contract-list .kf-th{width:38px;min-width:38px;height:38px;aspect-ratio:auto;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);flex-shrink:0}
+.kho-contract-list .kf-th img{display:none}
+.kho-contract-list .kf-th:has(img):after{content:'ẢNH';font-size:10px;font-weight:700;letter-spacing:.03em;color:var(--pri-ink)}
+.kho-contract-list .kf-pdf{gap:1px}
+.kho-contract-list .kf-pdf svg{width:18px;height:18px}
+.kho-contract-list .kf-pdf b{font-size:9px;line-height:1}
+.kho-contract-list .kf-b{display:grid;grid-template-columns:minmax(220px,1fr) minmax(150px,215px) auto;align-items:center;gap:4px 12px;flex:1;padding:0;min-width:0}
+.kho-contract-list .kf-n{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;word-break:break-word;grid-column:1;display:block;-webkit-line-clamp:unset;max-height:none;font-size:13px;line-height:1.38}
+.kho-contract-list .kf-b>small{grid-column:1;font-size:11.5px;color:var(--muted);line-height:1.35}
+.kho-contract-list .kf-ref{grid-column:2;grid-row:1/3;min-width:0;width:100%}
+.kho-contract-list .kf-a{grid-column:3;grid-row:1/3;margin:0;display:flex;gap:4px;justify-content:flex-end;align-items:center;flex-shrink:0;white-space:nowrap}
+@media(max-width:680px){.kho-contract-list .kf{align-items:flex-start;padding:10px}.kho-contract-list .kf-b{grid-template-columns:minmax(0,1fr);gap:6px}.kho-contract-list .kf-ref,.kho-contract-list .kf-a{grid-column:1;grid-row:auto}.kho-contract-list .kf-a{justify-content:flex-start;flex-wrap:wrap}}
+/* KSB health status profile & report visuals */
+.kh-dd{display:flex;flex-direction:column;gap:4px;min-width:0}
+.kh-meta{font-size:12.5px;color:var(--ink-2);line-height:1.45;overflow-wrap:anywhere}
+.kh-act{margin-top:2px}
+.kh-filters{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.kh-filters label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);min-width:140px;flex:1 1 150px}
+.kh-types{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.kh-type-chip{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);font:inherit;color:var(--ink);cursor:pointer;text-align:left;transition:border-color .15s,background .15s}
+.kh-type-chip:hover,.kh-type-chip.on{border-color:var(--pri);background:var(--pri-soft)}
+.kh-type-chip span{font-size:12px;color:var(--muted)}
+.kh-type-chip b{font-size:20px;line-height:1.2}
+.kh-type-chip small{font-size:11.5px;color:var(--muted)}
+.kh-chart{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.kh-bar-row{display:grid;grid-template-columns:130px minmax(0,1fr) 92px;gap:10px;align-items:center;font-size:12.5px}
+.kh-bar-track{height:12px;border-radius:999px;background:var(--surface-2);overflow:hidden;border:1px solid var(--line)}
+.kh-bar-fill{display:block;height:100%;border-radius:999px;background:var(--pri);min-width:0;transition:width .2s}
+.kh-bar-fill.kh-t-i{background:#16a34a}.kh-bar-fill.kh-t-ii{background:#2563eb}.kh-bar-fill.kh-t-iii{background:#d97706}.kh-bar-fill.kh-t-iv{background:#ea580c}.kh-bar-fill.kh-t-v{background:#dc2626}.kh-bar-fill.kh-t-none{background:#94a3b8}
+.kh-bar-v{text-align:right;white-space:nowrap}
+.kh-tot th{font-weight:700;background:var(--surface-2);border-top:2px solid var(--line-2)}
+</style></head>
 <body>
 <div class="shell">
   <aside class="panel" id="side" aria-label="Danh sách chức năng">
@@ -4993,6 +5030,7 @@ if (typeof module !== 'undefined') module.exports = XW;
     { id: 'caidat', g: 'ht', t: 'Cài đặt', st: 'ok', k: 'cai dat nguong xoa du lieu' }
   ];
   MODS.push(
+    {id:'suckhoe',g:'reports',t:'Báo cáo tổng hợp sức khỏe nhân sự',st:'ok',k:'suc khoe phan loai kham dinh ky'},
     {id:'report-KSB_CHILDREN',g:'reports',t:'Thống kê người phụ thuộc',st:'ok',rpt:1,perm:'nv',k:'con tre em phuc loi'},
     {id:'report-K03',g:'reports',t:'Báo cáo tổng hợp nhân sự',st:'ok',rpt:1,perm:'nv',k:'bao cao KSB'},
     {id:'report-F31',g:'reports',t:'Trạng thái nhân viên hàng ngày',st:'ok',rpt:1,perm:'cc',k:'bao cao KSB'},
@@ -7413,7 +7451,7 @@ if (typeof module !== 'undefined') module.exports = XW;
      (chèn vào app.js khi build tại chỗ đánh dấu NHANSU, sau PAGES – dùng chung biến, hàm)
      ===================================================================== */
   var EKEY = { NV: 'Mã NV', PB: 'Mã phòng ban', HD: 'Số hợp đồng', GT: 'Mã NV', QT: 'Mã dòng' };
-  var ETYPE_T = { NV: 'Hồ sơ nhân viên', PB: 'Danh mục phòng ban', HD: 'Sổ hợp đồng', GT: 'Hồ sơ giấy tờ', QT: 'Quá trình' };
+  var ETYPE_T = { NV: 'Hồ sơ nhân viên', PB: 'Danh mục phòng ban', HD: 'Sổ hợp đồng', GT: 'Hồ sơ giấy tờ', QT: 'Quá trình', SK: 'Sức khỏe' };
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function ensureBase(u) { if (!u.base) u.base = clone(u.data); if (!u.ovr) u.ovr = {}; if (!u.chlog) u.chlog = []; }
   function ovrCount(u) { var n = 0; if (u.ovr) Object.keys(u.ovr).forEach(function (t) { n += Object.keys(u.ovr[t]).length; }); return n; }
@@ -9389,7 +9427,7 @@ if (typeof module !== 'undefined') module.exports = XW;
       (gr['Ghi chú hồ sơ'] ? '<p class="hp-note">' + ic('info', 15) + esc(gr['Ghi chú hồ sơ']) + '</p>' : '') + '<button class="btn btn-sm" data-act="gt-note" data-u="' + u.id + '" data-id="' + esc(id) + '" style="margin-top:10px">' + (gr['Ghi chú hồ sơ'] ? 'Sửa ghi chú' : '+ Ghi chú hồ sơ') + '</button></div>';
     // thông tin cơ bản
     h += '<div class="card card-pad"><div class="card-head"><div><h3>Thông tin cơ bản</h3><p>' + (g.info.length ? 'Còn trống ' + g.info.length + '/' + NEED.length : 'Đủ ' + NEED.length + ' thông tin cần cho hợp đồng, BHXH, trả lương') + '</p></div><button class="btn btn-sm" data-sens-hs>' + (S.showSens ? 'Ẩn số' : 'Hiện số') + '</button></div><dl class="kv2">' +
-      kvRows(e, [['Giới tính'], ['Ngày sinh'], ['Số CCCD/Mã số thuế', 'Số CCCD / MST', 1], ['Ngày cấp CCCD'], ['Dân tộc'], ['Quê quán'], ['Địa chỉ thường trú'], ['Chỗ ở hiện tại'], ['Tình trạng hôn nhân'], ['Số người phụ thuộc'], ['Số sổ BHXH', 'Số sổ BHXH', 1], ['Ngân hàng'], ['Số tài khoản', 'Số tài khoản', 1], ['Chức vụ'], ['Tổ/Ca'], ['Mã chấm công']]) + ksbEducationInfo(u, e) + '</dl></div></div>';
+      kvRows(e, [['Giới tính'], ['Ngày sinh'], ['Số CCCD/Mã số thuế', 'Số CCCD / MST', 1], ['Ngày cấp CCCD'], ['Dân tộc'], ['Quê quán'], ['Địa chỉ thường trú'], ['Chỗ ở hiện tại'], ['Tình trạng hôn nhân'], ['Số người phụ thuộc'], ['Số sổ BHXH', 'Số sổ BHXH', 1], ['Ngân hàng'], ['Số tài khoản', 'Số tài khoản', 1], ['Chức vụ'], ['Tổ/Ca'], ['Mã chấm công']]) + ksbEducationInfo(u, e) + khProfile(u, e) + '</dl></div></div>';
     h += ksbOtherHtml(e);
     var ev = ksbMilestones(u, id);
     var nH = khoCount(u, id, 'hoso'), nD = khoCount(u, id, 'hd');
@@ -10743,9 +10781,9 @@ if (typeof module !== 'undefined') module.exports = XW;
         (miss.length ? '<div class="notice warn">' + ic('info') + '<div>Đã có file cho <b>' + esc(miss.join(', ')) + '</b> nhưng hồ sơ vẫn ghi Còn thiếu. <button class="btn btn-sm" id="khMark">Đánh dấu đã nộp</button></div></div>' : '') +
         (noScan.length ? '<div class="notice">' + ic('info') + '<div>Chưa lưu bản ký của: <b>' + esc(noScan.join(', ')) + '</b></div></div>' : '') +
         '<div class="kho-bar"><span>' + L.length + ' file · ' + kbSize(tot) + '</span>' + (L.length ? '<button class="btn btn-sm" id="khZip">' + ic('dl', 15) + 'Tải tất cả (ZIP)</button>' : '') + '</div>' +
-        (L.length ? '<div class="kho-grid">' + L.map(function (f) {
+        (L.length ? '<div class="kho-grid'+(kho==='hd'?' kho-contract-list':'')+'">' + L.map(function (f) {
           return '<div class="kf' + (focusRef && f.ref === focusRef ? ' hl' : '') + '" data-f="' + f.id + '"><button type="button" class="kf-th" data-kv="' + f.id + '" title="Xem">' + (/^image\//.test(f.type) ? '<img alt="" data-th="' + f.id + '">' : '<span class="kf-pdf">' + ic('pdf', 34) + '<b>PDF</b></span>') + '</button>' +
-            '<div class="kf-b"><b class="kf-n" title="' + esc(f.name) + '">' + esc(f.name) + '</b><small>' + kbSize(f.size || 0) + ' · ' + esc(vn(String(f.at).slice(0, 10))) + (f.seed ? ' · minh họa' : '') + '</small>' +
+            '<div class="kf-b"><b class="kf-n" title="' + esc(f.name) + '">' + esc(f.name) + '</b><small>' + (kho === 'hd' ? (/^image\//.test(f.type) ? 'Ảnh · ' : 'PDF · ') : '') + kbSize(f.size || 0) + ' · ' + esc(vn(String(f.at).slice(0, 10))) + (f.seed ? ' · minh họa' : '') + '</small>' +
             '<select class="input kf-ref" data-kr="' + f.id + '" aria-label="Gắn với">' + refs.concat(refs.indexOf(f.ref) < 0 && f.ref ? [f.ref] : []).map(function (r) { return opt(r, refLabel(u, id, kho, r), f.ref); }).join('') + '</select>' +
             '<span class="kf-a"><button class="btn btn-sm" data-kv="' + f.id + '">' + ic('eye', 14) + 'Xem</button><button class="btn btn-sm" data-kd="' + f.id + '">' + ic('dl', 14) + 'Tải</button><button class="btn btn-sm btn-danger-ghost" data-kx="' + f.id + '" title="Xóa file">' + ic('trash', 14) + '</button></span></div></div>';
         }).join('') + '</div>' : '<div class="kho-empty">' + ic('folder', 30) + '<p>Thư mục trống. Tải bản scan hoặc ảnh chụp ' + (kho === 'hd' ? 'hợp đồng đã ký' : 'giấy tờ') + ' lên để lưu cùng hồ sơ.</p></div>') +
@@ -22484,7 +22522,7 @@ function tsShrinkTemplateLogo(tep) {
   /* ---------------- Dữ liệu phân quyền ---------------- */
   function pqMods() { return MODS.filter(function (m) { return !m.par && !m.rpt && !m.assetRoute && !isSoon(m) && m.id !== 'phanquyen'; }); }
   function pqDefRoles() {
-    function mk(rule) { var q = {}; pqMods().forEach(function (m) { var v = rule(m); if (v) q[m.id] = v; }); return q; }
+    function mk(rule) { var q = {}; pqMods().forEach(function (m) { var v = m.id==='suckhoe'?'':rule(m); if (v) q[m.id] = v; }); return q; }
     return [
       { id: 'qt', t: 'Quản trị', sys: 1, d: 'Toàn quyền, quản lý tài khoản và phân quyền.' },
       { id: 'ns', t: 'Nhân sự', d: 'Hồ sơ, hợp đồng, chấm công, nghỉ phép, tuyển dụng, hội nhập, đào tạo. Không sửa lương.', q: mk(function (m) { if (m.g === 'lg') return m.id === 'cocau' || m.p === 'bhxh' ? 'x' : ''; return m.id === 'caidat' ? '' : 's'; }), a: { cc: 1, np: 1 } },
@@ -23258,6 +23296,28 @@ function tsShrinkTemplateLogo(tep) {
      Bảng lương: chỉ nạp làm bảng đối chiếu (u.data.BL), bắt buộc người dùng tích xác nhận các cột tiền.
      Móc: app.js filesFromInput → ndTakeOver; pageNhap + pageStart → ndCardHtml / ndStartHtml; build.js ghép sau phanquyen.js.
      ===================================================================== */
+  // KSB health classification: shared history, report and existing import engine.
+  function khAllowed(write) { return pqLvl('suckhoe') === 's' || !write && pqLvl('suckhoe') === 'x'; }
+  function khHistory(u,id){return (u.data.SK||[]).filter(function(r){return r['Mã NV']===id;}).sort(function(a,b){return b['Ngày khám'].localeCompare(a['Ngày khám']);});}
+  function khLongDate(iso){if(!KSBHealth.date(iso))return vn(iso);return 'ngày '+(+iso.slice(8,10))+' tháng '+(+iso.slice(5,7))+' năm '+iso.slice(0,4);}
+  function khProfile(u,e){if(!khAllowed(false))return '';var id=e['Mã NV'],r=KSBHealth.latest(u.data.SK,id),main=r?('<b>'+esc(r['Loại sức khỏe']?'Loại '+r['Loại sức khỏe']:'Chưa phân loại')+'</b><div class="kh-meta">Theo đợt khám sức khỏe tổng quát '+esc(khLongDate(r['Ngày khám']))+' tại '+esc(r['Nơi khám'])+'.</div>'):'<span class="faint">Chưa có kết quả khám</span>';return '<dt>Tình trạng sức khỏe</dt><dd class="kh-dd">'+main+'<div class="kh-act"><button type="button" class="btn btn-sm" data-act="health-history" data-u="'+esc(u.id)+'" data-id="'+esc(id)+'">Lịch sử khám sức khỏe</button></div></dd>';}
+  ACTS['health-history']=function(a,id){if(!khAllowed(false))return;var u=S.units.filter(function(x){return x.id===a.getAttribute('data-u');})[0],e=u&&nvIndex(u)[id];if(!e)return;var rows=khHistory(u,id),h=(rows.length?'<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Ngày khám</th><th>Loại sức khỏe</th><th>Nơi khám</th><th>Cập nhật</th><th></th></tr></thead><tbody>'+rows.map(function(r){return '<tr><td>'+vn(r['Ngày khám'])+'</td><td>'+esc(r['Loại sức khỏe']?'Loại '+r['Loại sức khỏe']:'Chưa phân loại')+'</td><td>'+esc(r['Nơi khám'])+'</td><td>'+esc((r['Người cập nhật']||'')+(r['Ngày cập nhật']?' · '+vn(String(r['Ngày cập nhật']).slice(0,10)):''))+'</td><td>'+(khAllowed(true)?'<button class="btn btn-sm" data-health-date="'+esc(r['Ngày khám'])+'">Sửa</button>':'')+'</td></tr>';}).join('')+'</tbody></table></div>':'<p class="muted">Chưa có lịch sử khám sức khỏe.</p>')+(khAllowed(true)?'<div class="link-row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-primary" id="khAdd">+ Thêm đợt khám</button></div>':'');var m=modal('Tình trạng sức khỏe – '+e['Họ và tên'],'Chỉ lưu phân loại sức khỏe (Loại I–V), ngày khám và nơi khám; không lưu thông tin bệnh án.',h);$$('[data-health-date]',m).forEach(function(b){b.onclick=function(){var old=rows.filter(function(r){return r['Ngày khám']===b.getAttribute('data-health-date');})[0];m.close();khEdit(u,e,old);};});var b=$('#khAdd',m);if(b)b.onclick=function(){m.close();khEdit(u,e);};};
+  function khEdit(u,e,old){if(!khAllowed(true))return;var r=old||{},m=modal((old?'Chỉnh sửa':'Thêm')+' kết quả khám – '+e['Họ và tên'],'Nhập kết quả mới không ghi đè lịch sử các đợt khám khác.', '<div class="field"><label for="khType">Loại sức khỏe</label><select class="input" id="khType">'+opt('','Chưa phân loại',r['Loại sức khỏe']||'')+KSBHealth.types.map(function(t){return opt(t,'Loại '+t,r['Loại sức khỏe']);}).join('')+'</select></div><div class="field"><label for="khDay">Ngày khám sức khỏe tổng quát</label><input class="input" type="date" id="khDay" value="'+esc(r['Ngày khám']||'')+'"'+(old?' disabled':'')+'></div><div class="field"><label for="khPlace">Bệnh viện / cơ sở khám sức khỏe</label><input class="input" id="khPlace" maxlength="240" value="'+esc(r['Nơi khám']||'')+'"></div><p id="khError" class="tl-msg" role="alert"></p><div class="link-row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Hủy</button><button class="btn btn-primary" id="khSave">Lưu kết quả</button></div>');$('#khSave',m).onclick=function(){try{var row=KSBHealth.row({'Mã NV':e['Mã NV'],'Loại sức khỏe':$('#khType',m).value,'Ngày khám':$('#khDay',m).value,'Nơi khám':$('#khPlace',m).value}),previous=KSBHealth.latest(u.data.SK,e['Mã NV'],row['Ngày khám'],row['Ngày khám']);function save(){row['Ngày cập nhật']=new Date().toISOString();row['Người cập nhật']=pqWho()||'Quản trị';editRow(u,'SK',row['Mã kết quả'],row,'Cập nhật phân loại sức khỏe '+e['Mã NV']);KH_KEY='';saveUnits();m.close();render();toast('Đã lưu kết quả khám sức khỏe','ok');}if(previous&&!old&&!KSBHealth.equal(previous,row))return confirmBox('Cùng nhân viên và ngày khám đã có kết quả','Đã có kết quả ('+(previous['Loại sức khỏe']?'Loại '+previous['Loại sức khỏe']:'Chưa phân loại')+' · '+previous['Nơi khám']+'). Xác nhận cập nhật kết quả của đợt khám này?',save);save();}catch(er){$('#khError',m).textContent=er.message;}};}
+  function khBuild(st,res,inv,data){if(!khAllowed(true)){res.block='Chưa được cấp quyền sửa/import sức khỏe.';return res;}var u=ndUnit(st);if(!u){res.block='Chọn pháp nhân đã có nhân viên.';return res;}var inputs=data.filter(function(r){return r&&ndCount(r);}).map(function(r){var x={};['Mã NV','Họ và tên','Loại sức khỏe','Ngày khám','Nơi khám'].forEach(function(k){if(inv[k]!=null){var v=r[inv[k]];x[k]=k==='Ngày khám'&&v!==null&&v!==undefined&&v!==''?(ndDate(v)||String(v)):v;}});return x;}),p=KSBHealth.prepare(u,inputs,{day:st.healthDay||'',place:st.healthPlace||''});res.rows=p.rows;res.exK={};(u.data.SK||[]).forEach(function(r){res.exK[r['Mã kết quả']]=1;});res.dup=p.duplicates.length;res.err=p.errors.length;res.issues=p.errors.map(function(x){return {lv:'err',t:'Dòng '+x.line+': '+x.message};});if(p.conflicts.length)res.issues.push({lv:'warn',t:p.conflicts.length+' kết quả cùng ngày khám có nội dung khác: hệ thống sẽ hỏi xác nhận trước khi cập nhật.'});res.keys=p.rows.map(function(r){return r['Mã kết quả'];});res.items=p.rows.map(function(r){var e=nvIndex(u)[r['Mã NV']]||{};return {k:r['Mã kết quả'],n:1,label:(e['Họ và tên']||r['Mã NV'])+' · '+r['Mã NV']+' · '+vn(r['Ngày khám'])+' · '+(r['Loại sức khỏe']?'Loại '+r['Loại sức khỏe']:'Chưa phân loại')+' · '+r['Nơi khám']};});res.labels={};res.items.forEach(function(x){res.labels[x.k]=x.label;});res.total=res.rows.length;res.rows=res.rows.filter(function(r){return !(st.skip||{})[r['Mã kết quả']];});res.add=res.rows.filter(function(r){return !res.exK[r['Mã kết quả']];}).length;res.upd=res.rows.length-res.add;res.people=res.rows.length;res.notes=['Ưu tiên ngày/nơi khám riêng của từng dòng; ô trống dùng ngày/nơi khám chung. Bỏ qua các cột thông số y tế khác.'];return res;}
+  function khImportApply(st,res,u){if(!khAllowed(true))throw new Error('Không có quyền import sức khỏe.');res.rows.forEach(function(r){var clean=KSBHealth.row(r);clean['Ngày cập nhật']=new Date().toISOString();clean['Người cập nhật']=pqWho()||'Quản trị';editRow(u,'SK',clean['Mã kết quả'],clean,'Nhập kết quả khám '+clean['Mã NV']);});KH_KEY='';}
+  function khFilters(){return ps('health',{unit:'',dept:'',year:HR.isoToday().slice(0,4),from:'',to:'',sex:'',type:'',result:'',page:1,size:20});}
+  var KH_REPORT=null,KH_KEY='',KH_LOADING='';
+  function khQuery(){var f=khFilters();return JSON.stringify({units:selUnits().map(function(u){return u.id;}),...f,page:undefined,size:undefined});}
+  function khLoad(){var key=khQuery();if(KH_LOADING===key)return;KH_LOADING=key;var f=khFilters();if(!SV){KH_REPORT={ok:true,data:KSBHealth.report(selUnits(),f)};KH_KEY=key;KH_LOADING='';return;}svApi('suc-khoe',{...f,units:selUnits().map(function(u){return u.id;})}).then(function(j){if(key!==khQuery())return;KH_REPORT=j;KH_KEY=key;KH_LOADING='';render();}).catch(function(e){KH_REPORT={ok:false,loi:e.message};KH_KEY=key;KH_LOADING='';render();});}
+  function khTable(head,rows,foot){return '<div class="tbl-wrap"><table class="tbl"><thead><tr>'+head.map(function(t){return '<th>'+esc(t)+'</th>';}).join('')+'</tr></thead><tbody>'+rows.map(function(r){return '<tr>'+r.map(function(v){return '<td>'+v+'</td>';}).join('')+'</tr>';}).join('')+'</tbody>'+(foot?'<tfoot><tr class="kh-tot">'+foot.map(function(v){return '<th>'+v+'</th>';}).join('')+'</tr></tfoot>':'')+'</table></div>';}
+  PAGES.suckhoe=function(){if(!khAllowed(false))return pageHead('Không có quyền xem sức khỏe');var f=khFilters(),us=selUnits(),hasF=!!(f.unit||f.dept||f.from||f.to||f.sex||f.type||f.result),h=pageHead('Báo cáo tổng hợp sức khỏe nhân sự','Mỗi nhân viên tính một lần theo kết quả khám gần nhất trong kỳ. Tỷ lệ tính trên tổng nhân viên theo bộ lọc.','<button class="btn" data-act="health-export">'+ic('xuat',15)+'Xuất Excel</button><button class="btn" data-act="health-print">In báo cáo</button>');h+='<div class="card card-pad"><div class="filters kh-filters">';var pbs=[];us.filter(function(u){return !f.unit||u.id===f.unit;}).forEach(function(u){(u.data.PB||[]).forEach(function(p){if(pbs.indexOf(p['Tên phòng ban'])<0)pbs.push(p['Tên phòng ban']);});});var selects=[['unit','Pháp nhân',us.map(function(u){return [u.id,u.name];})],['dept','Phòng ban',pbs.map(function(p){return[p,p];})],['sex','Giới tính',[['Nam','Nam'],['Nữ','Nữ'],['Chưa khai báo','Chưa khai báo']]],['type','Loại sức khỏe',KSBHealth.types.map(function(t){return[t,'Loại '+t];})],['result','Kết quả khám',[['yes','Có kết quả'],['no','Chưa có kết quả trong kỳ'],['never','Chưa từng có kết quả']]]];selects.forEach(function(s){h+='<label>'+s[1]+'<select class="input" data-health-filter="'+s[0]+'">'+opt('','Tất cả',f[s[0]])+s[2].map(function(x){return opt(x[0],x[1],f[s[0]]);}).join('')+'</select></label>';});[['year','Năm khám','number'],['from','Từ ngày','date'],['to','Đến ngày','date']].forEach(function(x){h+='<label>'+x[1]+'<input class="input" data-health-filter="'+x[0]+'" type="'+x[2]+'" value="'+esc(f[x[0]])+'"></label>';});if(hasF)h+='<button type="button" class="btn btn-sm" data-act="health-reset" style="align-self:flex-end">Đặt lại bộ lọc</button>';h+='</div></div>';if(KH_KEY!==khQuery()){khLoad();if(KH_KEY!==khQuery())return h+'<p class="muted">Đang tổng hợp báo cáo sức khỏe…</p>';}if(!KH_REPORT||!KH_REPORT.ok)return h+'<p class="notice bad" role="alert">'+esc((KH_REPORT&&KH_REPORT.loi)||'Không đọc được kết quả')+'</p>';var d=KH_REPORT.data,mTot=d.rows.filter(function(r){return r.sex==='Nam';}).length,fTot=d.rows.filter(function(r){return r.sex==='Nữ';}).length,uTot=d.total-mTot-fTot;h+='<div class="grid cols-3 kh-kpis">'+[['Tổng số nhân viên',d.total],['Có kết quả trong kỳ',d.examined],['Chưa có kết quả trong kỳ',d.total-d.examined],['Tỷ lệ có kết quả khám',d.total?(d.examined*100/d.total).toFixed(1)+'%':'0%'],['Tổng số Nam',mTot],['Tổng số Nữ',fTot]].concat(uTot?[['Chưa khai báo giới tính',uTot]]:[]).map(function(k){return '<div class="card card-pad"><b>'+k[0]+'</b><h3>'+k[1]+'</h3></div>';}).join('')+'</div>';h+='<div class="card card-pad"><div class="card-head"><div><h3>Số nhân viên theo từng loại sức khỏe</h3><p>Kỳ báo cáo: '+vn(d.from)+' – '+vn(d.to)+' · Bấm vào số liệu để lọc danh sách chi tiết</p></div></div><div class="kh-types">'+d.summary.map(function(r){return '<button type="button" class="kh-type-chip'+(r.type?(' kh-t-'+r.type.toLowerCase()):' kh-t-none')+(f.type===r.type&&(r.type||f.result==='no')?' on':'')+'" data-health-drill="'+(r.type||'none')+'"><span>'+(r.type?'Loại '+r.type:'Chưa có kết quả')+'</span><b>'+r.count+'</b><small>'+(r.ratio*100).toFixed(1)+'%</small></button>';}).join('')+'</div></div>';h+='<div class="card card-pad"><h3>Tổng hợp theo giới tính</h3>'+khTable(['Phân loại sức khỏe','Nam','Nữ','Chưa khai báo giới tính','Tổng cộng','Tỷ lệ'],d.summary.map(function(r){return [r.type?'Loại '+r.type:'Chưa có kết quả',r.male?'<button class="lnk" data-health-drill="'+(r.type||'none')+'" data-health-sex="Nam">'+r.male+'</button>':0,r.female?'<button class="lnk" data-health-drill="'+(r.type||'none')+'" data-health-sex="Nữ">'+r.female+'</button>':0,r.unknown?'<button class="lnk" data-health-drill="'+(r.type||'none')+'" data-health-sex="Chưa khai báo">'+r.unknown+'</button>':0,r.count?'<button class="lnk" data-health-drill="'+(r.type||'none')+'">'+r.count+'</button>':0,(r.ratio*100).toFixed(1)+'%'];}),['Tổng cộng',mTot,fTot,uTot,d.total,d.total?'100%':'0%'])+'<p class="faint" style="margin:8px 0 12px;font-size:12.5px">Mẫu số: '+d.total+' nhân viên theo bộ lọc. Nhân viên chưa khai báo giới tính vẫn được tính trong tổng cộng.</p><div class="kh-chart">'+d.summary.map(function(r){var pct=d.total?(r.count*100/d.total):0;return '<div class="kh-bar-row"><span class="kh-bar-l">'+(r.type?'Loại '+r.type:'Chưa có kết quả')+'</span><div class="kh-bar-track"><i class="kh-bar-fill'+(r.type?' kh-t-'+r.type.toLowerCase():' kh-t-none')+'" style="width:'+pct.toFixed(1)+'%"></i></div><span class="kh-bar-v"><b>'+r.count+'</b> <small>('+(pct).toFixed(1)+'%)</small></span></div>';}).join('')+'</div></div>';var dFoot=d.depts.length?['Tổng cộng','',d.total,mTot,fTot,uTot].concat(KSBHealth.types.map(function(t){return d.rows.filter(function(r){return r.type===t;}).length;}),[d.rows.filter(function(r){return !r.type;}).length]):null;h+='<div class="card card-pad"><h3>Tổng hợp theo phòng ban và pháp nhân</h3>'+khTable(['Pháp nhân','Phòng ban','Tổng NV','Nam','Nữ','Chưa khai báo',...KSBHealth.types.map(function(t){return 'Loại '+t;}),'Chưa có kết quả'],d.depts.map(function(r){return [esc(r.company),esc(r.dept),'<button class="lnk" data-health-unit="'+esc(r.unit)+'" data-health-dept="'+esc(r.dept)+'">'+r.total+'</button>',r.male,r.female,r.unknown,...KSBHealth.types.map(function(t){return r.types[t]?'<button class="lnk" data-health-unit="'+esc(r.unit)+'" data-health-dept="'+esc(r.dept)+'" data-health-type="'+t+'">'+r.types[t]+'</button>':0;}),r.types['']?'<button class="lnk" data-health-unit="'+esc(r.unit)+'" data-health-dept="'+esc(r.dept)+'" data-health-type="none">'+r.types['']+'</button>':0];}),dFoot)+'</div>';var size=+[10,20,30,50,100].filter(function(s){return s===+f.size;})[0]||20,n=Math.max(1,Math.ceil(d.rows.length/size));f.page=Math.max(1,Math.min(n,+f.page||1));var start=(f.page-1)*size,rows=d.rows.slice(start,start+size);h+='<div class="card card-pad"><h3>Danh sách chi tiết</h3>'+khTable(['STT','Mã nhân viên','Họ và tên','Giới tính','Pháp nhân','Phòng ban','Chức vụ/chức danh','Loại sức khỏe','Ngày khám','Bệnh viện/cơ sở khám','Tình trạng'],rows.map(function(r,i){return [start+i+1,esc(r.code),esc(r.name),esc(r.sex),esc(r.company),esc(r.dept),esc(r.title),esc(r.type?'Loại '+r.type:'Chưa có kết quả'),vn(r.day),esc(r.place),esc(r.status)];}))+'<div class="pager"><label>Số dòng/trang <select class="input" data-health-filter="size">'+[10,20,30,50,100].map(function(v){return opt(v,v,size);}).join('')+'</select></label><span>Hiển thị '+(d.total?start+1:0)+'–'+Math.min(start+size,d.total)+' / '+d.total+'</span>'+(n>1?'<button class="btn" data-act="health-prev"'+(f.page===1?' disabled':'')+'>Trước</button><span>'+f.page+' / '+n+'</span><button class="btn" data-act="health-next"'+(f.page===n?' disabled':'')+'>Sau</button>':'')+'</div></div>';return h;};
+  BINDS.suckhoe=function(){$$('[data-health-filter]',$('#page')).forEach(function(el){el.onchange=function(){var f=khFilters();f[el.getAttribute('data-health-filter')]=el.value;f.page=1;render();};});$$('[data-health-drill]',$('#page')).forEach(function(b){b.onclick=function(){var f=khFilters(),v=b.getAttribute('data-health-drill'),sx=b.getAttribute('data-health-sex');f.type=v==='none'?'':v;f.result=v==='none'?'no':'';if(sx!=null)f.sex=sx;f.page=1;render();};});$$('[data-health-unit]',$('#page')).forEach(function(b){b.onclick=function(){var f=khFilters(),tp=b.getAttribute('data-health-type');f.unit=b.getAttribute('data-health-unit');f.dept=b.getAttribute('data-health-dept');if(tp!=null){f.type=tp==='none'?'':tp;f.result=tp==='none'?'no':'';}f.page=1;render();};});};
+  ACTS['health-reset']=function(){var f=khFilters();f.unit='';f.dept='';f.from='';f.to='';f.sex='';f.type='';f.result='';f.page=1;render();};
+  ACTS['health-prev']=function(){khFilters().page--;render();};ACTS['health-next']=function(){khFilters().page++;render();};
+  ACTS['health-export']=function(){if(!khAllowed(false)||!['x','s'].includes(pqLvl('xuat')))return toast('Chưa có quyền xuất Excel','err');var f=khFilters();if(!SV){var rep=(KH_REPORT&&KH_REPORT.ok)?KH_REPORT.data:KSBHealth.report(selUnits(),f);return saveXlsx(KSBHealth.workbook(rep),'KSB_Suc_khoe_'+f.year+'.xlsx');}svApi('suc-khoe',{...f,units:selUnits().map(function(u){return u.id;}),export:true}).then(function(j){if(!j.ok)return toast(j.loi,'err');saveXlsx(j.sheets,'KSB_Suc_khoe_'+f.year+'.xlsx');}).catch(function(e){toast((e&&e.message)||'Chưa xuất được Excel','err');});};
+  function khPrint(body,title){var m=modal(title,'Xem trước / In hoặc lưu PDF', '<div id="khPrintBody">'+body+'</div><button class="btn" id="khPrintNow">In / Lưu PDF</button>');$('#khPrintNow',m).onclick=function(){var w=window.open('','_blank');if(!w)return toast('Cho phép cửa sổ in','err');w.document.write('<!doctype html><html lang="vi"><meta charset="utf-8"><title>'+esc(title)+'</title><style>@page{size:A4;margin:15mm}body{font:12px Arial}table{border-collapse:collapse;width:100%;margin:10px 0}th,td{border:1px solid #bbb;padding:6px}tr{break-inside:avoid}button{display:none}</style><body>'+body+'</body></html>');w.document.close();w.onload=function(){w.print();};};}
+  ACTS['health-print']=function(){if(!khAllowed(false)||!KH_REPORT||!KH_REPORT.ok)return;var d=KH_REPORT.data,mTot=d.rows.filter(function(r){return r.sex==='Nam';}).length,fTot=d.rows.filter(function(r){return r.sex==='Nữ';}).length,uTot=d.total-mTot-fTot;khPrint('<h1>BÁO CÁO TỔNG HỢP SỨC KHỎE NHÂN SỰ</h1><p>Từ '+vn(d.from)+' đến '+vn(d.to)+' · Tổng '+d.total+' nhân viên · Có kết quả: '+d.examined+' ('+(d.total?(d.examined*100/d.total).toFixed(1)+'%':'0%')+')</p><h3>Tổng hợp theo giới tính</h3>'+khTable(['Phân loại sức khỏe','Nam','Nữ','Chưa khai báo','Tổng cộng','Tỷ lệ'],d.summary.map(function(r){return [r.type?'Loại '+r.type:'Chưa có kết quả',r.male,r.female,r.unknown,r.count,(100*r.ratio).toFixed(1)+'%'];}),['Tổng cộng',mTot,fTot,uTot,d.total,d.total?'100%':'0%'])+'<h3>Tổng hợp theo phòng ban</h3>'+khTable(['Pháp nhân','Phòng ban','Tổng NV','Nam','Nữ','Chưa khai báo',...KSBHealth.types.map(function(t){return 'Loại '+t;}),'Chưa có kết quả'],d.depts.map(function(r){return [esc(r.company),esc(r.dept),r.total,r.male,r.female,r.unknown,...KSBHealth.types.map(function(t){return r.types[t];}),r.types['']];})),'Báo cáo sức khỏe');};
+
   var ND = null;
   var ND_CC_COLS = ['Mã NV', 'Mã chấm công', 'Họ và tên', 'Phòng ban', 'Ngày', 'Thời điểm chấm', 'Giờ vào', 'Giờ ra', 'Ký hiệu', 'Giờ tăng ca', 'Ghi chú'];
   var ND_T = {
@@ -23279,10 +23339,12 @@ function tsShrinkTemplateLogo(tep) {
     q['Nơi'] = q['Đơn vị đào tạo']; return q;
   }
   function ksbImportQtKey(q) { return JSON.stringify(['Mã NV','Loại quá trình','Trình độ','Chuyên ngành đào tạo','Đơn vị đào tạo','Năm tốt nghiệp','Tên chứng chỉ','Ngày cấp','Ngày hết hạn','Ghi chú'].map(function(k){return String(q[k] || (k === 'Tên chứng chỉ' && q['Loại quá trình'] === 'Chứng chỉ' ? q['Nội dung'] : '') || (k === 'Đơn vị đào tạo' ? q['Nơi'] : '') || '').trim().normalize('NFC').toLocaleLowerCase('vi');})); }
-  var ND_ORDER = ['NV', 'HD', 'CC', 'DON', 'BL', 'QT'];
+  ND_T.SK={t:'Kết quả khám sức khỏe',cols:['Mã NV','Họ và tên','Loại sức khỏe','Ngày khám','Nơi khám'],need:[],go:'suckhoe',key:'Mã kết quả'};
+  HR.TYPE.SK={name:ND_T.SK.t,cols:['Mã kết quả',...ND_T.SK.cols,'Ngày cập nhật','Người cập nhật'],key:'Mã kết quả'}; EKEY.SK='Mã kết quả';
+  var ND_ORDER = ['NV', 'HD', 'CC', 'DON', 'BL', 'QT','SK'];
   var ND_NUMC = { 'Mức lương theo HĐ': 1, 'Phụ cấp chức vụ': 1, 'Lương hiệu suất mục tiêu': 1, 'Số ngày': 1 };
   function ndKindOf(t) { return ND_KIND[t] || (/^(Ngày|Từ ngày|Đến ngày)/.test(t) && t !== 'Ngày công thực tế' ? 'date' : undefined); }
-  function ndEmpty() { return { NV: [], PB: [], CV: [], CA: [], KH: [], HD: [], PL: [], LS: [], DON: [], QP: [], GT: [], QT: [], CC: {}, BL: {} }; }
+  function ndEmpty() { return { NV: [], PB: [], CV: [], CA: [], KH: [], HD: [], PL: [], LS: [], DON: [], QP: [], GT: [], QT: [], SK: [], CC: {}, BL: {} }; }
   // từ đồng nghĩa (đã bỏ dấu, chữ thường); tên cột chuẩn tự được tính thêm
   var ND_SYN = {
     'Mã NV': ['ma nv', 'ma nhan vien', 'mnv', 'msnv', 'ma so nv', 'ma so nhan vien', 'ma n vien', 'ma nvien', 'employee id', 'emp id', 'ma so', 'ma'],
@@ -23346,7 +23408,7 @@ function tsShrinkTemplateLogo(tep) {
     'Số ngày': ['so ngay', 'so ngay nghi', 'tong so ngay'], 'Lý do': ['ly do', 'ly do nghi'], 'Người duyệt': ['nguoi duyet', 'nguoi phe duyet'], 'Ngày duyệt': ['ngay duyet'],
     'Thực lĩnh': ['thuc linh', 'thuc nhan', 'net', 'con linh', 'luong thuc linh', 'luong thuc nhan', 'thuc lanh', 'con duoc nhan', 'luong net']
   };
-  var ND_KIND = { // kiểu dữ liệu mong đợi của cột đích
+  var ND_KIND = { 'Ngày khám':'date', // kiểu dữ liệu mong đợi của cột đích
     'Ngày sinh': 'date', 'Ngày cấp CCCD': 'date', 'Ngày vào làm': 'date', 'Ngày nghỉ việc': 'date', 'Ngày': 'date', 'Thời điểm chấm': 'datetime',
     'Giờ vào': 'time', 'Giờ ra': 'time', 'Số điện thoại': 'phone', 'SĐT người thân liên hệ': 'phone', 'Số CCCD/Mã số thuế': 'id', 'Email công ty': 'email',
     'Họ và tên': 'name', 'Mã NV': 'code', 'Mã chấm công': 'code'
@@ -23541,9 +23603,19 @@ function tsShrinkTemplateLogo(tep) {
     pairs.forEach(function (p) { if (map[p[1]] || used[p[2]]) return; map[p[1]] = p[2]; used[p[2]] = 1; conf[p[1]] = p[0] >= 85 ? 'ok' : 'maybe'; sum += p[0]; });
     return { map: map, conf: conf, used: used, sum: sum };
   }
-  Object.assign(ND_SYN, { 'Chuyên ngành đào tạo': ['chuyen nganh','nganh hoc','chuyen nganh dao tao'], 'Đơn vị đào tạo': ['truong','noi dao tao','don vi dao tao','noi cap'], 'Năm tốt nghiệp': ['nam tot nghiep','den nam'], 'Tên chứng chỉ': ['ten chung chi','chung chi'], 'Loại quá trình': ['loai','loai qua trinh','loai bang'] });
+  Object.assign(ND_SYN, {
+    'Chuyên ngành đào tạo': ['chuyen nganh','nganh hoc','chuyen nganh dao tao'],
+    'Đơn vị đào tạo': ['truong','noi dao tao','don vi dao tao','noi cap'],
+    'Năm tốt nghiệp': ['nam tot nghiep','den nam'],
+    'Tên chứng chỉ': ['ten chung chi','chung chi'],
+    'Loại quá trình': ['loai','loai qua trinh','loai bang'],
+    'Loại sức khỏe': ['loai suc khoe','phan loai suc khoe','ket qua suc khoe','ket qua kham','xep loai suc khoe','xep loai sk','loai sk','suc khoe','health type','health grade'],
+    'Ngày khám': ['ngay kham','ngay kham suc khoe','ngay kham sk','ngay ksk','dot kham','ngay kiem tra suc khoe'],
+    'Nơi khám': ['noi kham','benh vien','co so kham','benh vien co so kham','don vi kham','phong kham','noi kham suc khoe']
+  });
   function ndPickType(an) {
     if (an.layout === 'grid') return 'CC';
+    if (khAllowed(true)) { var sk = ndGuess(an.cols, 'SK').used; if (sk['Loại sức khỏe'] || (sk['Ngày khám'] && sk['Nơi khám'])) return 'SK'; }
     var qcols = ndGuess(an.cols, 'QT').used; if (qcols['Loại quá trình'] || qcols['Tên chứng chỉ'] || qcols['Năm tốt nghiệp'] && qcols['Chuyên ngành đào tạo']) return 'QT';
     var b = ndGuess(an.cols, 'BL').used, c = ndGuess(an.cols, 'CC').used, hd = ndGuess(an.cols, 'HD').used, dn = ndGuess(an.cols, 'DON').used;
     var nv = ndGuess(an.cols, 'NV').used;
@@ -23575,6 +23647,7 @@ function tsShrinkTemplateLogo(tep) {
     if (st.type === 'BL') lack = inv['Thực lĩnh'] == null ? ['Thực lĩnh'] : [];
     if (lack.length) { res.block = 'Chưa ghép cột bắt buộc: ' + lack.join(', '); return res; }
     var data = an.rows.slice(an.start);
+    if(st.type==='SK')return khBuild(st,res,inv,data);
     if (st.type === 'NV') {
       var byCode = {}, byName = {}, gen = {}, pre = String(st.defs.prefix || 'NV').toUpperCase().replace(/[^A-Z0-9]/g, '') || 'NV', mx = 0, seen = {};
       ((u && u.data.NV) || []).forEach(function (e) { var mk = String(e['Mã NV']).trim().toUpperCase(); byCode[mk] = Object.prototype.hasOwnProperty.call(byCode, mk) ? null : e; var k = ndN(e['Họ và tên']); (byName[k] = byName[k] || []).push(e); });
@@ -23621,7 +23694,7 @@ function tsShrinkTemplateLogo(tep) {
         if (!e && how !== 'bo' && (code || mc || nm)) { var lb = (code || mc || '') + (nm ? ' ' + nm : ''); unk[lb.trim()] = (unk[lb.trim()] || 0) + 1; }
         return e;
       };
-      if (st.type === 'HD' || st.type === 'DON' || st.type === 'QT') {
+      if (st.type === 'HD' || st.type === 'DON' || st.type === 'QT' || st.type === 'SK') {
         var kc = T.key, seq = 0, exK = {}, qtKeys = {}, qtSeq = 0; (u.data.QT || []).forEach(function (q) { qtKeys[ksbImportQtKey(q)] = 1; var m = /^QT(\d+)$/.exec(q['Mã dòng'] || ''); if (m) qtSeq = Math.max(qtSeq, +m[1]); }); (u.data[st.type] || []).forEach(function (r) { exK[String(r[kc])] = 1; });
         data.forEach(function (r, ri) {
           if (!r || !ndCount(r)) return; var e = who(r); if (!e) return;
@@ -23711,7 +23784,7 @@ function tsShrinkTemplateLogo(tep) {
     res.add = 0; res.upd = 0; res.months = {}; var pp = {};
     res.rows.forEach(function (x) {
       if (st.type === 'NV') { if (x.ex) res.upd++; else res.add++; return; }
-      if (st.type === 'HD' || st.type === 'DON' || st.type === 'QT') { if (res.exK && res.exK[String(x[T.key])]) res.upd++; else res.add++; return; }
+      if (st.type === 'HD' || st.type === 'DON' || st.type === 'QT' || st.type === 'SK') { if (res.exK && res.exK[String(x[T.key])]) res.upd++; else res.add++; return; }
       res.add++; var m = st.type === 'BL' ? st.ym : x['Ngày'].slice(0, 7); res.months[m] = (res.months[m] || 0) + 1; pp[x['Mã NV']] = 1;
     });
     res.people = Object.keys(pp).length;
@@ -23790,6 +23863,7 @@ function tsShrinkTemplateLogo(tep) {
       ensureBase(u); var opl = u.ovr.PL || (u.ovr.PL = {});
       res.rows.forEach(function (r) { var k = String(r['Số phụ lục']), prev = opl[k] && !opl[k].del ? opl[k].row : {}; opl[k] = { row: Object.assign({}, prev, r), at: nowVn() }; });
       u.chlog.unshift({ at: nowVn(), t: 'PL', k: '', txt: 'nhập ' + res.rows.length + ' phụ lục hợp đồng từ file ' + fname }); rebuildUnit(u); try { plSyncDc(u); } catch (e0) { }
+    } else if(st.type==='SK'){khImportApply(st,res,u);
     } else if (st.type === 'QT') {
       if (pqLvl('hoso') !== 's' && pqLvl('nv') !== 's') throw new Error('Không có quyền sửa hồ sơ');
       ensureBase(u); var oq = u.ovr.QT || (u.ovr.QT = {}), used = {}; (u.data.QT || []).forEach(function (q) { used[ksbImportQtKey(q)] = 1; });
@@ -23842,7 +23916,7 @@ function tsShrinkTemplateLogo(tep) {
   function ndOldIdx(u, st) {
     var ix = {}, d = (u && u.data) || {};
     if (st.type === 'NV') (d.NV || []).forEach(function (r) { ix[String(r['Mã NV'])] = r; });
-    else if (st.type === 'HD' || st.type === 'DON' || st.type === 'QT') { var kc = ND_T[st.type].key; (d[st.type] || []).forEach(function (r) { ix[String(r[kc])] = r; }); }
+    else if (st.type === 'HD' || st.type === 'DON' || st.type === 'QT' || st.type === 'SK') { var kc = ND_T[st.type].key; (d[st.type] || []).forEach(function (r) { ix[String(r[kc])] = r; }); }
     else if (st.type === 'CC') Object.keys(d.CC || {}).forEach(function (m) { (d.CC[m] || []).forEach(function (r) { ix[r['Mã NV'] + '|' + String(r['Ngày']).slice(0, 10)] = r; }); });
     else if (st.type === 'BL') ((d.BL || {})[st.ym] || []).forEach(function (r) { ix[String(r['Mã NV'])] = r; });
     return ix;
@@ -23856,10 +23930,11 @@ function tsShrinkTemplateLogo(tep) {
     var ix = ndOldIdx(u, st), seen = {};
     res.rows.forEach(function (x) {
       var r = x.rec || x, k = ndRowKey(st, r), old = ix[k]; seen[k] = 1; if (!old) return; var hit = false;
+      var who = st.type === 'SK' ? ((nvIndex(u)[r['Mã NV']] || {})['Họ và tên'] ? nvIndex(u)[r['Mã NV']]['Họ và tên'] + ' · ' : '') + r['Mã NV'] + ' · ' + HR.vnDate(r['Ngày khám']) : ndRowWho(st, r);
       Object.keys(r).forEach(function (f) {
         if (st.type === 'NV' ? (f === 'Mã NV' || f === 'Trạng thái') : ND_IDF[f]) return;
         if (old[f] == null || old[f] === '' || ndEqV(old[f], r[f])) return;
-        out.list.push({ who: ndRowWho(st, r), f: f, o: ndShowV(f, old[f]), n: ndShowV(f, r[f]) }); hit = true;
+        out.list.push({ who: who, f: f, o: ndShowV(f, old[f]), n: ndShowV(f, r[f]) }); hit = true;
       });
       if (hit) out.recs++;
     });
@@ -23870,6 +23945,15 @@ function tsShrinkTemplateLogo(tep) {
   function ndStripRep(st, res, u) {
     if (!u) return; if (st.type === 'BL') { res.blKeep = true; return; }
     var ix = ndOldIdx(u, st), n = 0;
+    if (st.type === 'SK') {
+      res.rows = res.rows.filter(function (x) {
+        var r = x.rec || x, old = ix[ndRowKey(st, r)]; if (!old) return true;
+        ['Loại sức khỏe', 'Nơi khám'].forEach(function (f) { if (old[f] != null && old[f] !== '' && !ndEqV(old[f], r[f])) { r[f] = old[f]; n++; } });
+        return !KSBHealth.equal(old, r);
+      });
+      res.kept = n; res.add = res.rows.filter(function (r) { return !ix[ndRowKey(st, r)]; }).length; res.upd = res.rows.length - res.add;
+      return;
+    }
     res.rows.forEach(function (x) { var r = x.rec || x, old = ix[ndRowKey(st, r)]; if (!old) return; Object.keys(r).forEach(function (f) { if (st.type === 'NV' ? f === 'Mã NV' : ND_IDF[f] || f === ND_T[st.type].key) return; if (old[f] != null && old[f] !== '' && !ndEqV(old[f], r[f])) { delete r[f]; n++; } }); });
     res.kept = n;
   }
@@ -23893,7 +23977,7 @@ function tsShrinkTemplateLogo(tep) {
   async function ndDo(st, mode) { var res = ndBuild(st), u0 = ndUnit(st); if (mode === 'new' && u0) ndStripRep(st, res, u0); var u = await ndApply(st, res); return { u: u, res: res }; }
   function ndItemMeta(st, res, mode) {
     var keep = mode === 'new' && (res.kept || res.blKeep) ? ' · giữ dữ liệu đang có' + (res.kept ? ' ở ' + res.kept + ' ô' : '') : '';
-    return { file: st.file, sheet: st.sheet || '', t: ND_T[st.type].t, go: ND_T[st.type].go, txt: (st.type === 'NV' || st.type === 'HD' || st.type === 'DON' ? res.add + ' mới · ' + res.upd + ' đã có' : res.rows.length + ' dòng · ' + (Object.keys(res.months).sort().map(function (x) { return 'tháng ' + HR.ymLabel(x); }).join(', ') || '')) + keep };
+    return { type: st.type, file: st.file, sheet: st.sheet || '', t: ND_T[st.type].t, go: ND_T[st.type].go, txt: (st.type === 'NV' || st.type === 'HD' || st.type === 'DON' || st.type === 'SK' ? res.add + ' mới · ' + res.upd + ' cập nhật' : res.rows.length + ' dòng · ' + (Object.keys(res.months).sort().map(function (x) { return 'tháng ' + HR.ymLabel(x); }).join(', ') || '')) + keep };
   }
 
   /* ---------------- Lịch sử nhập + hoàn tác ---------------- */
@@ -23909,6 +23993,7 @@ function tsShrinkTemplateLogo(tep) {
   }
   function ndAk(el) {
     if (!ndPlain(el)) return 'v:' + JSON.stringify(el);
+    if (el['Mã kết quả'] != null) return 'sk:' + el['Mã kết quả'];
     if (el['Mã dòng'] != null) return 'q:' + el['Mã dòng']; if (el.id != null) return 'i:' + el.id; if (el['Số hợp đồng'] != null) return 'h:' + el['Số hợp đồng']; if (el['Số đơn'] != null) return 'd:' + el['Số đơn'];
     if (el['Mã NV'] != null && el['Ngày'] != null) return 'c:' + el['Mã NV'] + '|' + String(el['Ngày']).slice(0, 10);
     if (el['Mã phòng ban'] != null) return 'p:' + el['Mã phòng ban']; if (el['Mã NV'] != null) return 'n:' + el['Mã NV'];
@@ -23959,7 +24044,7 @@ function tsShrinkTemplateLogo(tep) {
   function ndHistClose(h, u, meta) {
     try {
       if (!h || h.bad || !u) return; var isNew = !h.before, before = h.before || { id: u.id, name: u.name, base: ndEmpty(), data: ndEmpty() }, diff = ndDiff(before, ndSnap(u)); if (!diff) return;
-      var e = { id: uid(), at: nowVn(), by: pqWho() || '', uid: u.id, uname: u.name, title: meta.title, items: meta.items || [], newUnit: isNew, diff: diff, sz: JSON.stringify(diff).length };
+      var e = { health:!!(meta.items||[]).some(function(x){return x.type==='SK';}), id: uid(), at: nowVn(), by: pqWho() || '', uid: u.id, uname: u.name, title: meta.title, items: meta.items || [], newUnit: isNew, diff: diff, sz: JSON.stringify(diff).length };
       ndHistLoad().then(function () {
         NDH.unshift(e); if (NDH.length > 60) NDH.length = 60;
         var sum = 0; NDH.forEach(function (x) { if (!x.diff) return; sum += x.sz || 0; if (sum > 8e6 && x !== e) { x.diff = null; x.exp = 1; } });
@@ -23987,7 +24072,7 @@ var cur = ndSnap(u), out = cur, sd = { n: 0, kept: 0 };
     u.ver = (u.ver || 0) + 1; u._nv = null; u._bc = null; (u.chlog = u.chlog || []).unshift({ at: nowVn(), t: 'NV', k: '', txt: 'hoàn tác lần nhập dữ liệu lúc ' + e.at + (stat.kept ? ' (giữ ' + stat.kept + ' chỗ đã chỉnh tay)' : '') });
     var removed = false;
     if (e.newUnit && !stat.kept && !((u.data && u.data.NV) || []).length) { S.units = S.units.filter(function (x) { return x !== u; }); removed = true; if (S.settings.unit === u.id) S.settings.unit = S.units[0] ? S.units[0].id : 'all'; }
-    try { ACACHE.key = null; } catch (x) { } try { TDV++; TDA.key = null; } catch (x) { }
+    try { ACACHE.key = null; } catch (x) { } try { TDV++; TDA.key = null; } catch (x) { } KH_KEY = '';
     e.undone = { at: nowVn(), by: pqWho() || '', n: stat.n, kept: stat.kept, removed: removed }; e.diff = null;
     saveUnits(); saveSettings(); ndHistSave();
     log('HOÀN TÁC nhập dữ liệu lúc ' + e.at + ' của ' + e.uname + ': trả lại ' + stat.n + ' chỗ, giữ ' + stat.kept + ' chỗ đã chỉnh tay' + (removed ? ', gỡ đơn vị vừa tạo' : ''));
@@ -24100,7 +24185,7 @@ var cur = ndSnap(u), out = cur, sd = { n: 0, kept: 0 };
       ndShow();
     }).catch(function (e) { b.done(); showErr('Chưa đọc được file ' + file.name, e, 'File hỏng, đang mở trong Excel, hoặc không phải file Excel / CSV.'); });
   }
-  function ndPick(target, hint) {
+  function ndPick(target, hint) { if(hint==='SK'&&!khAllowed(true))return toast('Chưa có quyền import sức khỏe','err');
     var inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.xlsx,.xlsm,.xls,.csv,.txt,.pdf,.jpg,.jpeg,.png,.webp'; inp.style.display = 'none'; document.body.appendChild(inp); // 13/11 13:01 anh: hộp chọn file hiện cả PDF
     inp.addEventListener('change', function () { var f = inp.files[0]; inp.remove(); if (!f) return; if (ndIsDoc(f)) ndOpenDoc(f, target, hint); else if (hint === 'UV') toast('Mục Tuyển dụng nhận CV dạng PDF hoặc ảnh', 'info', 'File Excel danh sách ứng viên chưa nhập được qua bước này. Anh chị thêm từng ứng viên kèm CV.'); else ndOpenFile(f, target, hint); });
     inp.click();
@@ -24215,7 +24300,7 @@ var cur = ndSnap(u), out = cur, sd = { n: 0, kept: 0 };
         var s = sts[i], st = it.st, can = !s.done && (s.ready || s.wait);
         return '<tr class="nd-b-' + s.c + '"><td><input type="checkbox" data-bo data-i="' + i + '"' + (it.on && can ? ' checked' : '') + (can ? '' : ' disabled') + ' aria-label="Nhập mục này"></td><td class="l"><b>' + esc(it.path) + '</b></td><td class="l">' + (st ? esc(st.sheet) : '') + '</td>' +
           (S.units.length > 1 ? '<td class="l">' + (st && !s.done ? '<select class="input" data-bu data-i="' + i + '"><option value="">Như ô "Nhập vào đơn vị"</option>' + S.units.map(function (u) { return '<option value="' + u.id + '"' + (it.uid === u.id ? ' selected' : '') + '>' + esc(shortUnit(u.name)) + '</option>'; }).join('') + '</select>' : st && st.uid ? esc(shortUnit((S.units.filter(function (u) { return u.id === st.uid; })[0] || { name: '' }).name)) : '') + '</td>' : '') +
-          '<td>' + (st ? (s.done ? ND_T[st.type].t : '<select class="input" data-bt data-i="' + i + '"' + (st.an.layout === 'grid' ? ' disabled' : '') + '>' + ND_ORDER.map(function (k) { return '<option value="' + k + '"' + (k === st.type ? ' selected' : '') + '>' + ND_T[k].t + '</option>'; }).join('') + '</select>') : it.doc ? (it.cand ? 'Hồ sơ ứng viên (CV)' : 'PDF / ảnh') : '—') + '</td>' +
+          '<td>' + (st ? (s.done ? ND_T[st.type].t : '<select class="input" data-bt data-i="' + i + '"' + (st.an.layout === 'grid' ? ' disabled' : '') + '>' + ND_ORDER.filter(function (k) { return k !== 'SK' || khAllowed(true); }).map(function (k) { return '<option value="' + k + '"' + (k === st.type ? ' selected' : '') + '>' + ND_T[k].t + '</option>'; }).join('') + '</select>') : it.doc ? (it.cand ? 'Hồ sơ ứng viên (CV)' : 'PDF / ảnh') : '—') + '</td>' +
           '<td>' + (st ? Math.max(0, st.an.rows.length - st.an.start) : it.cand ? 1 : '') + '</td><td class="l"><span class="tag tag-' + s.c + '">' + esc(s.t) + '</span></td>' +
           '<td>' + (it.err || s.done ? '' : '<button type="button" class="btn btn-sm" data-nb="open" data-i="' + i + '">Mở</button>') + '</td></tr>';
       }).join('') + '</tbody></table></div>' +
@@ -24305,7 +24390,7 @@ var cur = ndSnap(u), out = cur, sd = { n: 0, kept: 0 };
         ndAskReplace([{ st: st, res: res }], async function (mode) {
           var h0 = ndHistOpen(ndUnit(st)), r = await ndDo(st, mode), u = r.u, T = ND_T[st.type]; res = r.res; ND = null; m.close();
           ndHistClose(h0, u, { title: 'Nhập 1 file vào ' + T.t, items: [ndItemMeta(st, res, mode)] });
-          toast('Đã nhập ' + res.rows.length + ' dòng ' + T.t.toLowerCase() + ' vào "' + shortUnit(u.name) + '"', 'ok', (st.type === 'NV' || st.type === 'HD' || st.type === 'DON' ? res.add + ' mới · ' + res.upd + ' đã có' : Object.keys(res.months).sort().map(function (x) { return 'tháng ' + HR.ymLabel(x) + ': ' + res.months[x] + ' dòng'; }).join(' · ')) + '. Đã ghi vào Lịch sử nhập dữ liệu.');
+          toast('Đã nhập ' + res.rows.length + ' dòng ' + T.t.toLowerCase() + ' vào "' + shortUnit(u.name) + '"', 'ok', (st.type === 'NV' || st.type === 'HD' || st.type === 'DON' || st.type === 'SK' ? res.add + ' mới · ' + res.upd + ' cập nhật' : Object.keys(res.months).sort().map(function (x) { return 'tháng ' + HR.ymLabel(x) + ': ' + res.months[x] + ' dòng'; }).join(' · ')) + '. Đã ghi vào Lịch sử nhập dữ liệu.');
           if (location.hash !== '#' + T.go) location.hash = T.go; else render();
         });
       }
@@ -24325,16 +24410,16 @@ var cur = ndSnap(u), out = cur, sd = { n: 0, kept: 0 };
       (res.mccSave && res.mccSave.length ? '<label class="nd-ck"><input type="checkbox" id="ndMcc"' + (st.saveMcc !== false ? ' checked' : '') + '> Lưu mã máy chấm công vào hồ sơ ' + res.mccSave.length + ' người (' + esc(res.mccSave.slice(0, 4).map(function (x) { return x.code + ' → ' + x.nm; }).join(', ') + (res.mccSave.length > 4 ? '…' : '')) + ')</label>' : '') + '</details>';
   }
   function ndDraw() {
-    var st = ND, m = st.m, body = $('#ndBody', m), an = st.an, T = ND_T[st.type]; st.skip = st.skip || {};
+    var st = ND, m = st.m, body = $('#ndBody', m), an = st.an, T = ND_T[st.type]; if(!m._healthBound){m._healthBound=true;var root=m.el||m.node||m;var element=$('#ndBody',m);if(element)element.addEventListener('change',function(ev){if(ev.target.id==='healthImportDay'||ev.target.id==='healthImportPlace'){st[ev.target.id==='healthImportDay'?'healthDay':'healthPlace']=ev.target.value;ndDraw();}});} st.skip = st.skip || {};
     if (st.type !== 'NV' && st.uid === '+') st.uid = S.units[0] ? S.units[0].id : '+';
     var res = ndBuild(st), keepTop = body.parentNode.scrollTop;
     var used = {}; Object.keys(st.map).forEach(function (k) { if (st.map[k]) used[st.map[k]] = 1; });
     var targets = an.layout === 'grid' ? ['Mã NV', 'Mã chấm công', 'Họ và tên', 'Phòng ban'] : T.cols;
-    var one = { QT: 'văn bằng/chứng chỉ', NV: 'người', HD: 'hợp đồng', DON: 'đơn nghỉ', BL: 'người', CC: 'ngày công' }[st.type], lay = an.layout === 'grid' ? 'Chấm công dạng lưới: ' + an.days.length + ' cột ngày (cột ' + ndColName(an.days[0].i) + ' đến ' + ndColName(an.days[an.days.length - 1].i) + ')' : st.type === 'CC' && used['Thời điểm chấm'] ? 'Log máy chấm công: mỗi lượt bấm 1 dòng' : 'Bảng thường: mỗi dòng 1 ' + one;
+    var one = { QT: 'văn bằng/chứng chỉ', SK: 'kết quả khám', NV: 'người', HD: 'hợp đồng', DON: 'đơn nghỉ', BL: 'người', CC: 'ngày công' }[st.type], lay = an.layout === 'grid' ? 'Chấm công dạng lưới: ' + an.days.length + ' cột ngày (cột ' + ndColName(an.days[0].i) + ' đến ' + ndColName(an.days[an.days.length - 1].i) + ')' : st.type === 'CC' && used['Thời điểm chấm'] ? 'Log máy chấm công: mỗi lượt bấm 1 dòng' : 'Bảng thường: mỗi dòng 1 ' + one;
     var ymS = st.ym.split('-'), yr = +refDate().slice(0, 4), needYm = st.type === 'BL' || st.type === 'CC';
     var h = '<div class="nd-top">' +
       (st.sheets.length > 1 ? '<div class="field"><label for="ndSheet">Trang tính</label><select class="input" id="ndSheet">' + st.sheets.map(function (s, i) { return '<option value="' + i + '"' + (i === st.si ? ' selected' : '') + '>' + esc(s.name) + ' (' + s.rows.length + ' dòng)</option>'; }).join('') + '</select></div>' : '') +
-      '<div class="field"><label for="ndType">Đây là dữ liệu gì</label><select class="input" id="ndType"' + (an.layout === 'grid' ? ' disabled' : '') + '>' + ND_ORDER.map(function (k) { return '<option value="' + k + '"' + (k === st.type ? ' selected' : '') + '>' + ND_T[k].t + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label for="ndType">Đây là dữ liệu gì</label><select class="input" id="ndType"' + (an.layout === 'grid' ? ' disabled' : '') + '>' + ND_ORDER.filter(function (k) { return k !== 'SK' || khAllowed(true); }).map(function (k) { return '<option value="' + k + '"' + (k === st.type ? ' selected' : '') + '>' + ND_T[k].t + '</option>'; }).join('') + '</select></div>' +
       (an.layout === 'grid' ? '' : '<div class="field" style="max-width:130px"><label for="ndHdr">Dòng tiêu đề</label><input class="input" id="ndHdr" type="number" min="1" value="' + (an.hdr + 1) + '"></div>') +
       (needYm ? '<div class="field"><label for="ndMo">' + (st.type === 'CC' ? 'Tháng chấm công' : 'Tháng của dữ liệu') + '</label><div style="display:flex;gap:6px"><select class="input" id="ndMo">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (x) { return '<option value="' + x + '"' + (+ymS[1] === x ? ' selected' : '') + '>Tháng ' + x + '</option>'; }).join('') + '</select><select class="input" id="ndYr">' + [yr - 3, yr - 2, yr - 1, yr, yr + 1].map(function (x) { return '<option' + (+ymS[0] === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div></div>' : '') +
       '</div><div class="nd-tags"><span class="tag tag-dom">' + (st.hint ? 'Đang nhập cho mục ' + ND_T[st.type].t : 'Phần mềm nhận diện đây là: ' + ND_T[st.auto].t + (st.auto !== st.type ? ' · anh chị đã chọn ' + ND_T[st.type].t : '')) + '</span><span class="faint" style="font-size:12.5px">Chưa đúng thì chọn lại ở ô “Đây là dữ liệu gì”.</span><span class="tag tag-info">' + esc(lay) + '</span>' + (an.two ? '<span class="tag tag-mute">Tiêu đề gồm 2 dòng, đã gộp</span>' : '') +
@@ -24355,6 +24440,7 @@ var cur = ndSnap(u), out = cur, sd = { n: 0, kept: 0 };
     if (st.type === 'NV' && ksbOn()) h += '<p class="faint">Nhân viên mới được máy chủ tự cấp mã KSB khi lưu.</p>';
     if (st.type === 'NV' && !ksbOn() && !used['Mã NV']) h += '<div class="nd-def"><div class="field" style="max-width:220px"><label for="ndPre">File không có mã nhân viên: tự sinh mã bắt đầu bằng</label><input class="input" id="ndPre" maxlength="6" value="' + esc(st.defs.prefix || 'NV') + '"></div><span class="faint">Người đã có trong phần mềm (trùng họ tên) được cập nhật, không tạo mã mới.</span></div>';
     if (st.type === 'CC' && !used['Mã NV'] && !used['Mã chấm công'] && used['Họ và tên']) h += '<div class="notice">' + ic('info') + '<div>File không có mã: phần mềm khớp người theo <b>họ tên</b>. Hai người trùng tên sẽ không khớp được.</div></div>';
+    if(st.type==='SK')h+='<div class="nd-def"><label>Ngày khám dùng chung <input class="input" type="date" id="healthImportDay" value="'+esc(st.healthDay||'')+'"></label><label>Nơi khám dùng chung <input class="input" id="healthImportPlace" value="'+esc(st.healthPlace||'')+'"></label></div>';
     // kết quả kiểm tra
     h += '<div class="nd-h"><b>Kết quả kiểm tra</b><span>Tính lại mỗi khi anh chị đổi cách ghép.</span></div>';
     if (res.block) h += '<div class="notice warn">' + ic('info') + '<div>' + esc(res.block) + '</div></div>';
@@ -24363,7 +24449,7 @@ var cur = ndSnap(u), out = cur, sd = { n: 0, kept: 0 };
       var nOk = res.items.length, nUn = res.unkList.length, part = nUn > 0 && nOk > 0, isP = st.type !== 'NV';
       if (isP && nUn && !nOk) h += '<div class="notice warn">' + ic('info') + '<div><b>Không có người nào trong file khớp với hồ sơ nhân viên của đơn vị này.</b> Kiểm tra lại đơn vị đang chọn, hoặc nhập Hồ sơ nhân viên trước (bước 1), hoặc ghép lại cột Mã NV / Họ và tên.</div></div>';
       else if (part) h += '<div class="notice warn">' + ic('info') + '<div><b>Khớp ' + nOk + ' trên ' + (nOk + nUn) + ' ' + (st.type === 'CC' || st.type === 'BL' ? 'người' : 'dòng') + '.</b> Mặc định phần mềm chỉ nhập phần khớp; anh chị bỏ tích dòng nào không muốn nhập. Muốn làm chuẩn file trước thì bấm <b>Không nhập dữ liệu</b>.</div></div>';
-      h += '<div class="nd-sum">' + (st.type === 'NV' || st.type === 'HD' || st.type === 'DON' ? '<div><b>' + res.add + '</b><span>' + (st.type === 'NV' ? 'hồ sơ' : st.type === 'HD' ? 'hợp đồng' : 'đơn nghỉ') + ' mới</span></div><div><b>' + res.upd + '</b><span>cập nhật</span></div>' : '<div><b>' + res.rows.length + '</b><span>dòng sẽ nhập</span></div>' + (st.type === 'CC' ? '<div><b>' + (res.people || 0) + '</b><span>người</span></div>' : '') + '<div><b>' + Object.keys(res.months).length + '</b><span>tháng: ' + (Object.keys(res.months).sort().map(function (x) { return HR.ymLabel(x); }).join(', ') || '—') + '</span></div>') +
+      h += '<div class="nd-sum">' + (st.type === 'NV' || st.type === 'HD' || st.type === 'DON' || st.type === 'SK' ? '<div><b>' + res.add + '</b><span>' + (st.type === 'NV' ? 'hồ sơ' : st.type === 'HD' ? 'hợp đồng' : st.type === 'SK' ? 'kết quả khám' : 'đơn nghỉ') + ' mới</span></div><div><b>' + res.upd + '</b><span>cập nhật</span></div>' : '<div><b>' + res.rows.length + '</b><span>dòng sẽ nhập</span></div>' + (st.type === 'CC' ? '<div><b>' + (res.people || 0) + '</b><span>người</span></div>' : '') + '<div><b>' + Object.keys(res.months).length + '</b><span>tháng: ' + (Object.keys(res.months).sort().map(function (x) { return HR.ymLabel(x); }).join(', ') || '—') + '</span></div>') +
         '<div class="' + (res.dup ? 'w' : '') + '"><b>' + res.dup + '</b><span>dòng trùng</span></div><div class="' + (res.err || res.unk ? 'e' : '') + '"><b>' + (res.err + (res.unk || 0)) + '</b><span>' + (st.type === 'NV' ? 'dòng lỗi, không nhập' : 'dòng / người không nhập') + '</span></div></div>';
       if (res.notes.length) h += '<ul class="nd-notes">' + res.notes.map(function (t) { return '<li>✓ ' + esc(t) + '</li>'; }).join('') + '</ul>';
       if (res.issues.length) h += '<details class="nd-iss"' + (errs.length ? ' open' : '') + '><summary>' + errs.length + ' lỗi · ' + warns.length + ' lưu ý (bấm để xem)</summary><ul>' + errs.concat(warns).slice(0, 60).map(function (x) { return '<li class="' + x.lv + '">' + esc(x.t) + '</li>'; }).join('') + (res.issues.length > 60 ? '<li>… còn ' + (res.issues.length - 60) + ' dòng nữa</li>' : '') + '</ul></details>';
@@ -24406,18 +24492,19 @@ var cur = ndSnap(u), out = cur, sd = { n: 0, kept: 0 };
     ['Danh sách đóng BH', 'Bước 1 và 2', 'Danh sách người lấy từ Hồ sơ nhân viên; mức lương đóng bảo hiểm lấy từ Cơ cấu nhân sự.', 'bhds'],
     ['Bảng lương, Phiếu lương', 'Bước 1, 2, 3', 'Phần mềm tự tính từ Cơ cấu nhân sự đã duyệt và công đã chốt.', 'bl']
   ];
+  ND_STEPS.push({k:'SK',t:'Kết quả khám sức khỏe',go:'hoso',req:'Tùy chọn',note:'Chỉ phân loại I–V, ngày khám và nơi khám; hỗ trợ khớp theo mã nhân viên hoặc họ tên duy nhất trong pháp nhân.',into:['Hồ sơ nhân sự','Báo cáo sức khỏe','Xuất Excel nhân sự']});
   function ndGuideUnit() { var f = ps('ndg', { u: '' }); if (!S.units.some(function (u) { return u.id === f.u; })) f.u = S.settings.unit !== 'all' && S.units.some(function (u) { return u.id === S.settings.unit; }) ? S.settings.unit : (S.units[0] ? S.units[0].id : ''); return S.units.filter(function (u) { return u.id === f.u; })[0] || null; }
   function ndStepState(u, k) {
     if (!u) return null; var d = u.data || {};
     if (k === 'UV') { var nc = ((u.td && u.td.cd) || []).length; return nc ? nc + ' ứng viên' : null; }
     if (k === 'CC' || k === 'BL') { var ms = Object.keys(d[k] || {}).filter(function (m) { return (d[k][m] || []).length; }).sort(); return ms.length ? ms.length + ' tháng, mới nhất ' + HR.ymLabel(ms[ms.length - 1]) : null; }
-    var n = (d[k] || []).length; return n ? n + (k === 'NV' ? ' hồ sơ' : k === 'HD' ? ' hợp đồng' : k === 'QT' ? ' văn bằng/chứng chỉ' : ' đơn') : null;
+    var n = (d[k] || []).length; return n ? n + (k === 'NV' ? ' hồ sơ' : k === 'HD' ? ' hợp đồng' : k === 'QT' ? ' văn bằng/chứng chỉ' : k === 'SK' ? ' kết quả khám' : ' đơn') : null;
   }
   function ndCardHtml() {
     var u = ndGuideUnit(), hasNV = !!(u && u.data.NV && u.data.NV.length);
     var h = '<div class="card card-pad nd-guide" style="margin-bottom:16px"><div class="card-head"><div><h3>Các bước nhập dữ liệu cho một đơn vị</h3><p>Làm lần lượt từ bước 1 để phần mềm có đủ dữ liệu và tính đúng. Mỗi bước có 3 cách: tải file mẫu về điền, tải file đang có lên để phần mềm tự nhận diện và gợi ý ghép cột, hoặc nhập tay ngay trên phần mềm.</p></div>' +
       (S.units.length ? '<div class="field" style="min-width:230px"><label for="ndgU">Đơn vị</label><select class="input" id="ndgU">' + S.units.map(function (x) { return '<option value="' + x.id + '"' + (u && x.id === u.id ? ' selected' : '') + '>' + esc(shortUnit(x.name)) + '</option>'; }).join('') + '</select></div>' : '') + '</div><div class="nd-steps">';
-    ND_STEPS.forEach(function (sp, i) {
+    ND_STEPS.filter(function(sp){return sp.k!=='SK'||khAllowed(true);}).forEach(function (sp, i) {
       var stt = ndStepState(u, sp.k), lock = sp.k === 'UV' ? !u : i > 0 && !hasNV;
       h += '<div class="nd-step' + (stt ? ' done' : '') + (lock ? ' lock' : '') + '"><div class="nd-no">' + (i + 1) + '</div><div class="nd-sb"><div class="nd-st"><b>' + sp.t + '</b><span class="tag ' + (sp.req === 'Bắt buộc' ? 'tag-bad' : sp.req === 'Nên có' ? 'tag-warn' : 'tag-mute') + '">' + sp.req + '</span><span class="tag ' + (stt ? 'tag-ok' : 'tag-mute') + '">' + (stt ? 'Đã nhập · ' + esc(stt) : 'Chưa nhập') + '</span></div>' +
         '<p>' + sp.note + (lock ? ' <b>Cần xong bước 1 trước.</b>' : '') + '</p>' +
@@ -24492,7 +24579,7 @@ var cur = ndSnap(u), out = cur, sd = { n: 0, kept: 0 };
   (function () { var t = null; try { new MutationObserver(function () { if (t) return; t = setTimeout(function () { t = null; try { ndAfterRender(); } catch (e) { } }, 60); }).observe(document.getElementById('page'), { childList: true }); } catch (e) { } })();
   ACTS['nd-pick'] = function (a, id) { ndPick(id || null, a && a.getAttribute ? a.getAttribute('data-type') : ''); };
   ACTS['nd-go'] = function (a, id) { if (id === 'nv' && !S.units.length) return ACTS['nd-tay'](); go(id); };
-  ACTS['nd-mau'] = function (a, id) {    if (id === 'QT') { saveXlsx([{name:'Van_bang_chung_chi',title:'MẪU VĂN BẰNG, CHỨNG CHỈ KSB',cols:ND_T.QT.cols.map(function(t){return {t:t,w:24};}),rows:[['DEV0001','Nhân viên giả lập','','Học vấn','Đại học','Kế toán','Trường giả lập',2024,'','','','']]}],'Mau_van_bang_chung_chi_KSB.xlsx'); return; }
+  ACTS['nd-mau'] = function (a, id) { if(id==='SK'){if(!khAllowed(true))return;saveXlsx([{name:'Kết quả khám sức khỏe',title:'MẪU NHẬP KẾT QUẢ KHÁM SỨC KHỎE NHÂN SỰ',note:'Điền dữ liệu từ dòng ngay dưới tiêu đề. Loại sức khỏe nhận I–V, 1–5 hoặc Loại I–V. Có thể để trống Mã nhân viên nếu khớp duy nhất theo Họ và tên trong pháp nhân. Ngày khám và Nơi khám có thể bỏ trống nếu khai báo dùng chung khi import.',cols:[{t:'STT',w:8},{t:'Mã nhân viên',w:18},{t:'Họ và tên',w:28},{t:'Loại sức khỏe',w:18},{t:'Ngày khám',w:16},{t:'Nơi khám',w:34}],rows:[]}],'KSB_Mau_ket_qua_kham_suc_khoe.xlsx');toast('Đã tải file mẫu Kết quả khám sức khỏe','ok');return;}    if (id === 'QT') { saveXlsx([{name:'Van_bang_chung_chi',title:'MẪU VĂN BẰNG, CHỨNG CHỈ KSB',cols:ND_T.QT.cols.map(function(t){return {t:t,w:24};}),rows:[['DEV0001','Nhân viên giả lập','','Học vấn','Đại học','Kế toán','Trường giả lập',2024,'','','','']]}],'Mau_van_bang_chung_chi_KSB.xlsx'); return; }
 
     var t = HR.TYPE[id] || HR.TYPE.NV, nm = { NV: 'Mau_ho_so_nhan_vien', CC: 'Mau_cham_cong', BL: 'Mau_bang_luong', PL: 'Mau_phu_luc_hop_dong' }[t.k] || ('Mau_' + HR.stripAcc(t.name).replace(/[^A-Za-z0-9]+/g, '_'));
     saveXlsx([{ name: t.name.slice(0, 31), title: ('MẪU ' + t.name).toUpperCase(), note: 'Điền dữ liệu từ dòng ngay dưới dòng tiêu đề. Ngày viết dạng dd/mm/yyyy. Không đổi tên cột.' + (t.k !== 'NV' && !t.key && t.k !== 'HD' && t.k !== 'DON' ? ' Mỗi tháng 1 file, ghi tháng vào tên file (ví dụ T11_2026).' : ''), cols: t.cols.map(function (c) { return { t: c.replace(/\*$/, '') }; }), rows: [] }], nm + '.xlsx');
