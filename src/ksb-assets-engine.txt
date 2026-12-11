@@ -19,18 +19,77 @@ function assetActionEligibility(unit, x, action, type) {
  if(action==='saveMaint'||action==='setStatus')return yes(false);
  return yes(false);
 }
+function assetEvalResults() {
+ return [
+  'Hoạt động tốt — Tiếp tục sử dụng',
+  'Cần bảo trì, sửa chữa',
+  'Xuống cấp — Cần theo dõi',
+  'Đề xuất thay thế',
+  'Đề xuất thanh lý'
+ ];
+}
+function addMonthsIso_(iso, months) {
+ if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(String(iso))) return '';
+ const n = Math.round(Number(months) || 0);
+ const p = String(iso).split('-').map(Number);
+ const d = new Date(Date.UTC(p[0], p[1] - 1 + n, 1));
+ const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+ d.setUTCDate(Math.min(p[2], last));
+ return d.toISOString().slice(0, 10);
+}
+function assetLifecycleInfo(x, config = {}, date = '') {
+ const today = date || new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+ const days = s => s && /^\d{4}-\d{2}-\d{2}$/.test(String(s)) ? Math.round((Date.parse(s) - Date.parse(today)) / 86400000) : null;
+ const groupName = x?.nhom || x?.loai || '';
+ const groupMap = config?.tuoiThoNhom || {};
+ const rawGroupYears = groupName && groupMap[groupName] !== undefined && groupMap[groupName] !== '' && groupMap[groupName] !== null ? Number(groupMap[groupName]) : null;
+ const tuoiThoNhom = Number.isFinite(rawGroupYears) && rawGroupYears > 0 ? rawGroupYears : null;
+ const rawOwnYears = x?.tuoiThoNam !== undefined && x?.tuoiThoNam !== '' && x?.tuoiThoNam !== null ? Number(x.tuoiThoNam) : null;
+ const tuoiThoRieng = Number.isFinite(rawOwnYears) && rawOwnYears > 0 ? rawOwnYears : null;
+ const tuoiThoHieuLuc = tuoiThoRieng != null ? tuoiThoRieng : tuoiThoNhom;
+ const rawBhThang = x?.baoHanhThang !== undefined && x?.baoHanhThang !== '' && x?.baoHanhThang !== null ? Number(x.baoHanhThang) : null;
+ const baoHanhThang = Number.isFinite(rawBhThang) && rawBhThang >= 0 ? rawBhThang : null;
+ const ngaySuDung = String(x?.ngaySuDung || '').slice(0, 10);
+ const hanBH = String(x?.baoHanh || x?.hanBH || '').slice(0, 10);
+ const ngayThayTheRieng = String(x?.ngayThayThe || '').slice(0, 10);
+ const ngayThayTheDuKien = ngayThayTheRieng || (ngaySuDung && tuoiThoHieuLuc ? addMonthsIso_(ngaySuDung, tuoiThoHieuLuc * 12) : '');
+ const rawCost = x?.chiPhiThayThe !== undefined && x?.chiPhiThayThe !== '' && x?.chiPhiThayThe !== null ? Number(x.chiPhiThayThe) : null;
+ const chiPhiThayThe = Number.isFinite(rawCost) && rawCost >= 0 ? Math.round(rawCost) : null;
+ const ngayDanhGiaCuoi = String(x?.danhGiaCuoi || x?.ngayDanhGiaCuoi || '').slice(0, 10);
+ const ketQuaDanhGia = String(x?.ketQuaDanhGia || '');
+ const ngayDanhGiaTiep = String(x?.danhGiaTiep || x?.ngayDanhGiaTiep || '').slice(0, 10);
+ const st = x?.ksbStatus || x?.tinhTrang || x?.tt || '';
+ const active = x?.loai !== 'dt' && st !== 'Đã thanh lý' && st !== 'Thanh lý' && st !== 'Đã hủy' && st !== 'Thất lạc' && st !== 'Mất';
+ const nBH = Number(config?.baoTruocBH ?? 30);
+ const conBH = days(hanBH);
+ const conSD = days(ngayThayTheDuKien);
+ const conDG = days(ngayDanhGiaTiep);
+ const sapHetBH = active && !!hanBH && conBH !== null && conBH >= 0 && conBH <= nBH;
+ const hetBHCanDanhGia = active && !!hanBH && conBH !== null && conBH < 0 && (!ngayDanhGiaCuoi || ngayDanhGiaCuoi < hanBH) && ketQuaDanhGia !== 'Đề xuất thay thế' && ketQuaDanhGia !== 'Đề xuất thanh lý';
+ const denHanDanhGia = active && !!ngayDanhGiaTiep && ngayDanhGiaTiep <= today && (!ngayDanhGiaCuoi || ngayDanhGiaCuoi < ngayDanhGiaTiep) && ketQuaDanhGia !== 'Đề xuất thanh lý';
+ const denHanSuDung = active && !!ngayThayTheDuKien && ngayThayTheDuKien <= today && ketQuaDanhGia !== 'Đề xuất thanh lý';
+ const deXuatThayThe = active && ketQuaDanhGia === 'Đề xuất thay thế';
+ return {
+  ngaySuDung, baoHanhThang, hanBH, tuoiThoNam: tuoiThoRieng, tuoiThoNhom, tuoiThoHieuLuc,
+  tuoiThoTheoNhom: tuoiThoRieng == null && tuoiThoNhom != null,
+  ngayThayThe: ngayThayTheRieng, ngayThayTheDuKien, chiPhiThayThe,
+  ngayDanhGiaCuoi, ketQuaDanhGia, ngayDanhGiaTiep,
+  conBH, conSD, conDG,
+  sapHetBH, hetBHCanDanhGia, denHanDanhGia, denHanSuDung, deXuatThayThe
+ };
+}
 function runAssetAction(original, action, payload, actor = 'Quản trị viên', now = new Date().toISOString(), options = {}) {
  const unit = structuredClone(original); snapshotAssetDocuments(unit, actor, now); const T = unit.ts ||= {ds:[],pg:[]}; T.ds ||= []; T.pg ||= [];
- const ledger = T.ksb ||= {gd:[],bt:[],mt:[],tl:[],kk:[],nk:[]};
- for (const k of ['gd','bt','mt','tl','kk','nk']) ledger[k] ||= [];
+ const ledger = T.ksb ||= {gd:[],bt:[],mt:[],tl:[],kk:[],dg:[],nk:[]};
+ for (const k of ['gd','bt','mt','tl','kk','dg','nk']) ledger[k] ||= [];
  const status = x => x.ksbStatus || (x.tt === 'Chờ đối chiếu' ? 'Chờ đối chiếu' : x.giu ? 'Đang sử dụng' : ({'Sử dụng tốt':'Trong kho','Hỏng cần sửa':'Hỏng','Hỏng không dùng được':'Hỏng','Mất':'Thất lạc','Thanh lý':'Đã thanh lý'})[x.tt] || x.tt);
- const asset = x => ({ma:x.ma,ten:x.ten,loai:x.nhom,thuongHieu:x.thuongHieu||'',model:x.model||'',serial:x.serial||'',nhaCungCap:x.ncc||'',ngayMua:x.ngay||'',nguyenGia:x.gia,thoiGianKH:x.khNam,hanBH:x.baoHanh||'',ngayBTTiep:x.baoTri||'',tinhTrang:status(x),nguoiSD:x.giu||'',phongBan:x.phongBan||'',viTri:x.viTri||'',ghiChu:x.ghi||'',anh:x.anhNguon||''});
+ const asset = x => ({ma:x.ma,ten:x.ten,loai:x.nhom,thuongHieu:x.thuongHieu||'',model:x.model||'',serial:x.serial||'',nhaCungCap:x.ncc||'',ngayMua:x.ngay||'',ngaySuDung:x.ngaySuDung||'',nguyenGia:x.gia,thoiGianKH:x.khNam,baoHanhThang:x.baoHanhThang??null,hanBH:x.baoHanh||'',tuoiThoNam:x.tuoiThoNam??null,ngayThayThe:x.ngayThayThe||'',chiPhiThayThe:x.chiPhiThayThe??null,ngayDanhGiaCuoi:x.danhGiaCuoi||'',ketQuaDanhGia:x.ketQuaDanhGia||'',ngayDanhGiaTiep:x.danhGiaTiep||'',ngayBTTiep:x.baoTri||'',tinhTrang:status(x),nguoiSD:x.giu||'',phongBan:x.phongBan||'',viTri:x.viTri||'',ghiChu:x.ghi||'',anh:x.anhNguon||''});
  const nv = (unit.data?.NV || []).map(x=>({ma:x['Mã NV'],hoTen:x['Họ và tên'],phongBan:x['Phòng ban']||'',chucVu:x['Chức danh công việc']||x['Chức vụ']||'',email:x['Email công ty']||x['Email']||x['Email cá nhân']||'',viTriLamViec:x['Nơi làm việc']||''}));
  const assets = T.ds.filter(x=>x.loai!=='dt').map(asset);
  const rows = {ts:assets,nv,...ledger};
  function dbRows_(k) { return rows[k] || []; }
  function dbFind_(k,id) { return dbRows_(k).find(x=>(k==='ts'||k==='nv'?x.ma:x.id)===id); }
- function dbNextId_(k,count) { const pre={gd:'GD',bt:'BT',mt:'MT',tl:'TL',kk:'KKD'}[k];let n=Math.max(0,...dbRows_(k).concat((ledger.voided||[]).filter(v=>v.table===k).map(v=>v.record)).map(x=>+(String(x.id).match(/(\d+)$/)||[])[1]||0));return Array.from({length:count},()=>pre+String(++n).padStart(6,'0')); }
+ function dbNextId_(k,count) { const pre={gd:'GD',bt:'BT',mt:'MT',tl:'TL',kk:'KKD',dg:'DG'}[k];let n=Math.max(0,...dbRows_(k).concat((ledger.voided||[]).filter(v=>v.table===k).map(v=>v.record)).map(x=>+(String(x.id).match(/(\d+)$/)||[])[1]||0));return Array.from({length:count},()=>pre+String(++n).padStart(6,'0')); }
  function dbAppend_(k,list) { for(const r of list)r._actor=actor;rows[k].push(...list); }
  function dbUpdate_(k,patches) { for(const [id,v] of Object.entries(patches)){const x=dbFind_(k,id);if(!x)throw new Error('Không có bản ghi '+id);Object.assign(x,v);} }
  function dbRead_() { return {idx:{bienBan:0}}; }
@@ -775,9 +834,25 @@ function saveAsset(p, laMoi) {
       var ng = Number(p.nguyenGia) || 0, tg = Number(p.thoiGianKH) || 0;
       if (ng < 0) throw new Error('Nguyên giá không được âm');
       if (tg < 0 || tg > 100) throw new Error('Thời gian khấu hao phải từ 0 đến 100 năm');
+      var optNum = function (val, label, min, max) {
+        if (val === undefined || val === null || String(val).trim() === '') return null;
+        var n = Number(val);
+        if (!Number.isFinite(n) || n < min || n > max) throw new Error(label + ' không hợp lệ (' + min + '–' + max + ')');
+        return n;
+      };
+      var ngaySD = p.ngaySuDung !== undefined ? ngayHopLe_(p.ngaySuDung, 'Ngày đưa vào sử dụng', true) : (cu ? cu.ngaySuDung || '' : '');
+      var bhThang = p.baoHanhThang !== undefined ? optNum(p.baoHanhThang, 'Thời hạn bảo hành (tháng)', 0, 600) : (cu ? cu.baoHanhThang ?? null : null);
+      if (bhThang !== null) bhThang = Math.round(bhThang);
+      var ttNam = p.tuoiThoNam !== undefined ? optNum(p.tuoiThoNam, 'Thời gian sử dụng dự kiến (năm)', 0.5, 100) : (cu ? cu.tuoiThoNam ?? null : null);
+      var ngayTT = p.ngayThayThe !== undefined ? ngayHopLe_(p.ngayThayThe, 'Ngày dự kiến thay thế', true) : (cu ? cu.ngayThayThe || '' : '');
+      var chiPhiTT = p.chiPhiThayThe !== undefined ? optNum(p.chiPhiThayThe, 'Chi phí thay thế dự kiến', 0, Number.MAX_SAFE_INTEGER) : (cu ? cu.chiPhiThayThe ?? null : null);
+      if (chiPhiTT !== null) chiPhiTT = Math.round(chiPhiTT);
+      var dgTiep = p.ngayDanhGiaTiep !== undefined ? ngayHopLe_(p.ngayDanhGiaTiep, 'Ngày đánh giá tiếp theo', true) : (cu ? cu.ngayDanhGiaTiep || '' : '');
       var o = { ma: ma, ten: ten, loai: p.loai || '', thuongHieu: p.thuongHieu || '', model: p.model || '', serial: p.serial || '',
-        ngayMua: ngayHopLe_(p.ngayMua, 'Ngày mua'), nhaCungCap: p.nhaCungCap || '', nguyenGia: Math.round(ng), thoiGianKH: tg,
-        hanBH: ngayHopLe_(p.hanBH, 'Hạn bảo hành', true), ngayBTTiep: ngayHopLe_(p.ngayBTTiep, 'Ngày bảo trì tiếp theo', true),
+        ngayMua: ngayHopLe_(p.ngayMua, 'Ngày mua'), ngaySuDung: ngaySD, nhaCungCap: p.nhaCungCap || '', nguyenGia: Math.round(ng), thoiGianKH: tg,
+        baoHanhThang: bhThang, hanBH: ngayHopLe_(p.hanBH, 'Hạn bảo hành', true), tuoiThoNam: ttNam, ngayThayThe: ngayTT, chiPhiThayThe: chiPhiTT,
+        ngayDanhGiaCuoi: cu ? cu.ngayDanhGiaCuoi || '' : '', ketQuaDanhGia: cu ? cu.ketQuaDanhGia || '' : '', ngayDanhGiaTiep: dgTiep,
+        ngayBTTiep: ngayHopLe_(p.ngayBTTiep, 'Ngày bảo trì tiếp theo', true),
         anh: p.anh || '', ghiChu: p.ghiChu || '' };
       if (laMoi) {
         o.tinhTrang = TT_().KHO; o.viTri = p.viTri || 'Kho chính'; o.phongBan = ''; o.nguoiSD = ''; o.taoLuc = bayGio_();
@@ -796,8 +871,8 @@ function deleteAsset(ma) {
   return api_(function () {
     return khoa_(function () {
       tsCanCo_(ma);
-      var co = ['gd', 'bt', 'mt', 'tl', 'kk'].filter(function (t) { return dbRows_(t).some(function (r) { return r.ma === ma; }); });
-      if (co.length) throw new Error('Tài sản ' + ma + ' đã có lịch sử (' + co.map(function (t) { return BANG_()[t].sheet; }).join(', ') + '), không xoá được. Nếu không dùng nữa, hãy thanh lý.');
+      var co = ['gd', 'bt', 'mt', 'tl', 'kk', 'dg'].filter(function (t) { return dbRows_(t).some(function (r) { return r.ma === ma; }); });
+      if (co.length) throw new Error('Tài sản ' + ma + ' đã có lịch sử (' + co.map(function (t) { return t === 'dg' ? 'Đánh giá' : BANG_()[t].sheet; }).join(', ') + '), không xoá được. Nếu không dùng nữa, hãy thanh lý.');
       dbDelete_('ts', ma); nhatKy_('Xoá tài sản', ma, '');
       return duLieu_();
     });
@@ -811,10 +886,64 @@ function deleteAsset(ma) {
    if(v.gia!=null&&(!Number.isFinite(+v.gia)||+v.gia<0||+v.gia>Number.MAX_SAFE_INTEGER))throw new Error('Nguyên giá không hợp lệ');
    if(v.anhNguon&&!/^(kho:f[A-Za-z0-9._-]{6,100}$|https?:\/\/|data:image\/(png|jpe?g|webp|gif);base64,)/i.test(v.anhNguon))throw new Error('Liên kết ảnh phải là HTTP(S) hoặc ảnh hợp lệ');
    const oldPrice=cu?.nguyenGia,oldTerm=cu?.thoiGianKH;
-   saveAsset({ma:v.ma,ten:v.ten,loai:v.nhom,thuongHieu:v.thuongHieu,model:v.model,serial:v.serial,ngayMua:v.ngay,nhaCungCap:v.ncc,nguyenGia:v.gia,thoiGianKH:v.khNam,hanBH:v.baoHanh,ngayBTTiep:v.baoTri,viTri:v.viTri,ghiChu:v.ghi,anh:v.anhNguon!==undefined?v.anhNguon:cu?.anh||''},create);
+   saveAsset({ma:v.ma,ten:v.ten,loai:v.nhom,thuongHieu:v.thuongHieu,model:v.model,serial:v.serial,ngayMua:v.ngay,ngaySuDung:v.ngaySuDung,nhaCungCap:v.ncc,nguyenGia:v.gia,thoiGianKH:v.khNam,baoHanhThang:v.baoHanhThang,hanBH:v.baoHanh,tuoiThoNam:v.tuoiThoNam,ngayThayThe:v.ngayThayThe,chiPhiThayThe:v.chiPhiThayThe,ngayDanhGiaTiep:v.danhGiaTiep,ngayBTTiep:v.baoTri,viTri:v.viTri,ghiChu:v.ghi,anh:v.anhNguon!==undefined?v.anhNguon:cu?.anh||''},create);
    const a=dbFind_('ts',v.ma);if(!create&&oldPrice===v.gia)a.nguyenGia=oldPrice;if(!create&&oldTerm===v.khNam)a.thoiGianKH=oldTerm;
    a._qlns={id:v.id,anh:v.anh,ttGhi:v.ttGhi,pct:v.pct,create};
   }return {count:p.rows.length};
+ }
+ function recalcEvaluation_(ma){
+  const a=dbFind_('ts',ma);if(!a)return;
+  const rs=dbRows_('dg').filter(r=>r.ma===ma).sort((x,y)=>x.ngay<y.ngay?-1:x.ngay>y.ngay?1:soId_(x.id)-soId_(y.id));
+  const last=rs[rs.length-1];
+  if(last){
+   a.ngayDanhGiaCuoi=last.ngay;a.ketQuaDanhGia=last.ketQua;a.ngayDanhGiaTiep=last.ngayTiep||'';
+   if(last.chiPhiThayThe!=null)a.chiPhiThayThe=last.chiPhiThayThe;
+   if(last.ngayThayThe)a.ngayThayThe=last.ngayThayThe;
+  }else{
+   a.ngayDanhGiaCuoi='';a.ketQuaDanhGia='';a.ngayDanhGiaTiep='';
+  }
+ }
+ function saveEvaluation(p){
+  const ma=batBuoc_(p?.ma,'mã tài sản'),a=tsCanCo_(ma);
+  if(a.tinhTrang===TT_().TL)throw new Error('Tài sản đã thanh lý, không thể đánh giá');
+  const ngay=ngayHopLe_(p.ngay,'Ngày đánh giá');
+  const ketQua=batBuoc_(p.ketQua,'kết quả đánh giá');
+  if(!assetEvalResults().includes(ketQua))throw new Error('Kết quả đánh giá không hợp lệ');
+  const ngayTiep=ngayHopLe_(p.ngayTiep,'Ngày đánh giá tiếp theo',true);
+  if(ngayTiep&&ngayTiep<ngay)throw new Error('Ngày đánh giá tiếp theo phải từ ngày đánh giá trở đi');
+  const ngayThayThe=ngayHopLe_(p.ngayThayThe,'Ngày dự kiến thay thế',true);
+  let chiPhiThayThe=null;
+  if(p.chiPhiThayThe!==undefined&&p.chiPhiThayThe!==null&&String(p.chiPhiThayThe).trim()!==''){
+   const n=Number(p.chiPhiThayThe);if(!Number.isFinite(n)||n<0||n>Number.MAX_SAFE_INTEGER)throw new Error('Chi phí thay thế dự kiến không hợp lệ');
+   chiPhiThayThe=Math.round(n);
+  }
+  const nguoiDanhGia=String(p.nguoiDanhGia||'').trim()||actor;
+  const ghiChu=String(p.ghiChu||'').trim();
+  const rec={id:dbNextId_('dg',1)[0],ma,ngay,ketQua,nguoiDanhGia,ngayTiep,chiPhiThayThe,ngayThayThe,ghiChu,taoLuc:bayGio_()};
+  dbAppend_('dg',[rec]);
+  recalcEvaluation_(ma);
+  nhatKy_('Đánh giá tài sản',ma,ketQua+(ngayTiep?' · kỳ tiếp '+ngayVN_(ngayTiep):'')+(ghiChu?' · '+ghiChu:''));
+  return {evaluation:rec};
+ }
+ function deleteEvaluation(id){
+  const r=dbFind_('dg',id);if(!r)throw new Error('Không có bản ghi đánh giá '+id);
+  dbDelete_('dg',id);
+  recalcEvaluation_(r.ma);
+  nhatKy_('Xoá đánh giá tài sản',r.ma,id+' · '+r.ketQua);
+  return {};
+ }
+ function saveGroupLifespan(p){
+  const raw=p?.tuoiThoNhom;if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new Error('Dữ liệu thời gian sử dụng dự kiến theo nhóm không hợp lệ');
+  const out={};
+  for(const [k,v] of Object.entries(raw)){
+   const name=String(k||'').trim();if(!name)continue;
+   if(v===undefined||v===null||String(v).trim()==='')continue;
+   const n=Number(v);if(!Number.isFinite(n)||n<=0||n>100)throw new Error('Thời gian sử dụng dự kiến của nhóm "'+name+'" phải từ 0,5 đến 100 năm');
+   out[name]=Math.round(n*10)/10;
+  }
+  T.ksbConfig={...(T.ksbConfig||{}),tuoiThoNhom:out};
+  nhatKy_('Cập nhật thời gian sử dụng mặc định theo nhóm','',Object.keys(out).length+' nhóm');
+  return {tuoiThoNhom:out};
  }
  function catalogDelete(p){const x=T.ds.find(x=>x.ma===p.ma);if(!x)throw new Error('Không có tài sản');if(x.giu||x.ls?.length||T.pg.some(d=>(d.ds||[]).some(r=>r.id===x.id||r.ma===x.ma)))throw new Error('Tài sản đã có lịch sử, không được xóa');deleteAsset(p.ma);return {};}
  function saveTemplates(p){
@@ -828,7 +957,7 @@ function deleteAsset(ma) {
   const out={};for(const k of ['loai','viTri','nhaCungCap','hinhThucTL','loaiBT','ketQuaBT']){if(!Array.isArray(input[k]))throw new Error('Danh mục '+k+' phải là danh sách');out[k]=[...new Set(input[k].map(x=>String(x).trim()).filter(Boolean))];}
   T.ksbCatalogs=out;nhatKy_('Sửa danh mục tài sản','','');return {};
  }
- function renameCatalog(p){const columns={loai:[['ts','loai']],viTri:[['ts','viTri'],['gd','viTri'],['kk','viTriSo'],['kk','viTriTT']],nhaCungCap:[['ts','nhaCungCap']],hinhThucTL:[['tl','hinhThuc']],loaiBT:[['bt','loai']],ketQuaBT:[['bt','ketQua']]},k=p.kind,old=String(p.old||'').trim(),name=String(p.name||'').trim();if(!columns[k]||!old||!name||old===name)throw new Error('Chọn danh mục, tên cũ và tên mới khác nhau');if(k==='ketQuaBT'&&(old==='Hoàn thành'||name==='Hoàn thành'))throw new Error('Không đổi tên kết quả Hoàn thành vì dùng để tính trạng thái');const c=getAssetCatalogs(unit);c[k]=[...new Set(c[k].map(v=>v===old?name:v))];T.ksbCatalogs=c;if(k==='loai')T.nhom=[...new Set((T.nhom||[]).map(v=>v===old?name:v))];let count=0;for(const [table,col] of columns[k])for(const r of dbRows_(table))if(String(r[col]||'').trim()===old){r[col]=name;count++;}nhatKy_('Đổi tên danh mục tài sản',old+' > '+name,count+' dòng; không sửa danh mục nhân sự QLNS');return {count};}
+ function renameCatalog(p){const columns={loai:[['ts','loai']],viTri:[['ts','viTri'],['gd','viTri'],['kk','viTriSo'],['kk','viTriTT']],nhaCungCap:[['ts','nhaCungCap']],hinhThucTL:[['tl','hinhThuc']],loaiBT:[['bt','loai']],ketQuaBT:[['bt','ketQua']]},k=p.kind,old=String(p.old||'').trim(),name=String(p.name||'').trim();if(!columns[k]||!old||!name||old===name)throw new Error('Chọn danh mục, tên cũ và tên mới khác nhau');if(k==='ketQuaBT'&&(old==='Hoàn thành'||name==='Hoàn thành'))throw new Error('Không đổi tên kết quả Hoàn thành vì dùng để tính trạng thái');const c=getAssetCatalogs(unit);c[k]=[...new Set(c[k].map(v=>v===old?name:v))];T.ksbCatalogs=c;if(k==='loai'){T.nhom=[...new Set((T.nhom||[]).map(v=>v===old?name:v))];if(T.ksbConfig?.tuoiThoNhom&&Object.prototype.hasOwnProperty.call(T.ksbConfig.tuoiThoNhom,old)){if(T.ksbConfig.tuoiThoNhom[name]==null)T.ksbConfig.tuoiThoNhom[name]=T.ksbConfig.tuoiThoNhom[old];delete T.ksbConfig.tuoiThoNhom[old];}}let count=0;for(const [table,col] of columns[k])for(const r of dbRows_(table))if(String(r[col]||'').trim()===old){r[col]=name;count++;}nhatKy_('Đổi tên danh mục tài sản',old+' > '+name,count+' dòng; không sửa danh mục nhân sự QLNS');return {count};}
  function attachDocument(p) {
   if(!['gd','bt','tl','kk'].includes(p.table)||!['fileBB','banKy'].includes(p.field)||!/^f[A-Za-z0-9._-]{6,100}$/.test(p.file||''))throw new Error('Tham chiếu tài liệu không hợp lệ');
   const found=dbRows_(p.table).filter(r=>(p.table==='kk'?r.dot:r.bienBan||r.id)===p.key);if(!found.length)throw new Error('Không tìm thấy biên bản để đính kèm');
@@ -843,7 +972,7 @@ function deleteAsset(ma) {
  }
 
  // GAS import rules are kept verbatim below; the batch writer commits the cloned unit atomically in D1.
- function NHAP_SUA_TS_(){return ['ten','loai','thuongHieu','model','serial','ngayMua','nhaCungCap','nguyenGia','thoiGianKH','hanBH','viTri','ngayBTTiep','anh','ghiChu'];}
+ function NHAP_SUA_TS_(){return ['ten','loai','thuongHieu','model','serial','ngayMua','ngaySuDung','nhaCungCap','nguyenGia','thoiGianKH','baoHanhThang','hanBH','tuoiThoNam','ngayThayThe','chiPhiThayThe','ngayDanhGiaTiep','viTri','ngayBTTiep','anh','ghiChu'];}
  function coGiaTri_(x){return x!==undefined&&x!==null&&String(x).trim()!=='';}
  function themDanhMuc_(them){const c=getAssetCatalogs(unit);for(const k of Object.keys(c))if(k!=='phongBan')c[k]=[...new Set(c[k].concat(them[k]||[]))];T.ksbCatalogs=c;}
  function ghiLoTaiSanMoi_(list,image){if(image&&!/^kho:f[A-Za-z0-9._-]{6,100}$/.test(image)&&(!/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image)||image.length>8000000))throw new Error('Ảnh không hợp lệ hoặc quá lớn; chưa lưu lô.');if(image)for(const a of list)a.anh=image;dbAppend_('ts',list);return {moi:list.length,daXacMinh:list.filter(a=>dbFind_('ts',a.ma)===a).length,ma:list.map(a=>a.ma)};}
@@ -877,10 +1006,16 @@ function importAssets(rows, opt) {
           }
           var o = { ma: ma, ten: ten };
           ['loai', 'thuongHieu', 'model', 'serial', 'nhaCungCap', 'viTri', 'anh', 'ghiChu', 'phongBan'].forEach(function (k) { o[k] = String(r[k] || '').trim(); });
-          ['ngayMua', 'hanBH', 'ngayBTTiep'].forEach(function (k) {
+          ['ngayMua', 'ngaySuDung', 'hanBH', 'ngayThayThe', 'ngayDanhGiaTiep', 'ngayBTTiep'].forEach(function (k) {
             var x = r[k]; if (x === undefined || x === null || String(x).trim() === '') { o[k] = ''; return; }
             o[k] = ngayChuoi_(x); if (!o[k]) throw 'ngày "' + x + '" không đọc được';
           });
+          o.baoHanhThang = coGiaTri_(r.baoHanhThang) ? Math.round(Number(r.baoHanhThang)) : null;
+          if (o.baoHanhThang !== null && (!isFinite(o.baoHanhThang) || o.baoHanhThang < 0 || o.baoHanhThang > 600)) throw 'thời hạn bảo hành (tháng) không hợp lệ';
+          o.tuoiThoNam = coGiaTri_(r.tuoiThoNam) ? Number(r.tuoiThoNam) : null;
+          if (o.tuoiThoNam !== null && (!isFinite(o.tuoiThoNam) || o.tuoiThoNam <= 0 || o.tuoiThoNam > 100)) throw 'thời gian sử dụng dự kiến không hợp lệ';
+          o.chiPhiThayThe = coGiaTri_(r.chiPhiThayThe) ? Math.round(Number(r.chiPhiThayThe)) : null;
+          if (o.chiPhiThayThe !== null && (!isFinite(o.chiPhiThayThe) || o.chiPhiThayThe < 0)) throw 'chi phí thay thế dự kiến không hợp lệ';
           o.nguyenGia = Math.round(Number(r.nguyenGia) || 0); if (o.nguyenGia < 0) throw 'nguyên giá âm';
           o.thoiGianKH = Number(r.thoiGianKH) || 0; if (o.thoiGianKH < 0 || o.thoiGianKH > 100) throw 'thời gian khấu hao phải từ 0 đến 100 năm';
           if (o.hanBH && o.ngayMua && o.hanBH < o.ngayMua) throw 'hạn bảo hành trước ngày mua';
@@ -933,9 +1068,11 @@ function importAssets(rows, opt) {
  function saveSourceSettings(p){
   saveTemplates({templates:T.ksbTemplates||getAssetTemplates(unit),config:{baoTruocBH:+p.baoTruocBH,baoTruocBT:+p.baoTruocBT}});
   saveMailConfig({config:{...(T.ksbMail||{}),...p,gioGui:+p.gioGui}});
-  T.ksbConfig={...(T.ksbConfig||{}),nhacBanKy:!!p.nhacBanKy,tuLuuPdf:!!p.tuLuuPdf};return {};
+  T.ksbConfig={...(T.ksbConfig||{}),nhacBanKy:!!p.nhacBanKy,tuLuuPdf:!!p.tuLuuPdf};
+  if(p.tuoiThoNhom&&typeof p.tuoiThoNhom==='object')saveGroupLifespan({tuoiThoNhom:p.tuoiThoNhom});
+  return {};
  }
- const allowed = {sourceImportAssets,saveSourceSettings,queueTestMail,renameCatalog,queueDailyMail,saveMailConfig,detachDocument,saveCatalogs,saveTemplates,catalogSave,catalogDelete,updateMove,undoMove,updateMaint,deleteMaint,updateLoan,deleteLoan,updateDisposal,undoDisposal,deleteAudit,attachDocument,recordMove,saveMaint,loanOut,loanReturn,dispose,createAudit,setAuditResults,applyAudit,setStatus};
+ const allowed = {sourceImportAssets,saveSourceSettings,saveGroupLifespan,saveEvaluation,deleteEvaluation,queueTestMail,renameCatalog,queueDailyMail,saveMailConfig,detachDocument,saveCatalogs,saveTemplates,catalogSave,catalogDelete,updateMove,undoMove,updateMaint,deleteMaint,updateLoan,deleteLoan,updateDisposal,undoDisposal,deleteAudit,attachDocument,recordMove,saveMaint,loanOut,loanReturn,dispose,createAudit,setAuditResults,applyAudit,setStatus};
  if(!Object.hasOwn(allowed,action)) throw new Error('Thao tác tài sản không hợp lệ');
 
  // Do not let importing a legacy source status count as a completed QLNS handover.
@@ -955,20 +1092,21 @@ function importAssets(rows, opt) {
  if(action==='dispose') for(const ma of payload.ds||[]){const x=dbFind_('ts',ma);if(x&&(x.nguoiSD||x.phongBan||x.tinhTrang==='Đang sửa chữa'||ledger.mt.some(r=>r.ma===ma&&!r.ngayTra)))throw new Error(ma+' còn giao dịch hoặc người sử dụng; kết thúc/thu hồi trước khi thanh lý');}
  const before=Object.fromEntries(Object.entries(ledger).map(([k,v])=>[k,v.length]));
  const twoArg=['loanReturn','updateMove','updateMaint','updateLoan','updateDisposal'];
- const oneId=['undoMove','deleteMaint','deleteLoan','undoDisposal','deleteAudit'];
+ const oneId=['undoMove','deleteMaint','deleteLoan','undoDisposal','deleteAudit','deleteEvaluation'];
  const result = action==='setStatus'?setStatus(payload.ma,payload.tt,payload.ghiChu):twoArg.includes(action)?allowed[action](payload.id||payload.key,payload):oneId.includes(action)?allowed[action](payload.id||payload.key||payload.dot):allowed[action](payload);
 
  for(const k of ['gd','mt','tl'])for(const r of ledger[k].slice(before[k]))if(reconciledBefore[r.ma]){if(k!=='mt')r.truoc=reconciledBefore[r.ma];r.sourceReconciliation={sourceStatus:T.ds.find(x=>x.ma===r.ma)?.qltsImport?.status||'',actor,at:now};}
  if(action==='recordMove'&&payload.guiEmail){result.queuedEmail=(ledger.mail||[]).length-(before.mail||0);result.daGuiEmail=0;}
  if(action==='catalogDelete')T.ds=T.ds.filter(x=>x.loai==='dt'||assets.some(a=>a.ma===x.ma));
- for(const a of assets){let x=T.ds.find(x=>x.ma===a.ma);if(!x){x={id:a._qlns?.id||'ts-'+crypto.randomUUID(),ma:a.ma,ten:a.ten,loai:'vl',legalOwner:'',giu:'',giuTu:'',phongBan:'',ls:[],anh:[],qlnsCreatedAt:now};T.ds.push(x);}if(action==='catalogSave'&&a._qlns||action==='sourceImportAssets'){a._qlns||={};Object.assign(x,{ten:a.ten,nhom:a.loai,thuongHieu:a.thuongHieu||'',model:a.model||'',serial:a.serial||'',ngay:a.ngayMua||'',ncc:a.nhaCungCap||'',gia:a.nguyenGia,khNam:a.thoiGianKH,baoHanh:a.hanBH||'',ghi:a.ghiChu||'',ttGhi:a._qlns.ttGhi||'',anhNguon:a.anh||''});if(Array.isArray(a._qlns.anh))x.anh=a._qlns.anh;if(a._qlns.pct!==undefined)x.pct=a._qlns.pct;if(a.loai&&!(T.nhom||=[]).includes(a.loai))T.nhom.push(a.loai);}
+ for(const a of assets){let x=T.ds.find(x=>x.ma===a.ma);if(!x){x={id:a._qlns?.id||'ts-'+crypto.randomUUID(),ma:a.ma,ten:a.ten,loai:'vl',legalOwner:'',giu:'',giuTu:'',phongBan:'',ls:[],anh:[],qlnsCreatedAt:now};T.ds.push(x);}if(action==='catalogSave'&&a._qlns||action==='sourceImportAssets'){a._qlns||={};Object.assign(x,{ten:a.ten,nhom:a.loai,thuongHieu:a.thuongHieu||'',model:a.model||'',serial:a.serial||'',ngay:a.ngayMua||'',ngaySuDung:a.ngaySuDung||'',ncc:a.nhaCungCap||'',gia:a.nguyenGia,khNam:a.thoiGianKH,baoHanhThang:a.baoHanhThang??null,baoHanh:a.hanBH||'',tuoiThoNam:a.tuoiThoNam??null,ngayThayThe:a.ngayThayThe||'',chiPhiThayThe:a.chiPhiThayThe??null,danhGiaCuoi:a.ngayDanhGiaCuoi||'',ketQuaDanhGia:a.ketQuaDanhGia||'',danhGiaTiep:a.ngayDanhGiaTiep||'',ghi:a.ghiChu||'',ttGhi:a._qlns.ttGhi||'',anhNguon:a.anh||''});if(Array.isArray(a._qlns.anh))x.anh=a._qlns.anh;if(a._qlns.pct!==undefined)x.pct=a._qlns.pct;if(a.loai&&!(T.nhom||=[]).includes(a.loai))T.nhom.push(a.loai);}
  if(action==='renameCatalog'){if(payload.kind==='loai')x.nhom=a.loai;if(payload.kind==='nhaCungCap')x.ncc=a.nhaCungCap||'';}
+ if(action==='saveEvaluation'||action==='deleteEvaluation'){x.danhGiaCuoi=a.ngayDanhGiaCuoi||'';x.ketQuaDanhGia=a.ketQuaDanhGia||'';x.danhGiaTiep=a.ngayDanhGiaTiep||'';x.chiPhiThayThe=a.chiPhiThayThe??null;x.ngayThayThe=a.ngayThayThe||'';}
  const old=JSON.stringify(asset(x));if(old===JSON.stringify(a))continue;
   x.ksbStatus=a.tinhTrang;if(a.tinhTrang==='Chờ đối chiếu')delete x.ksbStatus;x.giu=a.nguoiSD||'';x.phongBan=a.phongBan||'';x.viTri=a.viTri||'';x.baoTri=a.ngayBTTiep||'';
   x.tt=({'Trong kho':'Sử dụng tốt','Đang sử dụng':'Sử dụng tốt','Hỏng':'Hỏng cần sửa','Thất lạc':'Mất','Đã thanh lý':'Thanh lý'})[a.tinhTrang]||a.tinhTrang;
   if(!x.giu)x.giuTu=''; else if(action==='recordMove'||action==='loanOut')x.giuTu=payload.ngay||payload.ngayMuon;
  }
- for(const k of ['gd','bt','mt','tl','kk']) for(const r of ledger[k].slice(before[k])){const x=T.ds.find(x=>x.ma===r.ma);if(!x)continue;(x.ls||=[]).push({loai:k==='gd'?(r.loai==='Thu hồi'?'thu':r.loai==='Cấp phát'?'giao':'luan'):k,ngay:r.ngay||r.ngayMuon||r.ngayKiem,ma:r.nguoiNhan||r.nguoiMuon||r.nguoiGiao||'',ten:(nv.find(n=>n.ma===(r.nguoiNhan||r.nguoiMuon||r.nguoiGiao))||{}).hoTen||'',so:r.bienBan||r.id,ghi:r.noiDung||r.ghiChu||'',nguoi:actor});}
+ for(const k of ['gd','bt','mt','tl','kk','dg']) for(const r of ledger[k].slice(before[k])){const x=T.ds.find(x=>x.ma===r.ma);if(!x)continue;(x.ls||=[]).push({loai:k==='gd'?(r.loai==='Thu hồi'?'thu':r.loai==='Cấp phát'?'giao':'luan'):k,ngay:r.ngay||r.ngayMuon||r.ngayKiem,ma:r.nguoiNhan||r.nguoiMuon||r.nguoiGiao||'',ten:k==='dg'?(r.nguoiDanhGia||''):(nv.find(n=>n.ma===(r.nguoiNhan||r.nguoiMuon||r.nguoiGiao))||{}).hoTen||'',so:r.bienBan||r.id,ghi:k==='dg'?(r.ketQua+(r.ghiChu?' · '+r.ghiChu:'')):(r.noiDung||r.ghiChu||''),nguoi:actor});}
  if(action==='loanReturn'){const r=ledger.mt.find(r=>r.id===payload.id),x=T.ds.find(x=>x.ma===r.ma);(x.ls||=[]).push({loai:'tra',ngay:payload.ngayTra,ma:r.nguoiMuon,so:r.id,nguoi:actor});}
  if(action==='setStatus'){const x=T.ds.find(x=>x.ma===payload.ma);(x.ls||=[]).push({loai:'sua',ngay:homNay_(),ghi:'Đối chiếu tình trạng: '+payload.tt,nguoi:actor});}
  // Project new physical handovers into the existing QLNS employee-profile index.
@@ -1145,9 +1283,7 @@ function bbKK(dot, mau) {
     }) };
 }
 function diaDanhBB(C, cd) {
-  if (String(C.noiLap || '').trim()) return String(C.noiLap).trim();
-  var p = String(cd.diaChi || '').split(',').map(function (x) { return x.trim(); }).filter(String);
-  return p.length ? p[p.length - 1] : '';
+  return 'Thuận Giao';
 }
 function htmlBB(bb, mau, pdf) {
   var C = mau.chung, M = mau[bb.kieu] || mau['Cấp phát'], cd = S.d.caiDat, p = String(bb.ngay || hn()).split('-');
@@ -1190,7 +1326,7 @@ function htmlBB(bb, mau, pdf) {
     'td.cty{width:46%;font-weight:bold;text-transform:uppercase;font-size:.88em}table.lg{border-collapse:collapse;margin:0 auto}td.lg-a{width:1%;vertical-align:middle!important;padding-right:10px!important}td.lg-a img{max-height:54px;max-width:96px;display:block}td.lg-c{vertical-align:middle!important}.so{font-weight:normal;text-transform:none;margin-top:4px}.dc{font-weight:normal;text-transform:none;font-size:.92em;margin-top:2px}' +
     'td.qh{font-weight:bold;font-size:.88em}.dl{font-size:1.08em;text-decoration:underline}' +
     '.ngay-lap{text-align:right;font-style:italic;margin-top:10px}' +
-    (dauLogo ? '.dau-logo{display:flex;align-items:center;gap:16px;margin-bottom:12px}.dau-logo img{display:block;max-width:140px;max-height:72px;width:auto;height:auto}table.dau-thong-tin{width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 18px}table.dau-thong-tin td{padding:0;vertical-align:top}table.dau-thong-tin .so-in{width:40%;padding-right:12px;text-align:left;overflow-wrap:break-word}table.dau-thong-tin .ngay-in{text-align:right;font-style:italic;overflow-wrap:break-word}' : '') +
+    (dauLogo ? '.dau-logo{display:flex;align-items:center;gap:16px;margin-bottom:12px}.dau-logo img{display:block;max-width:140px;max-height:72px;width:auto;height:auto}table.dau-thong-tin{width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 18px}table.dau-thong-tin td{padding:0;vertical-align:top}table.dau-thong-tin .so-in{width:40%;padding-right:12px;text-align:left;overflow-wrap:break-word}table.dau-thong-tin .ngay-in{text-align:right;font-style:italic;white-space:nowrap;overflow-wrap:normal}' : '') +
     'h1{text-align:center;font-size:1.22em;margin:18px 0 12px;text-transform:uppercase}' +
     'p{margin:6px 0}p.ben{margin:6px 0 2px}.thut{display:inline-block;margin-left:22px;min-width:220px}' +
     'table.ds{width:100%;border-collapse:collapse;margin:8px 0 10px;font-size:.92em}table.ds th,table.ds td{border:1px solid #000;padding:4px 6px;vertical-align:top}' +
@@ -1335,14 +1471,19 @@ function snapshotAssetDocuments(unit, actor, at, correction=null, logo=''){
  }}
 }
 
-function assetReminders(unit, date){
+ function assetReminders(unit, date){
  const T=unit.ts||{},cfg=T.ksbConfig||{},by=Object.fromEntries((T.ds||[]).map(x=>[x.ma,x])),people=Object.fromEntries((unit.data?.NV||[]).map(n=>[n['Mã NV'],n['Họ và tên']])),out=[];
  const append=(type,x,day,person='')=>out.push({type,ma:x.ma,ten:x.ten,date:day,person:people[person]||person});
  for(const r of T.ksb?.mt||[])if(!r.ngayTra&&r.hanTra&&r.hanTra<date&&by[r.ma])append('Mượn quá hạn chưa trả',by[r.ma],r.hanTra,r.nguoiMuon);
  for(const x of T.ds||[]){if(x.loai==='dt'||['Thanh lý','Mất'].includes(x.tt))continue;
  const days=d=>Math.round((Date.parse(d)-Date.parse(date))/86400000);
  if(x.baoTri){const d=days(x.baoTri);if(d<0)append('Quá hạn bảo trì',x,x.baoTri,x.giu);else if(d<=(cfg.baoTruocBT??7))append('Sắp bảo trì',x,x.baoTri,x.giu);}
- if(x.baoHanh){const d=days(x.baoHanh);if(d>=0&&d<=(cfg.baoTruocBH??30))append('Sắp hết bảo hành',x,x.baoHanh,x.giu);}
+ const lc=assetLifecycleInfo(x,cfg,date);
+ if(lc.sapHetBH)append('Sắp hết bảo hành',x,lc.hanBH,x.giu);
+ if(lc.hetBHCanDanhGia)append('Đã hết bảo hành, cần đánh giá',x,lc.hanBH,x.giu);
+ if(lc.denHanDanhGia)append('Đến hạn đánh giá',x,lc.ngayDanhGiaTiep,x.giu);
+ if(lc.denHanSuDung)append('Đến hạn sử dụng dự kiến',x,lc.ngayThayTheDuKien,x.giu);
+ if(lc.deXuatThayThe)append('Đề xuất thay thế',x,lc.ngayThayTheDuKien||lc.ngayDanhGiaCuoi||'',x.giu);
  }return out;
 }
 

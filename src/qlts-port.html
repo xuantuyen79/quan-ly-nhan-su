@@ -653,7 +653,7 @@ td.so .ibtn+.ibtn{margin-left:4px}
 }
 </style>
 
-<style>.ksb-hscroll{position:relative;z-index:7}/* QLNS owns the single navigation rail; keep source IDs for its existing render hooks. */.app>.sb,.sb-nen,.tb .tb-menu{display:none!important}.app,.main{width:100%;max-width:100%;min-width:0}.pg{min-width:0;max-width:100%;box-sizing:border-box;padding-left:0;padding-right:0}</style><style id="qlns-catalog-theme">@font-face {
+<style>.ksb-hscroll{position:relative;z-index:7}/* QLNS owns the single navigation rail; keep source IDs for its existing render hooks. */.app>.sb,.sb-nen,.tb .tb-menu{display:none!important}.app,.main{width:100%;max-width:100%;min-width:0}.kv .bd{white-space:normal;height:auto;line-height:1.35;padding:4px 10px;max-width:100%}.pg{min-width:0;max-width:100%;box-sizing:border-box;padding-left:0;padding-right:0}</style><style id="qlns-catalog-theme">@font-face {
   font-family: 'Lexend';
   font-style: normal;
   font-display: swap;
@@ -1013,13 +1013,54 @@ function canhBao() {
     muonQH: d.mt.filter(function (m) { return !m.ngayTra && m.hanTra && m.hanTra < h; }),
     btQH: ts.filter(function (a) { return a.ngayBTTiep && a.conBT < 0; }),
     btSap: ts.filter(function (a) { return a.ngayBTTiep && a.conBT >= 0 && a.conBT <= cd.baoTruocBT; }),
-    bhSap: ts.filter(function (a) { return a.hanBH && a.conBH >= 0 && a.conBH <= cd.baoTruocBH; }),
+    bhSap: ts.filter(function (a) { return a.sapHetBH; }),
+    hetBHCanDG: ts.filter(function (a) { return a.hetBHCanDanhGia; }),
+    denHanDG: ts.filter(function (a) { return a.denHanDanhGia; }),
+    denHanSD: ts.filter(function (a) { return a.denHanSuDung; }),
+    deXuatTT: ts.filter(function (a) { return a.deXuatThayThe; }),
     hong: d.ts.filter(function (a) { return a.tinhTrang === 'Hỏng' || a.tinhTrang === 'Đang sửa chữa'; }),
     mat: d.ts.filter(function (a) { return a.tinhTrang === 'Thất lạc'; }),
     choTL: d.ts.filter(function (a) { return a.tinhTrang === 'Chờ thanh lý'; }),
     nghi: d.nv.filter(function (n) { return n.trangThai === 'Đã nghỉ' && (S.giu[n.ma] || []).length; }),
     kk: dotKK().filter(function (x) { return !x.daAp; })
   };
+}
+var LC_CB_META = [
+  ['bh-sap', 'Sắp hết bảo hành (≤ 30 ngày)', 'bhSap', 'shield', 'c-yellow', 'Kiểm tra thiết bị trước khi hết hạn bảo hành'],
+  ['het-bh-dg', 'Hết bảo hành, cần đánh giá', 'hetBHCanDG', 'alert', 'c-orange', 'Đã hết bảo hành nhưng chưa có đánh giá sau hạn BH'],
+  ['den-han-dg', 'Đến hạn đánh giá', 'denHanDG', 'clock', 'c-blue', 'Đã đến hoặc quá kỳ đánh giá tiếp theo'],
+  ['den-han-sd', 'Đến hạn sử dụng dự kiến', 'denHanSD', 'cal', 'c-purple', 'Đã đến hoặc vượt ngày dự kiến thay thế'],
+  ['de-xuat-tt', 'Đề xuất thay thế', 'deXuatTT', 'refresh', 'c-red', 'Tài sản được đánh giá đề xuất thay thế']
+];
+function lcDgMau(kq) {
+  return kq === 'Hoạt động tốt — Tiếp tục sử dụng' ? 'c-green'
+    : kq === 'Cần bảo trì, sửa chữa' ? 'c-yellow'
+    : kq === 'Xuống cấp — Cần theo dõi' ? 'c-orange'
+    : kq === 'Đề xuất thay thế' || kq === 'Đề xuất thanh lý' ? 'c-red' : 'c-gray';
+}
+function lcMatchCB(a, cbKey) {
+  if (!cbKey) return true;
+  if (cbKey === 'bh-sap') return !!a.sapHetBH;
+  if (cbKey === 'het-bh-dg') return !!a.hetBHCanDanhGia;
+  if (cbKey === 'den-han-dg') return !!a.denHanDanhGia;
+  if (cbKey === 'den-han-sd') return !!a.denHanSuDung;
+  if (cbKey === 'de-xuat-tt') return !!a.deXuatThayThe;
+  return true;
+}
+function lcBadgeTS(a) {
+  var tags = [];
+  if (a.deXuatThayThe) tags.push(bdc('Đề xuất thay thế', 'c-red'));
+  else if (a.ketQuaDanhGia) tags.push(bdc(a.ketQuaDanhGia, lcDgMau(a.ketQuaDanhGia)));
+  if (a.sapHetBH) tags.push(bdc('BH còn ' + a.conBH + ' ngày', 'c-yellow'));
+  else if (a.hetBHCanDanhGia) tags.push(bdc('Hết BH · cần đánh giá', 'c-orange'));
+  if (a.denHanDanhGia) tags.push(bdc('Đến hạn đánh giá', 'c-blue'));
+  if (a.denHanSuDung) tags.push(bdc('Đến hạn SD dự kiến', 'c-purple'));
+  var sub = [];
+  if (a.hanBH) sub.push('BH: ' + ngay(a.hanBH));
+  if (a.ngayThayTheDuKien) sub.push('TT: ' + ngay(a.ngayThayTheDuKien));
+  if (a.ngayDanhGiaTiep) sub.push('ĐG tiếp: ' + ngay(a.ngayDanhGiaTiep));
+  return (tags.length ? '<div style="display:flex;gap:4px;flex-wrap:wrap">' + tags.join('') + '</div>' : '<span class="mo">—</span>') +
+    (sub.length ? '<div class="mo" style="font-size:12px;margin-top:3px">' + sub.join(' · ') + '</div>' : '');
 }
 
 /* ---- gọi máy chủ ---- */
@@ -1874,14 +1915,14 @@ function coMot(ds) { return (Array.isArray(ds) ? ds : [ds]).some(coQuyen); }
 /* Thao tác (data-act) -> quyền cần có. '*' = chỉ Quản trị. Không có trong bảng = ai đăng nhập cũng dùng được (xem, in, xuất Excel). */
 var KK_Q = ['kk.ghi', 'kk.quanly'];
 var QUYEN_ACT = {
-  themTS: 'ts.sua', suaTS: 'ts.sua', nhapTS: 'ts.sua', doiTT: 'ts.sua', chonTT: 'ts.sua', xoaAnh: 'ts.sua', anhXoaDr: 'ts.sua', anhLinkDr: 'ts.sua', xoaTS: 'ts.xoa',
+  themTS: 'ts.sua', suaTS: 'ts.sua', nhapTS: 'ts.sua', doiTT: 'ts.sua', chonTT: 'ts.sua', danhGiaTS: 'ts.sua', chonDG: 'ts.sua', xoaDG: 'ts.sua', xoaAnh: 'ts.sua', anhXoaDr: 'ts.sua', anhLinkDr: 'ts.sua', xoaTS: 'ts.xoa',
   capPhat: 'giaonhan', thuHoi: 'giaonhan', luanChuyen: 'giaonhan', capPhatNV: 'giaonhan', thuHoiNV: 'giaonhan', suaPhieuGD: 'giaonhan',
   choMuon: 'muontra', nhanTra: 'muontra', suaMT: 'muontra',
   baoTri: 'baotri', suaBT: 'baotri',
   thanhLy: 'thanhly', thanhLyCho: 'thanhly', suaTL: 'thanhly',
   taoKK: 'kk.quanly', apKK: 'kk.quanly', xoaKK: 'kk.quanly', kkKQ: KK_Q, kkBo: KK_Q, kkHetCoMat: KK_Q, luuKK: KK_Q, kkNhanh: KK_Q,
   themNV: 'nv.sua', suaNV: 'nv.sua', xoaNV: 'nv.sua', nhapNV: 'nv.sua',
-  dmXoa: 'danhmuc', dmThem: 'danhmuc', dmHuy: 'danhmuc', dmDoiTen: 'danhmuc', dmLuu: 'danhmuc',
+  dmXoa: 'danhmuc', dmThem: 'danhmuc', dmHuy: 'danhmuc', dmDoiTen: 'danhmuc', dmLuu: 'danhmuc', luuTuoiThoNhom: 'danhmuc',
   suaMauBB: 'danhmuc', logoBo: 'danhmuc', logoLink: 'danhmuc', mauChen: 'danhmuc', mauCot: 'danhmuc', mauHuy: 'danhmuc', mauMacDinh: 'danhmuc', mauLuu: 'danhmuc',
   luuBBDrive: ['giaonhan', 'baotri', 'thanhly', 'kk.ghi', 'kk.quanly'], xoaBanKy: ['giaonhan', 'baotri', 'thanhly', 'kk.ghi', 'kk.quanly'], inTemChon: ['baocao', 'ts.sua'],
   moSheet: '*', napLaiMau: '*', cdLuu: '*', cdGuiThu: '*', cdThuMuc: '*', pqTK: '*', pqMK: '*', pqVT: '*', pqGoi: '*'
@@ -1939,7 +1980,11 @@ VIEW['tong-quan'] = {
       [cb.muonQH.length, 'Mượn quá hạn chưa trả', 'Nhắc người mượn trả lại', 'clock', 'c-red', 'muon-tra'],
       [cb.btQH.length, 'Quá hạn bảo trì', 'Đã qua ngày bảo trì theo lịch', 'wrench', 'c-red', 'bao-tri'],
       [cb.btSap.length, 'Bảo trì trong ' + d.caiDat.baoTruocBT + ' ngày tới', 'Lên lịch với đơn vị bảo trì', 'cal', 'c-yellow', 'bao-tri'],
-      [cb.bhSap.length, 'Sắp hết bảo hành', 'Trong ' + d.caiDat.baoTruocBH + ' ngày tới, kiểm tra trước khi hết hạn', 'shield', 'c-yellow', 'bao-cao/bao-hanh'],
+      [cb.bhSap.length, 'Sắp hết bảo hành', 'Trong ' + d.caiDat.baoTruocBH + ' ngày tới, kiểm tra trước khi hết hạn', 'shield', 'c-yellow', 'tai-san/cb=bh-sap'],
+      [cb.hetBHCanDG.length, 'Đã hết bảo hành, cần đánh giá', 'Đánh giá tiếp tục sử dụng, bảo trì hoặc đề xuất thay thế', 'alert', 'c-orange', 'tai-san/cb=het-bh-dg'],
+      [cb.denHanDG.length, 'Đến hạn đánh giá', 'Đã đến kỳ đánh giá vòng đời tiếp theo', 'clock', 'c-blue', 'tai-san/cb=den-han-dg'],
+      [cb.denHanSD.length, 'Đến hạn sử dụng dự kiến', 'Đã đến hoặc vượt thời gian sử dụng dự kiến', 'cal', 'c-purple', 'tai-san/cb=den-han-sd'],
+      [cb.deXuatTT.length, 'Đề xuất thay thế', 'Lập kế hoạch mua sắm, thay thế tài sản', 'refresh', 'c-red', 'tai-san/cb=de-xuat-tt'],
       [cb.hong.length, 'Hỏng hoặc đang sửa chữa', 'Theo dõi sửa chữa, cân nhắc thanh lý', 'alert', 'c-orange', 'tai-san/xu-ly'],
       [cb.mat.length, 'Thất lạc', 'Tìm lại hoặc lập biên bản', 'search', 'c-orange', 'tai-san/xu-ly'],
       [cb.choTL.length, 'Chờ thanh lý', 'Hoàn tất thủ tục thanh lý', 'trash', 'c-gray', 'tai-san/xu-ly'],
@@ -2022,8 +2067,8 @@ function locTab(a, t) {
 function dsTSLoc() {
   var f = F('tai-san');
   return S.d.ts.filter(function (a) {
-    return locTab(a, f.tab || 'ql') && (!f.loai || a.loai === f.loai) && (!f.pb || a.phongBan === f.pb) && (!f.vt || a.viTri === f.vt) &&
-      khop(f.q, [a.ma, a.ten, a.serial, a.model, a.thuongHieu, nvTen(a.nguoiSD), a.nguoiSD, a.viTri, a.phongBan]);
+    return locTab(a, f.tab || 'ql') && lcMatchCB(a, f.cb || '') && (!f.loai || a.loai === f.loai) && (!f.pb || a.phongBan === f.pb) && (!f.vt || a.viTri === f.vt) &&
+      khop(f.q, [a.ma, a.ten, a.serial, a.model, a.thuongHieu, nvTen(a.nguoiSD), a.nguoiSD, a.viTri, a.phongBan, a.ketQuaDanhGia]);
   });
 }
 /* Chỉ thứ tự hiển thị danh sách; không đảo S.d.ts hay dữ liệu xuất Excel. */
@@ -2044,9 +2089,13 @@ function veTSMoi() {
 VIEW['tai-san'] = {
   ve: function (arg) {
     var f = F('tai-san');
-    if (arg) { // tab theo đường dẫn chỉ áp một lần, bấm tab tay không bị đè lại; "pb=..." / "loai=..." (từ Báo cáo) thì lọc sẵn
-      var m = arg.match(/^(pb|loai)=(.*)$/);
-      if (m) { f.tab = 'ql'; f.q = ''; f.vt = ''; f.pb = m[1] === 'pb' ? m[2] : ''; f.loai = m[1] === 'loai' ? m[2] : ''; } else f.tab = arg;
+    if (arg) { // tab theo đường dẫn chỉ áp một lần, bấm tab tay không bị đè lại; "pb=..." / "loai=..." / "cb=..." thì lọc sẵn
+      var m = arg.match(/^(pb|loai|cb)=(.*)$/);
+      if (m) {
+        f.tab = 'ql'; f.q = ''; f.vt = '';
+        if (m[1] === 'cb') { f.pb = ''; f.loai = ''; f.cb = m[2]; }
+        else { f.cb = ''; f.pb = m[1] === 'pb' ? m[2] : ''; f.loai = m[1] === 'loai' ? m[2] : ''; }
+      } else { f.tab = arg; f.cb = ''; }
       f.lim = 0; S.route.arg = '';
     }
     var cur = f.tab || 'ql', ql = S.d.ts.filter(conQL);
@@ -2055,7 +2104,15 @@ VIEW['tai-san'] = {
       a: nut('Mở file dữ liệu', 'moSheet', { i: 'file' }) + nutExcel('xuatTS') + nut('Nhập từ Excel', 'nhapTS', { i: 'upload' }) + nut('Thêm tài sản', 'themTS', { k: 'btn-p', i: 'plus' }) });
     if (!S.d.ts.length) return h + trongLon('box', 'Chưa có tài sản nào', 'Nhập danh sách có sẵn từ Excel / Google Sheets, hoặc thêm từng tài sản. Tài sản mới vào kho, cấp phát sau.',
       nut('Nhập từ Excel', 'nhapTS', { i: 'upload' }) + nut('Thêm tài sản', 'themTS', { k: 'btn-p', i: 'plus' }));
-    h += tabs('tai-san', 'tab', TAB_TS.map(function (t) { return [t[0], t[1], S.d.ts.filter(function (a) { return locTab(a, t[0]); }).length]; }), cur);
+    if (f.cb) {
+      var meta = LC_CB_META.filter(function (x) { return x[0] === f.cb; })[0];
+      if (meta) {
+        h += '<div class="xem mb16" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><b>Đang lọc cảnh báo vòng đời:</b> ' + esc(meta[1]) + ' — <span class="mo">' + esc(meta[5]) + '</span></div>' +
+          '<div style="display:flex;gap:8px;align-items:center">' + (f.cb === 'de-xuat-tt' && coQuyen('baocao') ? '<button type="button" class="btn btn-s btn-sm" data-go="bao-cao/thay-the">Xem báo cáo thay thế</button>' : '') +
+          '<button type="button" class="btn btn-s btn-sm" data-act="boLocCB">Xem tất cả tài sản</button></div></div>';
+      }
+    }
+    h += tabs('tai-san', 'tab', TAB_TS.map(function (t) { return [t[0], t[1], S.d.ts.filter(function (a) { return locTab(a, t[0]) && lcMatchCB(a, f.cb || ''); }).length]; }), cur);
     h += '<div class="card"><div class="loc">' + oTim('tai-san', 'Tìm mã, tên, serial, người dùng') +
       chipSel('tai-san', 'loai', 'Tất cả loại', uniq(S.d.dm.loai.concat(S.d.ts.map(function (a) { return a.loai; })))) +
       chipSel('tai-san', 'pb', 'Tất cả phòng ban', uniq(S.d.dm.phongBan.concat(S.d.ts.map(function (a) { return a.phongBan; })))) +
@@ -2073,6 +2130,7 @@ VIEW['tai-san'] = {
       { t: 'Người sử dụng', f: function (a) { return a.nguoiSD ? esc(nvTen(a.nguoiSD)) + '<div class="mo">' + esc(a.phongBan) + '</div>' : (a.phongBan ? esc(a.phongBan) : '<span class="mo">Chưa giao</span>'); } },
       { t: 'Vị trí', cls: 'an-dt', f: function (a) { return esc(a.viTri); } },
       { t: 'Tình trạng', f: function (a) { return bd(a.tinhTrang); } },
+      { t: 'Vòng đời / Đánh giá', cls: 'an-dt', f: function (a) { return lcBadgeTS(a); } },
     ], rows, { go: function (a) { return 'ts/' + a.ma; }, chon: 'tai-san', key: function (a) { return a.ma; }, view: 'tai-san', trong: 'Không có tài sản phù hợp với bộ lọc', icTrong: 'box' });
   },
   hl: function () {
@@ -2084,13 +2142,25 @@ VIEW['tai-san'] = {
       }).join('') + '<button type="button" class="btn" data-act="boChon" data-v="tai-san" title="Bỏ chọn">' + ic('x') + '</button>';
   }
 };
+ACT.locCB = function (el) {
+  var f = F('tai-san'), k = el.dataset.cb || '';
+  f.cb = f.cb === k ? '' : k; f.tab = 'ql'; f.lim = 0;
+  if (S.route.name !== 'tai-san' && S.route.name !== 'tong-quan') { go('tai-san'); return; }
+  render();
+};
+ACT.boLocCB = function () { F('tai-san').cb = ''; F('tai-san').lim = 0; render(); };
 ACT.moSheet = function () { if (S.d.ssUrl) window.open(S.d.ssUrl, '_blank'); };
 ACT.xuatTS = function (el) {
-  var so = function (k) { return function (a) { return Number(a[k]) || 0; }; }, chu = function (k) { return function (a) { return a[k]; }; }, ng = function (k) { return function (a) { return ngay(a[k]); }; };
+  var so = function (k) { return function (a) { return Number(a[k]) || 0; }; },
+    soOpt = function (k) { return function (a) { return a[k] === null || a[k] === undefined || a[k] === '' ? '' : Number(a[k]); }; },
+    chu = function (k) { return function (a) { return a[k] || ''; }; },
+    ng = function (k) { return function (a) { return ngay(a[k]); }; };
   xuatExcel('Tai san', [['Mã tài sản', chu('ma')], ['Tên tài sản', chu('ten')], ['Loại', chu('loai')], ['Thương hiệu', chu('thuongHieu')], ['Model', chu('model')],
-    ['Số serial', chu('serial')], ['Ngày mua', ng('ngayMua')], ['Nhà cung cấp', chu('nhaCungCap')], ['Nguyên giá', so('nguyenGia')], ['Khấu hao (năm)', so('thoiGianKH')],
-    ['Đã khấu hao', so('khLuyKe')], ['Giá trị còn lại', so('gtcl')], ['Hạn bảo hành', ng('hanBH')], ['Tình trạng', chu('tinhTrang')],
-    ['Người sử dụng', function (a) { return nvTen(a.nguoiSD); }], ['Mã NV', chu('nguoiSD')], ['Phòng ban', chu('phongBan')], ['Vị trí', chu('viTri')],
+    ['Số serial', chu('serial')], ['Ngày mua', ng('ngayMua')], ['Ngày đưa vào sử dụng', ng('ngaySuDung')], ['Nhà cung cấp', chu('nhaCungCap')], ['Nguyên giá', so('nguyenGia')], ['Khấu hao (năm)', so('thoiGianKH')],
+    ['Đã khấu hao', so('khLuyKe')], ['Giá trị còn lại', so('gtcl')], ['Thời hạn bảo hành (tháng)', soOpt('baoHanhThang')], ['Hạn bảo hành', ng('hanBH')],
+    ['Thời gian sử dụng dự kiến (năm)', soOpt('tuoiThoHieuLuc')], ['Ngày dự kiến thay thế', ng('ngayThayTheDuKien')], ['Chi phí thay thế dự kiến', soOpt('chiPhiThayThe')],
+    ['Kết quả đánh giá gần nhất', chu('ketQuaDanhGia')], ['Ngày đánh giá gần nhất', ng('ngayDanhGiaCuoi')], ['Ngày đánh giá tiếp theo', ng('ngayDanhGiaTiep')],
+    ['Tình trạng', chu('tinhTrang')], ['Người sử dụng', function (a) { return nvTen(a.nguoiSD); }], ['Mã NV', chu('nguoiSD')], ['Phòng ban', chu('phongBan')], ['Vị trí', chu('viTri')],
     ['Bảo trì tiếp theo', ng('ngayBTTiep')], ['Ghi chú', chu('ghiChu')]], dsTSLoc(), el);
 };
 /* Danh sách mã từ nút: data-ma (một tài sản) hoặc data-sel (các dòng đang chọn) */
@@ -2114,14 +2184,25 @@ VIEW.ts = {
       : T === 'Thất lạc' ? nut('Đổi tình trạng', 'doiTT', { k: 'btn-p', i: 'refresh', d: { ma: ma } }) : '';
     var h = ph({ crumb: '<a data-go="tai-san">Tài sản</a> / ' + esc(ma), t: esc(a.ten) + ' <span style="vertical-align:middle;display:inline-block;margin-left:6px">' + bd(T) + '</span>',
       s: [a.loai, [a.thuongHieu, a.model].filter(String).join(' '), a.serial ? 'Serial ' + a.serial : ''].filter(String).map(esc).join(' · '),
-      a: (T !== TL ? nut('Sửa', 'suaTS', { i: 'edit', d: { ma: ma } }) : '') + chinh });
+      a: (T !== TL ? nut('Đánh giá', 'danhGiaTS', { i: 'clipboard', d: { ma: ma } }) + nut('Sửa', 'suaTS', { i: 'edit', d: { ma: ma } }) : '') + chinh });
 
     // Thông tin
-    var bh = a.hanBH ? ngay(a.hanBH) + (a.conBH < 0 ? ' · đã hết' : a.conBH <= S.d.caiDat.baoTruocBH ? ' · còn ' + a.conBH + ' ngày' : '') : '';
+    var bh = a.hanBH ? ngay(a.hanBH) + (a.conBH < 0 ? ' · đã hết' + (a.hetBHCanDanhGia ? ' (cần đánh giá)' : '') : a.conBH <= S.d.caiDat.baoTruocBH ? ' · còn ' + a.conBH + ' ngày' : '') : '';
     var bt = a.ngayBTTiep && T !== TL ? ngay(a.ngayBTTiep) + (a.conBT < 0 ? ' · quá ' + (-a.conBT) + ' ngày' : a.conBT <= S.d.caiDat.baoTruocBT ? ' · còn ' + a.conBT + ' ngày' : '') : '';
+    var ttSD = a.tuoiThoHieuLuc != null ? a.tuoiThoHieuLuc + ' năm' + (a.tuoiThoTheoNhom ? ' (mặc định nhóm)' : '') : '';
+    var ttNgay = a.ngayThayTheDuKien ? ngay(a.ngayThayTheDuKien) + (!a.ngayThayThe ? ' (theo hạn SD)' : '') + (a.denHanSuDung ? ' · đã đến hạn' : '') : '';
+    var dgTiepTxt = a.ngayDanhGiaTiep ? ngay(a.ngayDanhGiaTiep) + (a.denHanDanhGia ? ' · đến hạn đánh giá' : '') : '';
     var info = '<div class="kv">' + kv('Mã tài sản', esc(a.ma)) + kv('Loại', esc(a.loai)) + kv('Nhà cung cấp', esc(a.nhaCungCap)) +
       kv('Thương hiệu', esc(a.thuongHieu)) + kv('Model', esc(a.model)) + kv('Số serial', esc(a.serial)) +
-      kv('Ngày mua', ngay(a.ngayMua)) + kv('Hạn bảo hành', bh, a.hanBH && a.conBH < 0 ? 'bad' : a.hanBH && a.conBH <= S.d.caiDat.baoTruocBH ? 'warn' : '') +
+      kv('Ngày mua', ngay(a.ngayMua)) + kv('Ngày đưa vào sử dụng', ngay(a.ngaySuDung)) +
+      kv('Thời hạn bảo hành', a.baoHanhThang != null ? a.baoHanhThang + ' tháng' : '') +
+      kv('Hạn bảo hành', bh, a.hanBH && a.conBH < 0 ? 'bad' : a.hanBH && a.conBH <= S.d.caiDat.baoTruocBH ? 'warn' : '') +
+      kv('Thời gian sử dụng dự kiến', esc(ttSD)) +
+      kv('Ngày dự kiến thay thế', ttNgay, a.denHanSuDung ? 'bad' : '') +
+      kv('Chi phí thay thế dự kiến', a.chiPhiThayThe != null ? tien(a.chiPhiThayThe) + 'đ' : '') +
+      kv('Ngày đánh giá gần nhất', ngay(a.ngayDanhGiaCuoi)) +
+      kv('Kết quả đánh giá gần nhất', a.ketQuaDanhGia ? bdc(a.ketQuaDanhGia, lcDgMau(a.ketQuaDanhGia)) : '') +
+      kv('Ngày đánh giá tiếp theo', dgTiepTxt, a.denHanDanhGia ? 'warn' : '') +
       kv('Bảo trì tiếp theo', bt, a.conBT !== null && a.conBT < 0 ? 'bad' : a.conBT !== null && a.conBT <= S.d.caiDat.baoTruocBT ? 'warn' : '') +
       kv('Người sử dụng', a.nguoiSD ? nvLink(a.nguoiSD) : '') + kv('Phòng ban', esc(a.phongBan)) + kv('Vị trí', esc(a.viTri)) +
       (a.ghiChu ? kv('Ghi chú', esc(a.ghiChu), 'rong') : '') + '</div>';
@@ -2145,7 +2226,9 @@ VIEW.ts = {
     var tt = thaoTacTS(a);
 
     h += kkNhanh(a) + '<div class="luoi g21"><div class="luoi" style="align-content:start">' +
-      the('Thông tin tài sản', '', info) + the('Khấu hao', 'Đường thẳng theo tháng', kh) + the('Lịch sử', 'Cấp phát, mượn trả, bảo trì, kiểm kê, thanh lý', lichSuTS(ma)) +
+      the('Thông tin tài sản', '', info) +
+      the('Đánh giá vòng đời tài sản', a.hetBHCanDanhGia ? 'Tài sản đã hết bảo hành và chưa được đánh giá' : a.denHanDanhGia ? 'Tài sản đã đến hạn đánh giá kỳ tiếp theo' : 'Lưu lịch sử các lần đánh giá · hết bảo hành không đồng nghĩa với phải thay thế', lichSuDanhGiaTS(a), T !== TL ? nut('+ Đánh giá', 'danhGiaTS', { sm: 1, k: 'btn-p', i: 'clipboard', d: { ma: ma } }) : '') +
+      the('Khấu hao', 'Đường thẳng theo tháng', kh) + the('Lịch sử', 'Cấp phát, mượn trả, bảo trì, đánh giá, kiểm kê, thanh lý', lichSuTS(ma)) +
       '</div><div class="luoi" style="align-content:start">' +
       the(a.nguoiSD ? (T === 'Đang cho mượn' ? 'Người đang mượn' : 'Người đang giữ') : 'Nơi để', '', giu) + the('Mã QR', '', qr) +
       (tt ? the('Thao tác', '', tt) : '') +
@@ -2265,6 +2348,7 @@ function thaoTacTS(a) {
   if (T === 'Đang sử dụng') { d('Thu hồi về kho', 'thuHoi', 'in'); d('Luân chuyển người dùng', 'luanChuyen', 'swap'); }
   if (T === 'Đang cho mượn' && S.muonMo[ma]) d('Nhận trả', 'nhanTra', 'in', { id: S.muonMo[ma].id });
   if (['Hỏng', 'Đang sửa chữa', 'Chờ thanh lý'].indexOf(T) >= 0 && (a.nguoiSD || a.phongBan)) d('Thu hồi về kho', 'thuHoi', 'in');
+  d('Đánh giá vòng đời tài sản', 'danhGiaTS', 'clipboard');
   d('Ghi bảo trì, sửa chữa', 'baoTri', 'wrench');
   if (T !== 'Đang cho mượn') d('Đổi tình trạng', 'doiTT', 'refresh');
   if (T !== 'Đang cho mượn') d('Thanh lý', 'thanhLy', 'trash');
@@ -2307,9 +2391,26 @@ ACT.kkNhanh = function (el) {
 };
 /* dấu "đã ký" cạnh link biên bản: dòng phiếu có bản đã ký (ảnh chụp / scan) */
 function daKy(r) { return r.banKy ? '<span class="bk-co" title="Đã có bản đã ký">' + ic('clip') + 'đã ký</span>' : ''; }
-function coLichSu(ma) { return ['gd', 'bt', 'mt', 'tl', 'kk'].some(function (t) { return S.d[t].some(function (r) { return r.ma === ma; }); }); }
+function coLichSu(ma) { return ['gd', 'bt', 'mt', 'tl', 'kk', 'dg'].some(function (t) { return (S.d[t] || []).some(function (r) { return r.ma === ma; }); }); }
+function lichSuDanhGiaTS(a) {
+  var ds = (S.d.dg || []).filter(function (r) { return r.ma === a.ma; }).sort(function (x, y) { return x.ngay < y.ngay ? 1 : x.ngay > y.ngay ? -1 : (String(x.id) < String(y.id) ? 1 : -1); });
+  if (!ds.length) return '<div class="mo">Chưa có lần đánh giá nào.' + (a.hetBHCanDanhGia ? ' Tài sản đã hết bảo hành — bấm <b>+ Đánh giá</b> để ghi nhận tình trạng sử dụng.' : '') + '</div>';
+  return '<div class="tl">' + ds.map(function (r) {
+    var cls = r.ketQua === 'Hoạt động tốt — Tiếp tục sử dụng' ? 'g' : (r.ketQua === 'Đề xuất thay thế' || r.ketQua === 'Đề xuất thanh lý') ? 'r' : 'y';
+    var meta = [r.nguoiDanhGia ? 'Người đánh giá: ' + esc(r.nguoiDanhGia) : '', r.ngayTiep ? 'Đánh giá tiếp: ' + ngay(r.ngayTiep) : '', r.chiPhiThayThe != null ? 'Chi phí TT dự kiến: ' + tien(r.chiPhiThayThe) + 'đ' : '', r.ngayThayThe ? 'Ngày dự kiến TT: ' + ngay(r.ngayThayThe) : ''].filter(String).join(' · ');
+    return '<div class="tl-i ' + cls + '"><div class="tl-d">' + ngay(r.ngay) + ' · <span class="mo">' + esc(r.id) + '</span>' +
+      (coQuyenAct('xoaDG') ? ' <button type="button" class="lk" style="margin-left:8px;color:var(--red)" data-act="xoaDG" data-id="' + esc(r.id) + '" data-ma="' + esc(a.ma) + '">Xoá</button>' : '') + '</div>' +
+      '<div class="tl-t">' + bdc(r.ketQua, lcDgMau(r.ketQua)) + '</div>' +
+      '<div class="tl-x">' + (meta ? '<div>' + meta + '</div>' : '') + (r.ghiChu ? '<div class="mo" style="margin-top:2px">' + esc(r.ghiChu) + '</div>' : '') + '</div></div>';
+  }).join('') + '</div>';
+}
 function lichSuTS(ma) {
   var ds = [], d = S.d;
+  (d.dg || []).forEach(function (r) {
+    if (r.ma !== ma) return;
+    ds.push({ n: r.ngay, k: r.taoLuc, c: r.ketQua === 'Hoạt động tốt — Tiếp tục sử dụng' ? 'g' : (r.ketQua === 'Đề xuất thay thế' || r.ketQua === 'Đề xuất thanh lý') ? 'r' : 'y',
+      t: 'Đánh giá: ' + esc(r.ketQua), x: [r.nguoiDanhGia ? 'Người ĐG: ' + esc(r.nguoiDanhGia) : '', r.ngayTiep ? 'Kỳ tiếp: ' + ngay(r.ngayTiep) : '', r.ghiChu ? esc(r.ghiChu) : ''].filter(String).join(' · ') });
+  });
   d.gd.forEach(function (r) {
     if (r.ma !== ma) return;
     ds.push({ n: r.ngay, k: r.taoLuc, c: r.loai === 'Thu hồi' ? 'y' : '', t: r.loai, x: (r.loai === 'Thu hồi' ? 'Từ ' + (r.nguoiGiao ? nvLink(r.nguoiGiao) : 'không rõ') + ' về ' + esc(r.viTri || 'kho') : 'Cho ' + (r.nguoiNhan ? nvLink(r.nguoiNhan) : esc(r.phongBan)) + (r.phongBan && r.nguoiNhan ? ' · ' + esc(r.phongBan) : '')) +
@@ -2390,10 +2491,17 @@ function moTS(ma) {
       fi({ n: 'serial', l: 'Số serial', v: a.serial }) +
       (moi ? fi({ n: 'soLuong', l: 'Số lượng', v: 1, t: 'number', bb: 1, goi: '1–50 tài sản/lần. Nguyên giá bên dưới là giá của một tài sản; nhiều tài sản thì nhập serial riêng trong bảng.' }).replace('step="any"', 'step="1" min="1" max="50"') : '')) +
     fcard('Mua sắm và khấu hao',
-      '<div class="fg2">' + fi({ n: 'ngayMua', l: 'Ngày mua', v: a.ngayMua, t: 'date', bb: 1 }) + fi({ n: 'nhaCungCap', l: 'Nhà cung cấp', v: a.nhaCungCap, list: 'dl-ncc' }) + '</div>' +
-      '<div class="fg2">' + fi({ n: 'nguyenGia', l: 'Nguyên giá (đ)', v: a.nguyenGia || '', t: 'tien', ph: '0' }) + fi({ n: 'thoiGianKH', l: 'Khấu hao (năm)', v: a.thoiGianKH, t: 'number', goi: 'Để 0 nếu không khấu hao' }) + '</div>' +
-      fi({ n: 'hanBH', l: 'Hạn bảo hành', v: a.hanBH, t: 'date', nhanh: [['12 tháng', ''], ['24 tháng', ''], ['36 tháng', '']], id: 'f-bh' }) +
+      '<div class="fg2">' + fi({ n: 'ngayMua', l: 'Ngày mua', v: a.ngayMua, t: 'date', bb: 1 }) + fi({ n: 'ngaySuDung', l: 'Ngày đưa vào sử dụng', v: a.ngaySuDung, t: 'date' }) + '</div>' +
+      '<div class="fg2">' + fi({ n: 'nhaCungCap', l: 'Nhà cung cấp', v: a.nhaCungCap, list: 'dl-ncc' }) + fi({ n: 'nguyenGia', l: 'Nguyên giá (đ)', v: a.nguyenGia || '', t: 'tien', ph: '0' }) + '</div>' +
+      fi({ n: 'thoiGianKH', l: 'Khấu hao (năm)', v: a.thoiGianKH, t: 'number', goi: 'Để 0 nếu không khấu hao' }) +
       dl('dl-ncc', uniq(dm.nhaCungCap.concat(S.d.ts.map(function (x) { return x.nhaCungCap; }))))) +
+    fcard('Vòng đời & bảo hành',
+      '<div class="fg2">' + fi({ n: 'baoHanhThang', l: 'Thời hạn bảo hành (tháng)', v: a.baoHanhThang != null ? a.baoHanhThang : '', t: 'number', ph: 'Để trống nếu chưa có' }) +
+      fi({ n: 'hanBH', l: 'Ngày hết bảo hành', v: a.hanBH, t: 'date', nhanh: [['12 tháng', ''], ['24 tháng', ''], ['36 tháng', '']], id: 'f-bh' }) + '</div>' +
+      '<div class="fg2">' + fi({ n: 'tuoiThoNam', l: 'Thời gian sử dụng dự kiến (năm)', v: a.tuoiThoNam != null ? a.tuoiThoNam : '', t: 'number', ph: 'Để trống dùng mặc định nhóm', goi: '<span id="goiTuoiThoNhom"></span>' }) +
+      fi({ n: 'ngayThayThe', l: 'Ngày dự kiến thay thế', v: a.ngayThayThe, t: 'date', goi: 'Để trống sẽ tự tính nếu có ngày sử dụng và thời gian sử dụng dự kiến' }) + '</div>' +
+      '<div class="fg2">' + fi({ n: 'chiPhiThayThe', l: 'Chi phí thay thế dự kiến (đ)', v: a.chiPhiThayThe != null ? a.chiPhiThayThe : '', t: 'tien', ph: '0' }) +
+      fi({ n: 'ngayDanhGiaTiep', l: 'Ngày đánh giá tiếp theo', v: a.ngayDanhGiaTiep, t: 'date' }) + '</div>') +
     fcard('Khác',
       (moi ? fi({ n: 'viTri', l: 'Vị trí cất', v: a.viTri, list: 'dl-vt', goi: 'Tài sản mới vào kho, cấp phát sau' }) : '') +
       fi({ n: 'ngayBTTiep', l: 'Ngày bảo trì tiếp theo', v: a.ngayBTTiep, t: 'date' }) +
@@ -2420,12 +2528,16 @@ function moTS(ma) {
     } catch (e) { khoaMaLo = ''; maLo = []; x.innerHTML = '<div class="loi on">' + esc(e.message) + '</div>'; }
   }
   moDr({ t: moi ? 'Thêm tài sản' : 'Sửa tài sản', s: moi ? 'Tài sản mới vào kho với tình trạng Trong kho' : esc(a.ma) + ' · ' + esc(a.ten), body: body, nut: moi ? 'Thêm tài sản' : 'Lưu thay đổi',
-    sau: function () { capNhatNhanhBH(); veAnhDr(); if (moi) veLo(); },
+    sau: function () { capNhatNhanhBH(); capNhatGoiYTuoiTho(); veAnhDr(); if (moi) veLo(); },
     doi: function (el) {
       if (dangLuuLo) return;
       if (moi && el.hasAttribute('data-lo-ts-serial')) { serialLo[Number(el.getAttribute('data-lo-ts-serial'))] = el.value; return; }
-      if (moi && el.name === 'loai') { var m = $('#drf [name=ma]'); try { m.value = maGoiY(el.value); } catch (e) { m.value = ''; bao(e.message, true); } }
-      if (el.name === 'ngayMua') capNhatNhanhBH();
+      if (el.name === 'loai') {
+        if (moi) { var m = $('#drf [name=ma]'); try { m.value = maGoiY(el.value); } catch (e) { m.value = ''; bao(e.message, true); } }
+        capNhatGoiYTuoiTho();
+      }
+      if (el.name === 'ngayMua' || el.name === 'ngaySuDung') { capNhatNhanhBH(); capNhatNgayBHTheoThang(el.name); }
+      if (el.name === 'baoHanhThang') capNhatNgayBHTheoThang('baoHanhThang');
       if (moi) veLo();
     },
     luu: function (v) {
@@ -2467,10 +2579,79 @@ function moTS(ma) {
   };
 }
 function capNhatNhanhBH() {
-  var m = $('#drf [name=ngayMua]'); if (!m) return;
+  var m = $('#drf [name=ngaySuDung]') && $('#drf [name=ngaySuDung]').value ? $('#drf [name=ngaySuDung]') : $('#drf [name=ngayMua]');
+  if (!m) return;
   var b = $$('#drf .nhanh button[data-f="hanBH"]');
   [12, 24, 36].forEach(function (n, i) { if (b[i]) b[i].dataset.x = m.value ? congThang(m.value, n) : ''; });
 }
+function capNhatNgayBHTheoThang(src) {
+  var t = $('#drf [name=baoHanhThang]'), h = $('#drf [name=hanBH]');
+  var base = ($('#drf [name=ngaySuDung]') && $('#drf [name=ngaySuDung]').value) || ($('#drf [name=ngayMua]') && $('#drf [name=ngayMua]').value) || '';
+  if (!t || !h || !base) return;
+  if (src === 'baoHanhThang' && t.value !== '' && Number(t.value) >= 0) h.value = congThang(base, Math.round(Number(t.value)));
+}
+function capNhatGoiYTuoiTho() {
+  var g = $('#goiTuoiThoNhom'), lo = $('#drf [name=loai]'); if (!g || !lo) return;
+  var def = (S.d.caiDat.tuoiThoNhom || {})[lo.value];
+  g.textContent = def ? 'Mặc định nhóm "' + lo.value + '": ' + def + ' năm (để trống để dùng mặc định, hoặc nhập riêng)' : 'Nhóm "' + (lo.value || '') + '" chưa đặt mặc định — để trống nếu chưa xác định';
+}
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('#drf .nhanh button[data-f="hanBH"]');
+  if (!b) return;
+  var m = /(\d+)\s*tháng/.exec(b.textContent || ''), t = $('#drf [name=baoHanhThang]');
+  if (m && t) t.value = m[1];
+});
+
+/* ---------- đánh giá vòng đời tài sản ---------- */
+ACT.danhGiaTS = function (el) {
+  var a = S.ix.ts[el.dataset.ma]; if (!a) return;
+  var kqs = S.d.dgKq || ['Hoạt động tốt — Tiếp tục sử dụng', 'Cần bảo trì, sửa chữa', 'Xuống cấp — Cần theo dõi', 'Đề xuất thay thế', 'Đề xuất thanh lý'];
+  var today = hn();
+  var tomTat = [
+    a.ngaySuDung ? 'Đưa vào SD: ' + ngay(a.ngaySuDung) : '',
+    a.hanBH ? 'Hạn BH: ' + ngay(a.hanBH) + (a.conBH < 0 ? ' (đã hết)' : '') : 'Chưa có hạn BH',
+    a.ngayThayTheDuKien ? 'Dự kiến thay thế: ' + ngay(a.ngayThayTheDuKien) : '',
+    a.ngayDanhGiaCuoi ? 'Đánh giá gần nhất: ' + ngay(a.ngayDanhGiaCuoi) + ' (' + a.ketQuaDanhGia + ')' : 'Chưa từng đánh giá'
+  ].filter(String).join(' · ');
+  var body = '<div class="xem">' + esc(tomTat) + '</div>' +
+    fcard('Kết quả đánh giá', '<input type="hidden" name="ketQua" value="">' + kqs.map(function (k) {
+      return '<label class="optb" style="margin-bottom:8px"><input type="radio" name="_dgkq" value="' + esc(k) + '" data-act="chonDG">' + bdc(k, lcDgMau(k)) + '</label>';
+    }).join('')) +
+    fcard('Thông tin đánh giá',
+      '<div class="fg2">' + fi({ n: 'ngay', l: 'Ngày đánh giá', v: today, t: 'date', bb: 1 }) +
+      fi({ n: 'nguoiDanhGia', l: 'Người đánh giá', v: (S.me && S.me.name) || '', list: 'dl-dg-nv', bb: 1 }) + '</div>' +
+      fi({ n: 'ngayTiep', l: 'Ngày đánh giá tiếp theo', v: '', t: 'date', nhanh: [['6 tháng', congThang(today, 6)], ['12 tháng', congThang(today, 12)]], goi: 'Sau khi đánh giá tiếp tục sử dụng, cảnh báo hết bảo hành sẽ được xử lý và chỉ nhắc lại khi đến ngày này' }) +
+      '<div id="dgThayTheBox" style="display:none;margin-top:8px;padding-top:10px;border-top:1px solid var(--line2)"><div class="fg2">' +
+      fi({ n: 'chiPhiThayThe', l: 'Chi phí thay thế dự kiến (đ)', v: a.chiPhiThayThe != null ? a.chiPhiThayThe : '', t: 'tien', ph: '0' }) +
+      fi({ n: 'ngayThayThe', l: 'Ngày dự kiến thay thế', v: a.ngayThayTheDuKien || '', t: 'date' }) + '</div></div>' +
+      fi({ n: 'ghiChu', l: 'Ghi chú đánh giá', t: 'area', ph: 'Hiện trạng hoạt động, lý do tiếp tục sử dụng / bảo trì / đề xuất thay thế…' }) +
+      dl('dl-dg-nv', S.d.nv.map(function (n) { return n.hoTen; })));
+  moDr({ t: 'Đánh giá tài sản', s: esc(a.ma) + ' · ' + esc(a.ten), body: body, nut: 'Lưu đánh giá',
+    doi: function (inp) {
+      if (inp.name === 'ngay') {
+        var b = $$('#drf .nhanh button[data-f="ngayTiep"]');
+        [6, 12].forEach(function (n, i) { if (b[i]) b[i].dataset.x = inp.value ? congThang(inp.value, n) : ''; });
+      }
+    },
+    luu: function (v) {
+      if (!v.ketQua) throw new Error('Chọn kết quả đánh giá');
+      if (!v.ngay) throw new Error('Chọn ngày đánh giá');
+      if (v.ngayTiep && v.ngayTiep < v.ngay) throw new Error('Ngày đánh giá tiếp theo phải từ ngày đánh giá trở đi');
+      return api('saveEvaluation', { ma: a.ma, ngay: v.ngay, ketQua: v.ketQua, nguoiDanhGia: v.nguoiDanhGia, ngayTiep: v.ngayTiep, chiPhiThayThe: v.chiPhiThayThe === '' ? null : v.chiPhiThayThe, ngayThayThe: v.ngayThayThe, ghiChu: v.ghiChu });
+    },
+    xong: function () { bao('Đã lưu đánh giá tài sản ' + a.ma); }
+  });
+};
+ACT.chonDG = function (el) {
+  $('#drf [name=ketQua]').value = el.value;
+  var box = $('#dgThayTheBox'); if (box) box.style.display = el.value === 'Đề xuất thay thế' ? '' : 'none';
+};
+ACT.xoaDG = function (el) {
+  var id = el.dataset.id, ma = el.dataset.ma;
+  hoi('Xoá bản ghi đánh giá ' + id + '?', 'Hệ thống sẽ tự tính lại đánh giá gần nhất của tài sản ' + ma + ' từ các lần đánh giá còn lại.', 'Xoá đánh giá', true).then(function (ok) {
+    if (ok) chay(el, 'deleteEvaluation', [id], 'Đã xoá bản ghi đánh giá ' + id);
+  });
+};
 
 /* ---------- đổi tình trạng ---------- */
 ACT.doiTT = function (el) {
@@ -3338,12 +3519,24 @@ VIEW['bao-cao'] = {
     if (arg) { f.tab = arg; f.lim = 0; S.route.arg = ''; } // tab theo đường dẫn chỉ áp một lần, bấm tab tay không bị đè lại
     var cur = f.tab || 'phong-ban';
     var h = ph({ crumb: 'Báo cáo', t: 'Báo cáo', s: 'Số liệu tính đến ngày ' + ngay(hn()) + ', không tính tài sản đã thanh lý trừ khi ghi rõ', a: nutExcel('xuatBC') + nut('Mở file dữ liệu', 'moSheet', { i: 'file' }) });
-    h += tabs('bao-cao', 'tab', [['phong-ban', 'Theo phòng ban'], ['loai', 'Theo loại'], ['khau-hao', 'Khấu hao'], ['bao-tri', 'Chi phí bảo trì'], ['bao-hanh', 'Bảo hành']], cur);
+    h += tabs('bao-cao', 'tab', [['phong-ban', 'Theo phòng ban'], ['loai', 'Theo loại'], ['khau-hao', 'Khấu hao'], ['bao-tri', 'Chi phí bảo trì'], ['bao-hanh', 'Bảo hành'], ['thay-the', 'Đề xuất thay thế']], cur);
     if (cur === 'khau-hao') {
       h += this.dauKH();
       h += '<div class="card"><div class="loc">' + oTim('bao-cao', 'Tìm tài sản') + chipSel('bao-cao', 'loai', 'Tất cả loại', uniq(S.d.ts.map(function (a) { return a.loai; }))) +
         chipSel('bao-cao', 'kh', 'Mọi tình trạng', [['dang', 'Đang khấu hao'], ['het', 'Đã khấu hao hết'], ['thieu', 'Thiếu thông tin'], ['tl', 'Đã thanh lý']]) +
         '<span class="dem-kq" id="demkq"></span></div><div id="ds">' + this.ds() + '</div></div>';
+    } else if (cur === 'thay-the') {
+      var allTT = S.d.tsThayTheAll || [];
+      var nams = uniq(allTT.map(function (r) { return r.namDuKien; }).filter(Boolean)).sort();
+      var pns = uniq((S.d.dsPhapNhan || []).map(function (x) { return x.ten; }).concat(allTT.map(function (r) { return r.phapNhan; }))).filter(Boolean);
+      var nhoms = uniq(allTT.map(function (r) { return r.loai; }).filter(Boolean));
+      var pbs = uniq(allTT.map(function (r) { return r.phongBan; }).filter(Boolean));
+      h += '<div class="card mb16"><div class="loc">' + oTim('bao-cao', 'Tìm mã, tên, người dùng, ghi chú') +
+        chipSel('bao-cao', 'namTT', 'Tất cả năm', nams) +
+        chipSel('bao-cao', 'pnTT', 'Tất cả pháp nhân', pns) +
+        chipSel('bao-cao', 'loaiTT', 'Tất cả nhóm TS', nhoms) +
+        chipSel('bao-cao', 'pbTT', 'Tất cả phòng ban', pbs) +
+        '<span class="dem-kq" id="demkq"></span></div></div><div id="ds">' + this.ds() + '</div>';
     }
     else h += '<div id="ds">' + this.ds() + '</div>';
     return h;
@@ -3460,6 +3653,51 @@ VIEW['bao-cao'] = {
         '<div class="luoi g2">' + the('Theo loại bảo trì', 'Năm ' + nam, loaiBT.length ? cotNgang(loaiBT) : trong('Chưa có lần bảo trì nào trong năm')) +
         the('Theo đơn vị thực hiện', 'Năm ' + nam, donVi.length ? cotNgang(donVi, '#5E94CA') : trong('Chưa có lần bảo trì nào trong năm')) + '</div>';
     }
+    if (cur === 'thay-the') {
+      var rowsTT = dsThayTheLoc();
+      var tongCP = tong(rowsTT, function (r) { return r.chiPhiThayThe; });
+      var coDuToan = rowsTT.filter(function (r) { return r.chiPhiThayThe != null && r.chiPhiThayThe > 0; }).length;
+      var soPN = uniq(rowsTT.map(function (r) { return r.phapNhan; }).filter(Boolean)).length;
+      var soPB = uniq(rowsTT.map(function (r) { return r.phongBan || 'Chưa phân bổ'; })).length;
+      setTimeout(function () { var x = $('#demkq'); if (x) x.textContent = rowsTT.length + ' tài sản đề xuất thay thế · dự kiến ' + tien(tongCP) + 'đ'; }, 0);
+      var gomNhom = {}, gomDV = {};
+      rowsTT.forEach(function (r) {
+        var nk2 = r.loai || 'Chưa phân loại';
+        gomNhom[nk2] = gomNhom[nk2] || { t: nk2, n: 0, cp: 0 };
+        gomNhom[nk2].n++; gomNhom[nk2].cp += Number(r.chiPhiThayThe) || 0;
+        var dk2 = (r.phapNhan || '') + '||' + (r.phongBan || 'Chưa phân bổ');
+        gomDV[dk2] = gomDV[dk2] || { pn: r.phapNhan || '', pb: r.phongBan || 'Chưa phân bổ', n: 0, cp: 0 };
+        gomDV[dk2].n++; gomDV[dk2].cp += Number(r.chiPhiThayThe) || 0;
+      });
+      var listNhom = Object.keys(gomNhom).map(function (k) { return gomNhom[k]; }).sort(function (a, b) { return b.cp - a.cp || b.n - a.n; });
+      var listDV = Object.keys(gomDV).map(function (k) { return gomDV[k]; }).sort(function (a, b) { return b.cp - a.cp || b.n - a.n; });
+      return '<div class="luoi g4 mb16">' +
+        stat({ l: 'Đề xuất thay thế', v: rowsTT.length, s: 'Theo bộ lọc đang chọn', i: 'refresh', mau: rowsTT.length ? 'c-red' : 'c-gray' }) +
+        stat({ l: 'Chi phí thay thế dự kiến', v: tienGon(tongCP), nho: 1, s: tien(tongCP) + 'đ', i: 'money', mau: 'c-orange' }) +
+        stat({ l: 'Đã có dự toán chi phí', v: coDuToan + '/' + rowsTT.length, s: (rowsTT.length - coDuToan) + ' tài sản chưa nhập dự toán', i: 'chart', mau: 'c-blue' }) +
+        stat({ l: 'Pháp nhân / Phòng ban', v: soPN + ' / ' + soPB, s: 'Đơn vị có nhu cầu thay thế', i: 'box', mau: 'c-purple' }) + '</div>' +
+        '<div class="luoi g2 mb16">' +
+        the('Tổng hợp theo nhóm tài sản', 'Phục vụ lập kế hoạch mua sắm', listNhom.length ? bang([
+          { t: 'Nhóm tài sản', cls: 'chinh', f: function (r) { return '<b>' + esc(r.t) + '</b>'; } },
+          { t: 'Số lượng', cls: 'so', f: function (r) { return r.n; } },
+          { t: 'Chi phí dự kiến', cls: 'so', f: function (r) { return '<b>' + tien(r.cp) + '</b>'; } }
+        ], listNhom, { view: 'bao-cao-tt-nhom' }) : trong('Chưa có tài sản đề xuất thay thế')) +
+        the('Tổng hợp theo pháp nhân & phòng ban', '', listDV.length ? bang([
+          { t: 'Pháp nhân', cls: 'chinh', f: function (r) { return esc(r.pn); } },
+          { t: 'Phòng ban', f: function (r) { return esc(r.pb); } },
+          { t: 'Số lượng', cls: 'so', f: function (r) { return r.n; } },
+          { t: 'Chi phí dự kiến', cls: 'so', f: function (r) { return '<b>' + tien(r.cp) + '</b>'; } }
+        ], listDV, { view: 'bao-cao-tt-dv' }) : trong('Chưa có tài sản đề xuất thay thế')) + '</div>' +
+        '<div class="card"><div class="card-h"><div><div class="card-t">Danh sách tài sản đề xuất thay thế</div><div class="card-s">Bấm Xuất Excel ở góc trên để tải kế hoạch mua sắm (3 sheet)</div></div></div>' + bang([
+          { t: 'Tài sản', cls: 'chinh', f: function (r) { return '<div class="ts-ten">' + esc(r.ten) + '</div><div class="ts-ma">' + esc(r.ma) + (r.loai ? ' · ' + esc(r.loai) : '') + '</div>'; } },
+          { t: 'Pháp nhân / Phòng ban', cls: 'an-dt', f: function (r) { return esc(r.phapNhan) + '<div class="mo">' + esc(r.phongBan || 'Chưa phân bổ') + (r.nguoiSDTen ? ' · ' + esc(r.nguoiSDTen) : '') + '</div>'; } },
+          { t: 'Ngày SD / Hạn BH', cls: 'an-dt', f: function (r) { return (r.ngaySuDung ? 'SD: ' + ngay(r.ngaySuDung) : '<span class="mo">Chưa có ngày SD</span>') + '<div class="mo">' + (r.hanBH ? 'BH: ' + ngay(r.hanBH) : 'Chưa có hạn BH') + '</div>'; } },
+          { t: 'Dự kiến thay thế', f: function (r) { return r.ngayThayTheDuKien ? '<b>' + ngay(r.ngayThayTheDuKien) + '</b><div class="mo">Năm ' + esc(r.namDuKien) + '</div>' : '<span class="mo">Chưa đặt ngày</span>'; } },
+          { t: 'Đánh giá gần nhất', cls: 'an-dt', f: function (r) { return ngay(r.ngayDanhGiaCuoi) + (r.nguoiDanhGia ? '<div class="mo">' + esc(r.nguoiDanhGia) + '</div>' : ''); } },
+          { t: 'Chi phí dự kiến', cls: 'so', f: function (r) { return r.chiPhiThayThe != null ? '<b>' + tien(r.chiPhiThayThe) + '</b>' : '<span class="mo">Chưa dự toán</span>'; } },
+          { t: 'Ghi chú', cls: 'an-dt', f: function (r) { return esc(r.ghiChuDanhGia || r.ghiChu || ''); } }
+        ], rowsTT, { go: function (r) { return r.cungDonVi ? 'ts/' + r.ma : ''; }, view: 'bao-cao', trong: 'Chưa có tài sản nào được đánh giá Đề xuất thay thế theo bộ lọc này', icTrong: 'refresh' }) + '</div>';
+    }
     // bảo hành: sắp hết lên đầu, rồi còn bảo hành, cuối cùng đã hết (hết gần nhất trước)
     var bh = S.d.ts.filter(function (a) { return conQL(a) && a.hanBH; }), nBH = S.d.caiDat.baoTruocBH;
     var nhomBH = function (a) { return a.conBH < 0 ? 'het' : a.conBH <= nBH ? 'sap' : 'con'; };
@@ -3493,11 +3731,38 @@ function khNam(a, y) { return khDen(a, y + '-12-31') - khDen(a, (y - 1) + '-12-3
 /* Tình trạng khấu hao của một tài sản: dang | het | thieu | tl */
 function ttKH(a) { return a.tinhTrang === TL ? 'tl' : !a.tongThangKH || !a.ngayMua || !Number(a.nguyenGia) ? 'thieu' : a.hetKH ? 'het' : 'dang'; }
 ACT.locKH = function (el) { var f = F('bao-cao'); f.kh = f.kh === el.dataset.x ? '' : el.dataset.x; f.lim = 0; render(); };
+function dsThayTheLoc() {
+  var f = F('bao-cao');
+  return (S.d.tsThayTheAll || []).filter(function (r) {
+    return (!f.namTT || r.namDuKien === f.namTT) &&
+      (!f.pnTT || r.phapNhan === f.pnTT) &&
+      (!f.loaiTT || r.loai === f.loaiTT) &&
+      (!f.pbTT || r.phongBan === f.pbTT) &&
+      khop(f.q, [r.ma, r.ten, r.loai, r.phapNhan, r.phongBan, r.nguoiSDTen, r.nguoiSD, r.ghiChuDanhGia, r.ghiChu]);
+  });
+}
 /* Xuất Excel đúng bảng đang xem (mọi dòng, không chỉ phần đang hiện): mỗi bảng một sheet, số tiền giữ dạng số */
 ACT.xuatBC = function (el) {
-  var f = F('bao-cao'), cur = f.tab || 'phong-ban', ten = { 'phong-ban': 'Theo phong ban', loai: 'Theo loai', 'khau-hao': 'Khau hao', 'bao-tri': 'Chi phi bao tri', 'bao-hanh': 'Bao hanh' }[cur];
+  var f = F('bao-cao'), cur = f.tab || 'phong-ban', ten = { 'phong-ban': 'Theo phong ban', loai: 'Theo loai', 'khau-hao': 'Khau hao', 'bao-tri': 'Chi phi bao tri', 'bao-hanh': 'Bao hanh', 'thay-the': 'Ke hoach thay the tai san' }[cur];
   var soVN = /^[+-]?\d{1,3}(\.\d{3})*$/, ds = [];
-  if (cur === 'bao-tri') { // tab biểu đồ: dựng bảng số liệu theo tháng và theo tài sản
+  if (cur === 'thay-the') {
+    var rowsTT = dsThayTheLoc();
+    if (!rowsTT.length) { bao('Không có tài sản đề xuất thay thế để xuất', true); return; }
+    var tongCP = tong(rowsTT, function (r) { return r.chiPhiThayThe; });
+    var chiTiet = [['STT', 'Mã tài sản', 'Tên tài sản', 'Nhóm tài sản', 'Pháp nhân', 'Phòng ban', 'Người sử dụng', 'Ngày đưa vào sử dụng', 'Hạn bảo hành', 'Thời gian SD dự kiến (năm)', 'Ngày dự kiến thay thế', 'Năm dự kiến', 'Ngày đánh giá gần nhất', 'Người đánh giá', 'Chi phí thay thế dự kiến (đ)', 'Ghi chú']]
+      .concat(rowsTT.map(function (r, idx) {
+        return [idx + 1, r.ma, r.ten, r.loai || '', r.phapNhan || '', r.phongBan || '', r.nguoiSDTen || '', ngay(r.ngaySuDung), ngay(r.hanBH), r.tuoiThoHieuLuc != null ? r.tuoiThoHieuLuc : '', ngay(r.ngayThayTheDuKien), r.namDuKien || '', ngay(r.ngayDanhGiaCuoi), r.nguoiDanhGia || '', r.chiPhiThayThe != null ? r.chiPhiThayThe : '', r.ghiChuDanhGia || r.ghiChu || ''];
+      }))
+      .concat([['', '', 'TỔNG CỘNG', '', '', '', '', '', '', '', '', '', '', '', tongCP, rowsTT.length + ' tài sản']]);
+    var gN = {}, gD = {};
+    rowsTT.forEach(function (r) {
+      var k1 = r.loai || 'Chưa phân loại'; gN[k1] = gN[k1] || [k1, 0, 0]; gN[k1][1]++; gN[k1][2] += Number(r.chiPhiThayThe) || 0;
+      var k2 = (r.phapNhan || '') + '||' + (r.phongBan || 'Chưa phân bổ'); gD[k2] = gD[k2] || [r.phapNhan || '', r.phongBan || 'Chưa phân bổ', 0, 0]; gD[k2][2]++; gD[k2][3] += Number(r.chiPhiThayThe) || 0;
+    });
+    var sN = [['Nhóm tài sản', 'Số lượng', 'Chi phí thay thế dự kiến (đ)']].concat(Object.keys(gN).map(function (k) { return gN[k]; }).sort(function (a, b) { return b[2] - a[2]; })).concat([['TỔNG CỘNG', rowsTT.length, tongCP]]);
+    var sD = [['Pháp nhân', 'Phòng ban', 'Số lượng', 'Chi phí thay thế dự kiến (đ)']].concat(Object.keys(gD).map(function (k) { return gD[k]; }).sort(function (a, b) { return b[3] - a[3]; })).concat([['TỔNG CỘNG', '', rowsTT.length, tongCP]]);
+    ds = [['De xuat thay the', chiTiet], ['Tong hop theo nhom', sN], ['Tong hop theo don vi', sD]];
+  } else if (cur === 'bao-tri') { // tab biểu đồ: dựng bảng số liệu theo tháng và theo tài sản
     var nam = f.nam || hn().slice(0, 4), bt = S.d.bt.filter(function (r) { return r.ngay.slice(0, 4) === nam; }), thang = [], ts = {};
     for (var i = 1; i <= 12; i++) { var k = nam + '-' + String(i).padStart(2, '0'), x = bt.filter(function (r) { return r.ngay.slice(0, 7) === k; }); thang.push(['Tháng ' + i + '/' + nam, x.length, tong(x, function (r) { return r.chiPhi; })]); }
     bt.forEach(function (r) { var o = ts[r.ma] = ts[r.ma] || [r.ma, tenTS(r.ma), 0, 0]; o[2]++; o[3] += Number(r.chiPhi) || 0; });
@@ -3625,8 +3890,24 @@ VIEW['danh-muc'] = {
         }).join('') : '<span class="mo">Chưa có mục nào</span>') + '</div>' +
         '<div style="display:flex;gap:8px"><input class="fi" placeholder="Thêm mục mới" data-dm="' + x[0] + '" style="height:38px"><button type="button" class="btn btn-s btn-sm" style="height:38px" data-act="dmThem" data-k="' + x[0] + '">' + ic('plus') + '<span>Thêm</span></button></div>');
     }).join('') + '</div>';
+    var ttn = S.d.caiDat.tuoiThoNhom || {}, loaiList = S.dmSua.loai || [];
+    h += '<div class="mt16">' + the('Thời gian sử dụng dự kiến mặc định theo nhóm tài sản', 'Áp dụng làm mặc định khi tài sản có Ngày đưa vào sử dụng và chưa nhập thời hạn riêng. Để trống nếu không áp dụng mặc định cho nhóm.',
+      '<div class="bang-wrap"><table class="bang" data-ksb-model-page><thead><tr><th>Nhóm tài sản</th><th style="width:220px">Thời gian sử dụng mặc định (năm)</th></tr></thead><tbody>' +
+      (loaiList.length ? loaiList.map(function (nh) {
+        var val = ttn[nh] != null ? ttn[nh] : '';
+        return '<tr><td><b>' + esc(nh) + '</b></td><td><input class="fi" type="number" step="0.5" min="0.5" max="100" placeholder="Chưa thiết lập" data-ttn="' + esc(nh) + '" value="' + esc(val) + '" style="height:36px"></td></tr>';
+      }).join('') : '<tr><td colspan="2" class="mo">Chưa có nhóm tài sản nào.</td></tr>') +
+      '</tbody></table></div>', nut('Lưu thời hạn theo nhóm', 'luuTuoiThoNhom', { k: 'btn-p', i: 'check', sm: 1 })) + '</div>';
     return h;
   }
+};
+ACT.luuTuoiThoNhom = function (el) {
+  var out = {};
+  $$('input[data-ttn]').forEach(function (inp) {
+    var v = String(inp.value || '').trim();
+    if (v !== '') out[inp.dataset.ttn] = Number(v);
+  });
+  chay(el, 'saveGroupLifespan', [out], 'Đã lưu thời gian sử dụng dự kiến mặc định theo nhóm tài sản');
 };
 ACT.dmXoa = function (el) { S.dmSua[el.dataset.k].splice(Number(el.dataset.i), 1); render(); };
 ACT.dmThem = function (el) {
@@ -3697,7 +3978,7 @@ VIEW['cai-dat'] = {
       the('Mã QR', 'Tạo mã QR bằng dịch vụ hiện có của QLNS', fi({ n: 'qr', l: 'Đường dẫn dịch vụ', v: c.qr, goi: 'Sử dụng mã QR của QLNS-KSB; giữ đúng đơn vị và mã tài sản.' }) +
         '<div class="xem" style="margin-bottom:0">Link web app: ' + (S.d.url ? '<b style="word-break:break-all">' + esc(S.d.url) + '</b>' : '<b>chưa triển khai</b>') + '</div>') +
       the('Dữ liệu', 'Dữ liệu lưu tại D1 của QLNS-KSB', '<div class="kv" style="grid-template-columns:1fr 1fr;margin-bottom:14px">' + kv('Phiên bản', esc(a.ten + ' ' + a.phienBan)) + kv('Nhà phát triển', esc(a.thuongHieu)) + '</div>' +
-        '' + ' ' + nut('Nhật ký thao tác', 'go:nhat-ky', { i: 'list' }) +
+        '' + ' ' + nut('Nhật ký thao tác', 'go:nhat-ky', { i: 'list' }) + ' ' + nut('Thời hạn sử dụng theo nhóm', 'go:danh-muc', { i: 'cal' }) +
         (S.d.cheDo === 'xem-thu' && S.d.laChu ? ' ' + nut('Nạp lại dữ liệu mẫu', 'napLaiMau', { i: 'refresh' }) : '')) +
       '</div></form>';
     return h;
@@ -4128,6 +4409,7 @@ function giaiMa(buf) {
   catch (e) { try { return new TextDecoder('windows-1258').decode(buf); } catch (e2) { return new TextDecoder('utf-8').decode(buf); } }
 }
 function napXLSX() {
+  if (!window.XLSX && parent && parent.XLSX) window.XLSX = parent.XLSX;
   if (window.XLSX) return Promise.resolve();
   return new Promise(function (res, rej) {
     var s = document.createElement('script');
@@ -5198,6 +5480,7 @@ ACT.mauLuu = function (el) {
 
 <script>function portSourceOverview(){    var d = S.d, ql = d.ts.filter(conQL), cb = canhBao(), dem = demTheo(ql, function (a) { return a.tinhTrang; });
     var xuLy = (dem['Hỏng'] || 0) + (dem['Đang sửa chữa'] || 0) + (dem['Thất lạc'] || 0) + (dem['Chờ thanh lý'] || 0);
+    var curCb = (F('tai-san').cb || '');
     var h = '';
     h += '<div class="luoi g5 mb16">' +
       stat({ l: 'Đang quản lý', v: ql.length, s: 'Đã thanh lý ' + (d.ts.length - ql.length), i: 'box', go: 'tai-san/ql' }) +
@@ -5206,7 +5489,18 @@ ACT.mauLuu = function (el) {
       stat({ l: 'Cần xử lý', v: xuLy, s: 'Hỏng, sửa, thất lạc, chờ thanh lý', i: 'alert', mau: xuLy ? 'c-red' : 'c-gray', go: 'tai-san/xu-ly' }) +
       stat({ l: 'Giá trị còn lại', v: tienGon(tong(ql, function (a) { return a.gtcl; })), nho: 1, s: 'Nguyên giá ' + tienGon(tong(ql, function (a) { return a.nguyenGia; })), i: 'money', mau: 'c-orange', go: 'bao-cao' }) +
       '</div>';
-
+    var lcCards = LC_CB_META.map(function (m) {
+      var n = (cb[m[2]] || []).length, on = curCb === m[0];
+      var lbl = m[0] === 'bh-sap' ? 'Sắp hết bảo hành (≤ ' + (d.caiDat.baoTruocBH || 30) + ' ngày)' : m[1];
+      return '<button type="button" class="viec' + (on ? ' dang-loc' : '') + '" data-act="locCB" data-cb="' + m[0] + '" style="width:100%;border:1px solid ' + (on ? 'var(--accent)' : 'var(--line)') + ';border-radius:12px;padding:10px 12px;background:' + (on ? 'var(--soft)' : 'var(--card)') + ';text-align:left;cursor:pointer">' +
+        '<div class="viec-ic ' + (n ? m[4] : 'c-gray') + '">' + ic(m[3]) + '</div>' +
+        '<div style="min-width:0;flex:1"><div class="viec-t" style="font-size:13px">' + esc(lbl) + '</div><div class="viec-s" style="font-size:11.5px">' + esc(m[5]) + '</div></div>' +
+        '<div class="viec-n" style="color:' + (n ? 'var(--ink)' : 'var(--muted)') + '">' + n + '</div></button>';
+    }).join('');
+    h += '<div class="card mb16"><div class="card-h"><div><div class="card-t">Cảnh báo vòng đời tài sản</div><div class="card-s">Bấm vào từng chỉ tiêu để lọc danh sách tài sản tương ứng bên dưới</div></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' + (curCb ? '<button type="button" class="btn btn-s btn-sm" data-act="boLocCB">Bỏ lọc</button>' : '') +
+      (coQuyen('baocao') ? '<button type="button" class="btn btn-s btn-sm" data-go="bao-cao/thay-the">Báo cáo đề xuất thay thế</button>' : '') + '</div></div>' +
+      '<div class="luoi g5" style="padding:0 16px 16px">' + lcCards + '</div></div>';
 return h;}
 /* Integration seams only. All screens, forms and actions above are the KSB GAS source. */
 var PORT_ORIGIN=parent.location.origin;
