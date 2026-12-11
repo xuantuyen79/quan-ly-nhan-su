@@ -1,3 +1,4 @@
+import { kskCan } from './ksb-ksk.js';
 // Authorization mapping for upstream CORE additions. Existing roles and accounts are never modified.
 const fields = [
   [['bn'], ['bcnn']],
@@ -28,6 +29,7 @@ function stable(v) {
   return '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+stable(v[k])).join(',')+'}';
 }
 export function coreDocumentAllowed(scope,rec,editing=false) {
+  if (rec && rec.kho === 'ksk') return kskCan(scope, editing);
   const mod=rec && ({bn:'bcnn',bnmau:'bcnn',bhtk:'bhtg'})[rec.kho];
   return !mod || (editing ? write(scope,[mod]) : read(scope,[mod]));
 }

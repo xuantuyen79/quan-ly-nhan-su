@@ -1,4 +1,4 @@
-import {Health,healthCan} from './ksb-health.js';
+import {kskLatest,kskCan,kskExpandPb} from './ksb-ksk.js';
 import {readReportValue} from './ksb-reports.js';
 import {familyRead,FAMILY_FIELD} from './ksb-family.js';
 const list=v=>Array.isArray(v)?v:[];
@@ -58,10 +58,10 @@ function sheet(name,records,mask,canMoney,canHD,allowHealth=false){
  // A sheet exists only for a stored group, without fabricated default values.
  return {name,cols:keys.map(t=>({t,w:Math.min(48,Math.max(16,Math.min(32,t.length+2),...rows.slice(0,200).map(r=>String(value(t,r[t],mask)??'').length+2)))})),rows:rows.map(r=>keys.map(k=>value(k,r[k],mask)))};
 }
-// Same selection as HRR.currentContract: latest effective-date order, signed by reference day.
+// Same selection as HRR.currentContract: latest effective-date (fallback signed date) order, signed by reference day.
 function currentContract(rows,asof){
- const d=s=>date(s)?Date.parse(s+'T00:00:00Z')/86400000:null,r=d(asof);
- return [...rows].sort((a,b)=>(d(a['Ngày hiệu lực'])||0)-(d(b['Ngày hiệu lực'])||0)).filter(h=>{const signed=d(h['Ngày ký'])??d(h['Ngày hiệu lực']);return signed===null||signed<=r;}).at(-1);
+ const d=s=>date(s)?Date.parse(s+'T00:00:00Z')/86400000:null,r=d(asof),k=h=>d(h['Ngày hiệu lực'])??d(h['Ngày ký'])??0;
+ return [...rows].sort((a,b)=>k(a)-k(b)).filter(h=>{const signed=d(h['Ngày ký'])??d(h['Ngày hiệu lực']);return signed===null||signed<=r;}).at(-1);
 }
 export function personnelWorkbook(units,selections,{asof,mask=true,scope}){
  const canHD=allowed(scope,'hd'),canMoney=allowed(scope,'bl'),summary=[],groups=new Map(),seen=new Set();
@@ -69,11 +69,11 @@ export function personnelWorkbook(units,selections,{asof,mask=true,scope}){
  for(const selected of selections){
   const u=units.find(u=>u.id===selected.unit);if(!u)fail('Công ty ngoài phạm vi được cấp.',403);
   const matches=list(u.data?.NV).filter(e=>String(e['Mã NV'])===selected.code);if(matches.length!==1)fail('Hồ sơ không còn duy nhất; tải lại danh sách trước khi xuất.',409);
-  const e=matches[0];if(scope.pb.length&&!scope.pb.some(pb=>fold(pb).trim()===fold(e['Phòng ban']).trim()))fail('Nhân viên ngoài phạm vi phòng ban được cấp.',403);
+  const e=matches[0];const allowedPbs=scope.pb.length?kskExpandPb(u,scope.pb):[];if(allowedPbs.length&&!allowedPbs.some(pb=>fold(pb).trim()===fold(e['Phòng ban']).trim()))fail('Nhân viên ngoài phạm vi phòng ban được cấp.',403);
   const composite=JSON.stringify([selected.unit,selected.code]);if(seen.has(composite))fail('Nhân viên bị chọn trùng trong cùng pháp nhân.',409);seen.add(composite);
   const identity={'Mã pháp nhân':u.id,'Mã NV':selected.code,'Họ và tên':e['Họ và tên']||'','Công ty':u.name||''};
   const row={...flat(e),...identity};delete row[FAMILY_FIELD];
-  if(healthCan(scope)){const health=Health.latest(u.data?.SK,selected.code,'',asof);row['Loại sức khỏe']=health?.['Loại sức khỏe']?'Loại '+health['Loại sức khỏe']:'';row['Ngày khám sức khỏe']=health?.['Ngày khám']||'';row['Bệnh viện/cơ sở khám sức khỏe']=health?.['Nơi khám']||'';}
+  if(kskCan(scope)){const health=kskLatest(u,selected.code,'',asof);row['Loại sức khỏe']=health?.loai?'Loại '+health.loai:'';row['Ngày khám sức khỏe']=health?.ngay||'';row['Bệnh viện/cơ sở khám sức khỏe']=health?.noi||'';}
   const hd=list(u.data?.HD).filter(h=>h['Mã NV']===selected.code);
   if(canHD){const h=currentContract(hd,asof);if(h)for(const [k,v]of Object.entries(flat(h)))if(!['Mã NV','Họ và tên'].includes(k))row['Hợp đồng hiện tại · '+k]=v;}
   const joined=e['Ngày vào làm'],left=e['Ngày nghỉ việc'],end=date(left)&&left<asof?left:asof;
@@ -95,7 +95,7 @@ export function personnelWorkbook(units,selections,{asof,mask=true,scope}){
   // Additional stored personnel tables (exclude attendance/payroll/account/asset stores).
   for(const [type,name]of [['LS','Lịch sử lương'],['QD','Quyết định nhân sự']])if(type!=='LS'||allowed(scope,'bl'))for(const r of list(u.data?.[type]).filter(r=>r['Mã NV']===selected.code)){add(name,{...flat(r),...identity});collectDetails(r,name,identity,add);}
  }
- return [sheet('Danh sách nhân sự tổng hợp',summary,mask,canMoney,canHD,healthCan(scope)),...[...groups].map(([name,rows])=>sheet(name,rows,mask,canMoney,canHD))];
+ return [sheet('Danh sách nhân sự tổng hợp',summary,mask,canMoney,canHD,kskCan(scope)),...[...groups].map(([name,rows])=>sheet(name,rows,mask,canMoney,canHD))];
 }
 export async function personnelExportAPI(db,scope,body,today){
  if(!scope||scope.none||!allowed(scope,'nv')||!allowed(scope,'xuat'))fail('Không có quyền xuất dữ liệu nhân sự.',403);
