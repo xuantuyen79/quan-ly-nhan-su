@@ -41,8 +41,8 @@ test('v1.0.11 Item 3: contractsOf & HR export fall back to Ngày ký when Ngày 
 });
 
 test('v1.0.11 Item 1 & 4 & 5: BN_MAU ksk fields, leave history UI, and PN without approved leave helpers', () => {
-  // 1. Version label 1.0.11 & BN_MAU placeholders
-  assert.match(adminHtml, /bản 1\.0\.11/);
+  // 1. Version label 1.0.11+ & BN_MAU placeholders
+  assert.match(adminHtml, /bản 1\.0\.(1[1-9]|[2-9]\d)/);
   assert.match(adminHtml, /\{\{ksk_l1\| \}\}/);
   assert.match(adminHtml, /\{\{ksk_nam_t\| \}\}/);
   assert.match(adminHtml, /\{\{ksk_cp\| \}\}/);

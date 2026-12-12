@@ -19,3 +19,23 @@ Follow this workflow for every upstream update:
 ## Admin feature authorization
 - Every new/integrated admin feature must declare its permission in the existing QLNS permission editor, gate menus/actions, and enforce the same permission and company/department scope in backend APIs.
 - Preserve assigned rights; never auto-grant new permissions or create a second authorization system. Test both allowed and denied accounts. A feature is complete only when business behavior and authorization both pass.
+
+## Upstream exclusion list (do not integrate)
+Apply this exclusion list automatically to all future upstream CORE updates unless the Product Owner explicitly reverses an item:
+
+### Previously excluded upstream areas
+- Upstream asset management / QLTS UI (keep KSB QLTS, asset lifecycle tracking, handovers, and Excel exports).
+- Upstream recruitment UI (keep KSB scope).
+- Upstream payroll/leave calculation or formula changes that alter KSB payroll/leave rules without explicit PO approval.
+- Automatic HR transfer / auto-mutation workflows by default.
+- Standalone upstream auth/department structures that conflict with KSB multi-company and permission scoping.
+
+### Excluded from upstream v1.0.12 onward (PO confirmed)
+1. **Tạm ứng lương** (app advance request, approval flow, auto-fill into payroll).
+2. **Kỷ luật lao động** (violation records, minutes, hearing notices, disciplinary decisions, profile discipline tab).
+3. **Chi phí hành chính, ngân sách và đề xuất mua sắm** (Hành chính menu group, expense ledger, annual budget, app purchase requests).
+4. **Chấm công 2 buổi – 4 lượt/ngày** (2-session / 4-punch daily attendance rule).
+5. **File Excel ví dụ bảng lương và trang giải thích công thức** (sample payroll workbook and formula guide page).
+
+### Protection rule
+- Never remove, overwrite, or regress equivalent KSB features when skipping excluded upstream items—especially GPS/Wi-Fi attendance & 2nd checkout, KSB payroll formulas, KSB Excel exports, QLTS (including asset lifecycle management), periodic health checkup & HR health exports, and multi-company department hierarchy.
