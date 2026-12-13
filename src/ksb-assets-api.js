@@ -51,9 +51,9 @@ export function assetProtectedProjection(unit, reference=unit) {
  const T=unit.ts||{},R=reference.ts||{},protectedIds=new Set((R.ds||[]).filter(x=>x.ksbStatus||x.qltsImport).map(x=>x.id));
  return {mailConfig:T.ksbMail||null,issuedDocuments:T.ksbDocuments||null,templates:T.ksbTemplates||null,config:T.ksbConfig||null,catalogs:T.ksbCatalogs||null,ledger:T.ksb||null,documents:(T.pg||[]).filter(p=>p.ksbLedger),assets:[...protectedIds].sort().map(id=>{const x=(T.ds||[]).find(x=>x.id===id);return x?{id:x.id,ma:x.ma,giu:x.giu||'',giuTu:x.giuTu||'',phongBan:x.phongBan||'',ksbStatus:x.ksbStatus||'',tt:x.ksbStatus?x.tt:null,history:x.ksbStatus?x.ls||[]:null,source:x.qltsImport||null}:null;})};
 }
-export async function protectedAssetUnitSave(db,user,body) {
+export async function protectedAssetUnitSave(db,user,body,preParsed=null) {
  if(!String(body.k||'').startsWith('unit:'))return null;
- const proposed=await decodeUnit(String(body.v||''),body.z),snapshot=await catalogSnapshot(db),entry=snapshot.entries.find(e=>e.meta.k===body.k);
+ const proposed=preParsed||await decodeUnit(String(body.v||''),body.z),snapshot=await catalogSnapshot(db),entry=snapshot.entries.find(e=>e.meta.k===body.k);
  if(!entry?.unit.ts?.ksb&&!proposed?.ts?.ksb&&!(entry?.unit.ts?.ds||[]).some(x=>x.qltsImport))return null;
  if(!entry||proposed.id!==entry.unit.id)fail('Không đổi định danh đơn vị',400);
  if(!body.force&&body.base!==entry.meta.ver)return {conflict:entry};

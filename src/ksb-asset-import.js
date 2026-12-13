@@ -19,9 +19,15 @@ export async function encodeUnit(unit) {
   const bytes = new TextEncoder().encode(JSON.stringify(unit));
   return base64(new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()));
 }
+function fromBase64Fast(b64) {
+  if (typeof Uint8Array.fromBase64 === 'function') return Uint8Array.fromBase64(b64);
+  const raw = atob(b64), len = raw.length, out = new Uint8Array(len);
+  for (let i = 0; i < len; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
 export async function decodeUnit(text, compressed) {
   if (compressed) {
-    const bytes = Uint8Array.from(atob(text), c => c.charCodeAt(0));
+    const bytes = fromBase64Fast(text);
     text = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
   }
   return JSON.parse(text);

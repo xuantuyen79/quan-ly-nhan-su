@@ -34,6 +34,12 @@ export function coreDocumentAllowed(scope,rec,editing=false) {
   const mod=rec && ({bn:'bcnn',bnmau:'bcnn',bhtk:'bhtg'})[rec.kho];
   return !mod || (editing ? write(scope,[mod]) : read(scope,[mod]));
 }
+export function coreUnitAllReadable(scope) {
+  if (!scope || scope.none) return false;
+  if (scope.sys) return true;
+  if (scope.pb && scope.pb.length) return false;
+  return fields.every(([, mods]) => read(scope, mods)) && nbCanRead(scope);
+}
 export function coreUnitView(scope,unit) {
   if(scope.sys)return unit;
   for(const [path,mods] of fields)if(!read(scope,mods))set(unit,path,undefined);

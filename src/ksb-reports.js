@@ -52,7 +52,7 @@ export function reportAccess(user, settings, reportId) {
 export async function readReportValue(db,key) {
  const meta=await db.prepare('SELECT z FROM qt_kv WHERE k=?').bind(key).first();if(!meta)return null;
  const parts=(await db.prepare('SELECT v FROM qt_part WHERE k=? ORDER BY i').bind(key).all()).results;
- let s=parts.map(x=>x.v).join('');if(meta.z){const raw=Uint8Array.from(atob(s),c=>c.charCodeAt(0));s=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).text();}
+ let s=parts.map(x=>x.v).join('');if(meta.z){let raw;if(typeof Uint8Array.fromBase64==='function')raw=Uint8Array.fromBase64(s);else{const t=atob(s),n=t.length;raw=new Uint8Array(n);for(let i=0;i<n;i++)raw[i]=t.charCodeAt(i);}s=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).text();}
  return JSON.parse(s);
 }
 function group(people,values) {const m=new Map();for(const p of people)for(const value of new Set(values(p)))m.set(value,(m.get(value)||0)+1);return [...m].map(([name,count])=>({name,count})).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,'vi'));}
