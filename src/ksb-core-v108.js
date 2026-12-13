@@ -1,4 +1,5 @@
 import { kskCan } from './ksb-ksk.js';
+import { NGACH_BAC_FIELDS, nbCanRead, nbCanWrite } from './ksb-ngach-bac.js';
 // Authorization mapping for upstream CORE additions. Existing roles and accounts are never modified.
 const fields = [
   [['bn'], ['bcnn']],
@@ -36,6 +37,14 @@ export function coreDocumentAllowed(scope,rec,editing=false) {
 export function coreUnitView(scope,unit) {
   if(scope.sys)return unit;
   for(const [path,mods] of fields)if(!read(scope,mods))set(unit,path,undefined);
+  if(!nbCanRead(scope)){
+    set(unit,['ngachBac'],undefined);
+    set(unit,['nbHist'],undefined);
+    for(const root of ['data','base']){
+      for(const e of (unit?.[root]?.NV||[]))for(const f of NGACH_BAC_FIELDS)delete e[f];
+    }
+    if(unit?.ovr?.NV)for(const v of Object.values(unit.ovr.NV))if(v?.row)for(const f of NGACH_BAC_FIELDS)delete v.row[f];
+  }
   return unit;
 }
 export function coreUnitGuard(scope,proposed,current) {
@@ -57,6 +66,38 @@ export function coreUnitGuard(scope,proposed,current) {
     if(after!==undefined && stable(before)!==stable(after)){ const error=new Error('Không có quyền sửa dữ liệu '+mods[0]+'.'); error.status=403; throw error; }
     // Hidden fields omitted by a legitimate sync must survive intact.
     set(proposed,path,before);
+  }
+  if(!nbCanWrite(scope)){
+    for(const path of [['ngachBac'],['nbHist']]){
+      const before=get(current,path),after=get(proposed,path);
+      if(after!==undefined && stable(before)!==stable(after)){ const error=new Error('Không có quyền sửa dữ liệu ngạch, bậc lương.'); error.status=403; throw error; }
+      set(proposed,path,before);
+    }
+    const nvFieldMap=u=>Object.fromEntries((u?.data?.NV||[]).map(e=>[String(e['Mã NV']||''),Object.fromEntries(NGACH_BAC_FIELDS.map(f=>[f,e[f]]))]));
+    const curMap=nvFieldMap(current);
+    const restoreRow=(row,id)=>{const cur=curMap[String(id||'')];if(!cur||!row)return;for(const f of NGACH_BAC_FIELDS){if(cur[f]===undefined)delete row[f];else row[f]=structuredClone(cur[f]);}};
+    for(const root of ['data','base']){
+      for(const e of (proposed?.[root]?.NV||[])){
+        const cur=curMap[String(e['Mã NV']||'')];
+        if(!cur)continue;
+        for(const f of NGACH_BAC_FIELDS){
+          if(Object.hasOwn(e,f) && stable(e[f])!==stable(cur[f])){ const error=new Error('Không có quyền sửa thông tin ngạch, bậc lương.'); error.status=403; throw error; }
+        }
+        restoreRow(e,e['Mã NV']);
+      }
+    }
+    if(proposed?.ovr?.NV){
+      for(const [id,entry] of Object.entries(proposed.ovr.NV)){
+        if(!entry?.row)continue;
+        const cur=curMap[String(id)];
+        if(!cur)continue;
+        for(const f of NGACH_BAC_FIELDS){
+          if(Object.hasOwn(entry.row,f) && stable(entry.row[f])!==stable(cur[f])){ const error=new Error('Không có quyền sửa thông tin ngạch, bậc lương.'); error.status=403; throw error; }
+        }
+        const curOvr=current?.ovr?.NV?.[id]?.row;
+        if(curOvr)for(const f of NGACH_BAC_FIELDS)if(Object.hasOwn(curOvr,f))entry.row[f]=structuredClone(curOvr[f]);
+      }
+    }
   }
   return proposed;
 }

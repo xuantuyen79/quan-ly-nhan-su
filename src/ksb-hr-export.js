@@ -1,12 +1,13 @@
 import {kskLatest,kskCan,kskExpandPb} from './ksb-ksk.js';
 import {readReportValue} from './ksb-reports.js';
 import {familyRead,FAMILY_FIELD} from './ksb-family.js';
+import {nbEvaluate} from './ksb-ngach-bac.js';
 const list=v=>Array.isArray(v)?v:[];
 const fold=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status});};
 const allowed=(scope,key)=>scope.sys||['x','s'].includes(scope.q?.[key]);
 const forbidden=key=>/^_|^mk(?:_|$)|^pin(?:_|$)|^(pin|mk|password|passwd|token|salt|secret|blob|base64|authorization|cookie|credential|session|hash|acc|avatar|anh|file|files|attachment|attachments|url)$/i.test(key)||/(password|passwd|token|secret|credential|mat khau|ma pin|ma xac thuc|xac thuc|noi dung tep|du lieu tep|tep dinh kem|anh dai dien)/.test(fold(key));
-const money=key=>/(luong|phu cap|thu nhap|tien thuong|muc thuong|don gia|tien cong|muc tang|ty le tang|thuc linh|thuc nhan|tam ung|khau tru|salary|payroll|wage|compensation|allowance|bonus)/.test(fold(key))||/(^|[^a-z])(lcb|pccv|pck|lhs)([^a-z]|$)/.test(fold(key));
+const money=key=>/(luong|phu cap|thu nhap|tien thuong|muc thuong|don gia|tien cong|muc tang|ty le tang|thuc linh|thuc nhan|tam ung|khau tru|salary|payroll|wage|compensation|allowance|bonus|ngach|bac luong|he so luong|vuot khung|nang bac|giu bac|ngay huong bac)/.test(fold(key))||/(^|[^a-z])(lcb|pccv|pck|lhs)([^a-z]|$)/.test(fold(key));
 const contract=key=>/(hop dong|phu luc|contract|agreement)/.test(fold(key))||/(^|[^a-z])(hd|pl)([^a-z]|$)/.test(fold(key));
 const attachmentKey=key=>/(file|attachment|base64|scan|href|url|filepath|driveid|folderid|documentid|storagekey|signed|duong dan|lien ket|link tai lieu|link ho so|tep dinh kem|ban ky|anh dai dien)/.test(fold(key));
 const binaryRecord=v=>v&&typeof v==='object'&&(v.type==='Buffer'||/^(?:image\/|application\/(?:pdf|octet-stream))/.test(v.type||v.mime||v.mimeType||''));
@@ -80,6 +81,12 @@ export function personnelWorkbook(units,selections,{asof,mask=true,scope}){
   if(date(joined)&&joined<=end){let months=(+end.slice(0,4)- +joined.slice(0,4))*12+ +end.slice(5,7)- +joined.slice(5,7);if(end.slice(8)<joined.slice(8))months--;row['Thâm niên đến ngày tham chiếu']=Math.floor(months/12)+' năm '+months%12+' tháng';}
   const degrees=list(u.data?.QT).filter(q=>q['Mã NV']===selected.code&&q['Loại quá trình']==='Học vấn');
   for(const key of ['Trình độ','Chuyên ngành đào tạo']){const vals=[...new Set(degrees.map(q=>q[key]).filter(Boolean))];if(vals.length)row['Văn bằng · '+key]=vals.join('; ');}
+  if(canMoney){
+   const nbHistEmp=list(u.nbHist).filter(r=>r.nv===selected.code&&r.duyet!==false);
+   const ev=nbEvaluate(e,asof,u.ngachBac,nbHistEmp);
+   if(ev.applies){row['Ngày đến hạn nâng bậc']=ev.ngayDenHan||'';row['Trạng thái xét nâng bậc']=ev.trangThai||'';}
+   for(const r of nbHistEmp)add('Lịch sử nâng bậc lương',{...identity,'Số quyết định':r.so||'','Ngày hiệu lực':r.ngayHieuLuc||r.ngay||'','Ngạch cũ':r.ngachCu||'','Bậc cũ':r.bacCu||'','Ngạch mới':r.ngachMoi||'','Bậc mới':r.bacMoi||'','Hệ số mới':r.heSoMoi??'','Lý do':r.lyDo||'','Ghi chú':r.ghi||''});
+  }
   summary.push(row);
   collectDetails(e,'',identity,add);
   for(const [type,name]of [['QT','Quá trình hồ sơ'],['GT','Giấy tờ hồ sơ'],...(canHD?[['HD','Hợp đồng'],['PL','Phụ lục hợp đồng']]:[])]){

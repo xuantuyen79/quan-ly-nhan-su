@@ -4851,7 +4851,7 @@ if (typeof module !== 'undefined') module.exports = XW;
     if (!c) return true;
     if (c.none) return false;
     if (c.role && c.role.sys) return true;
-    return ['bl', 'cocau', 'phieuluong', 'chiluong'].some(function (id) { return pqLvl(id) !== ''; });
+    return ['bl', 'cocau', 'phieuluong', 'chiluong', 'ngachbac'].some(function (id) { return pqLvl(id) !== ''; });
   }
   function salShown() { return !!(S.showSal && pqCanSal()); }
   function salVal(v, fmtFn, suf) {
@@ -5060,6 +5060,7 @@ if (typeof module !== 'undefined') module.exports = XW;
     eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/>',
     eyeOff: '<path d="M3 3l18 18"/><path d="M10.6 10.6a2.8 2.8 0 0 0 3.8 3.8"/><path d="M9.9 5.8A10.2 10.2 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16.4 16.4 0 0 1-3.1 4.1"/><path d="M6.6 6.6A16.5 16.5 0 0 0 2.5 12S6 18.5 12 18.5c1.6 0 3-.4 4.2-1.1"/>',
     lock: '<rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+    ngachbac: '<path d="M4 19h16"/><path d="M5 15h4v4H5zM10 11h4v8h-4zM15 6h4v13h-4z"/><path d="M5 9l4-4 3 3 5-5"/><path d="M14 3h3v3"/>',
     theme: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/>'
   };
   function ic(n, sz) { return '<svg viewBox="0 0 24 24" ' + (sz ? 'width="' + sz + '" height="' + sz + '" ' : '') + 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + IC[n] + '</svg>'; }
@@ -5090,6 +5091,7 @@ if (typeof module !== 'undefined') module.exports = XW;
     { id: 'tlvp', g: 'tg', p: 'thietlapcc', t: 'Khối văn phòng', st: 'ok', k: 'thiet lap cham cong khoi van phong gio hanh chinh ca lam viec lich lam viec quy dinh tinh cong ngoai le di muon' },
     { id: 'tlsx', g: 'tg', p: 'thietlapcc', t: 'Khối sản xuất, vận hành', st: 'ok', k: 'thiet lap cham cong khoi san xuat van hanh xep ca lich xep ca kho xuong ca dem xoay ca luong theo gio' },
     { id: 'cocau', g: 'lg', t: 'Cơ cấu nhân sự', st: 'ok', k: 'co cau nhan su quy luong du kien duyet che do' },
+    { id: 'ngachbac', g: 'lg', t: 'Ngạch, bậc & Nâng bậc', st: 'ok', k: 'ngach bac he so luong 36 thang xet nang bac vuot khung' },
     { id: 'bl', g: 'lg', t: 'Bảng lương', st: 'ok', k: 'luong thuc linh' },
     { id: 'phieuluong', g: 'lg', t: 'Phiếu lương', st: 'ok', k: 'phieu luong gui nhan vien' },
     { id: 'chiluong', g: 'lg', t: 'Bảng chi lương', st: 'ok', k: 'bang chi luong tien mat ky nhan do luong ngan hang chuyen khoan so tai khoan' }, // 15:35 10/11 anh
@@ -7087,7 +7089,7 @@ if (typeof module !== 'undefined') module.exports = XW;
       h += miss.length ? '<div class="notice warn">' + ic('info') + '<div><b>Hồ sơ còn thiếu ' + miss.length + '/' + NEED.length + ' thông tin:</b> ' + esc(miss.join(', ')) + '.<div class="link-row" style="margin-top:8px"><button class="btn btn-sm btn-primary" data-act="nv-edit" data-u="' + u.id + '" data-id="' + esc(id) + '">Bổ sung ngay</button></div></div></div>' : '<div class="notice">' + ic('check') + '<div>Hồ sơ đủ ' + NEED.length + ' thông tin cơ bản (cần cho hợp đồng, BHXH, trả lương).</div></div>';
       h += '<div class="dr-sec"><h4>Thông tin cá nhân</h4><dl class="kv2">' + kvRows(e, [['Mã NV'], ['Họ và tên'], ['Giới tính'], ['Ngày sinh'], ['Dân tộc'], ['Quê quán'], ['Địa chỉ thường trú'], ['Chỗ ở hiện tại'], ['Số điện thoại'], ['Email công ty'], ['Tình trạng hôn nhân'], ['Số người phụ thuộc']]) + ksbEducationInfo(u, e) + '</dl></div>' +
         '<div class="dr-sec"><h4>Giấy tờ, bảo hiểm, ngân hàng <button class="btn btn-sm" data-sens style="margin-left:8px">' + (S.showSens ? 'Ẩn số' : 'Hiện số') + '</button></h4><dl class="kv2">' + kvRows(e, [['Số CCCD/Mã số thuế', 'Số CCCD / MST', 1], ['Ngày cấp CCCD'], ['Số sổ BHXH', 'Số sổ BHXH', 1], ['Diện BHXH'], ['Ngân hàng'], ['Số tài khoản', 'Số tài khoản', 1]]) + '</dl></div>' +
-        '<div class="dr-sec"><h4>Công việc ' + salEyeBtn() + '</h4><dl class="kv2">' + kvRows(e, [['Phòng ban'], ['Chức vụ'], ['Chức danh công việc']]) + '<dt>Kiêm nhiệm</dt><dd class="kn-dd">' + knProfileHtml(u, id) + '</dd>' + kvRows(e, [['Tổ/Ca'], ['Ngày vào làm'], ['Trạng thái', 'Trạng thái (theo file)'], ['Ngày nghỉ việc']]) + '<dt>Thâm niên</dt><dd>' + (seniority(e, R) === '' ? '<span class="faint">— (chưa có ngày vào làm)</span>' : String(seniority(e, R)).replace('.', ',') + ' năm') + '</dd><dt>Hợp đồng hiện tại</dt><dd>' + (cur ? esc(cur['Loại hợp đồng'] + ' · ' + HRR.contractState(cur, r) + (cur['Ngày hết hạn'] ? ' · hết hạn ' + vn(cur['Ngày hết hạn']) : '')) : '<span class="faint">—</span>') + '</dd><dt>Lương cơ bản hiện tại</dt><dd>' + (function () { var s = HRR.salaryAt(id, r, byHd, byLs); return s ? salInt(s.amount) + ' <span class="faint">(' + esc(s.src) + ')</span>' : '—'; })() + '</dd></dl></div>' + ksbFamilyView(e) + ksbOtherHtml(e) + accSecHtml(u, e, id, st);
+        '<div class="dr-sec"><h4>Công việc ' + salEyeBtn() + '</h4><dl class="kv2">' + kvRows(e, [['Phòng ban'], ['Chức vụ'], ['Chức danh công việc']]) + '<dt>Kiêm nhiệm</dt><dd class="kn-dd">' + knProfileHtml(u, id) + '</dd>' + kvRows(e, [['Tổ/Ca'], ['Ngày vào làm'], ['Ngày bắt đầu thử việc'], ['Ngày kết thúc thử việc'], ['Ngày chính thức làm việc'], ['Môi trường độc hại'], ['Trạng thái', 'Trạng thái (theo file)'], ['Ngày nghỉ việc']]) + '<dt>Thâm niên</dt><dd>' + (seniority(e, R) === '' ? '<span class="faint">— (chưa có ngày vào làm)</span>' : String(seniority(e, R)).replace('.', ',') + ' năm') + '</dd><dt>Hợp đồng hiện tại</dt><dd>' + (cur ? esc(cur['Loại hợp đồng'] + ' · ' + HRR.contractState(cur, r) + (cur['Ngày hết hạn'] ? ' · hết hạn ' + vn(cur['Ngày hết hạn']) : '')) : '<span class="faint">—</span>') + '</dd><dt>Lương cơ bản hiện tại</dt><dd>' + (function () { var s = HRR.salaryAt(id, r, byHd, byLs); return s ? salInt(s.amount) + ' <span class="faint">(' + esc(s.src) + ')</span>' : '—'; })() + '</dd></dl></div>' + ksbNbProfileHtml(u, e, R) + ksbFamilyView(e) + ksbOtherHtml(e) + accSecHtml(u, e, id, st);
     } else if (tab === 'ct') {
       h += dcTabHtml(u, e, id);
     } else if (tab === 'time') {
@@ -7277,6 +7279,382 @@ if (typeof module !== 'undefined') module.exports = XW;
 
   /* ================== BẢNG LƯƠNG ================== */
   var BL_MAIN = ['Lương cơ bản', 'Phụ cấp chức vụ', 'Công chuẩn', 'Ngày công thực tế', 'Tiền tăng ca', 'Tổng thu nhập', 'Thuế TNCN', 'Thực lĩnh'];
+  /* ---------------- KSB Đợt 3: Ngạch, bậc, hệ số lương & Xét nâng bậc 36 tháng ---------------- */
+  var KSB_NB_STEPS = ['BL01', 'BL02', 'BL03', 'BL04', 'BL05', 'BL06', 'BL07'];
+  var KSB_NB_FIELDS = ['Hưởng lương hệ số', 'Mã ngạch lương', 'Bậc lương', 'Hệ số lương', 'Phần trăm vượt khung', 'Ngày hưởng bậc', 'Thời hạn giữ bậc (tháng)'];
+  function ksbNbCanView() { return pqCanSal(); }
+  function ksbNbCanEdit() { return pqLvl('ngachbac') === 's' || (pqAdmin() && pqCanSal()); }
+  function ksbNbIso(v) {
+    var s = String(v == null ? '' : v).trim().slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return '';
+    var t = Date.parse(s + 'T00:00:00Z');
+    return isFinite(t) && new Date(t).toISOString().slice(0, 10) === s ? s : '';
+  }
+  function ksbNbAddMonths(iso, months) {
+    var b = ksbNbIso(iso), m = +months;
+    if (!b || !isFinite(m) || m <= 0) return '';
+    var y0 = +b.slice(0, 4), mo0 = +b.slice(5, 7) - 1, d0 = +b.slice(8, 10);
+    var tot = y0 * 12 + mo0 + Math.round(m), y = Math.floor(tot / 12), mo = tot % 12;
+    var maxD = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate(), d = Math.min(d0, maxD);
+    return String(y).padStart(4, '0') + '-' + String(mo + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+  }
+  function ksbNbDays(a, b) {
+    var ia = ksbNbIso(a), ib = ksbNbIso(b);
+    if (!ia || !ib) return null;
+    return Math.round((Date.parse(ib + 'T00:00:00Z') - Date.parse(ia + 'T00:00:00Z')) / 86400000);
+  }
+  function ksbNbNextStep(bac) {
+    var s = String(bac || '').trim().toUpperCase(), idx = KSB_NB_STEPS.indexOf(s);
+    if (idx >= 0 && idx < KSB_NB_STEPS.length - 1) return KSB_NB_STEPS[idx + 1];
+    var m = /^BL0?(\d+)$/.exec(s);
+    if (m && +m[1] >= 1 && +m[1] < 7) return 'BL' + String(+m[1] + 1).padStart(2, '0');
+    return '';
+  }
+  function ksbNbLookupHeSo(u, ngach, bac) {
+    var n = String(ngach || '').trim().toUpperCase(), b = String(bac || '').trim().toUpperCase();
+    if (!n || !b || !u || !u.ngachBac || !Array.isArray(u.ngachBac.rows)) return null;
+    for (var i = 0; i < u.ngachBac.rows.length; i++) {
+      var r = u.ngachBac.rows[i];
+      if (String(r.ngach || '').trim().toUpperCase() === n && String(r.bac || '').trim().toUpperCase() === b && +r.heSo > 0) return +r.heSo;
+    }
+    return null;
+  }
+  function ksbNbHistOf(u, nvId) {
+    return ((u && u.nbHist) || []).filter(function (r) { return r && r.nv === nvId && r.duyet !== false; })
+      .sort(function (a, b) { return cmp(b.ngayHieuLuc || b.ngay || '', a.ngayHieuLuc || a.ngay || ''); });
+  }
+  function ksbNbEval(u, e, asof) {
+    e = e || {};
+    var today = ksbNbIso(asof) || HR.isoToday();
+    var ngach = String(e['Mã ngạch lương'] || '').trim();
+    var bac = String(e['Bậc lương'] || '').trim().toUpperCase();
+    var rawApp = e['Hưởng lương hệ số'];
+    var appStr = String(rawApp == null ? '' : rawApp).trim().toLowerCase();
+    var applies = (rawApp === false || appStr === 'không') ? false : (rawApp === true || appStr === 'có' || appStr === 'true' || appStr === '1' || !!(ngach && bac));
+    var rawHs = e['Hệ số lương'];
+    var heSo = (rawHs !== '' && rawHs != null && isFinite(+rawHs) && +rawHs > 0) ? +rawHs : ksbNbLookupHeSo(u, ngach, bac);
+    var vk = isFinite(+e['Phần trăm vượt khung']) ? +e['Phần trăm vượt khung'] : 0;
+    var rawM = +e['Thời hạn giữ bậc (tháng)'];
+    var months = isFinite(rawM) && rawM > 0 ? Math.round(rawM) : 36;
+    var hist = ksbNbHistOf(u, e['Mã NV']);
+    var direct = ksbNbIso(e['Ngày hưởng bậc']);
+    var histDate = hist.length ? ksbNbIso(hist[0].ngayHieuLuc || hist[0].ngay) : '';
+    var joinDate = ksbNbIso(e['Ngày chính thức làm việc']) || ksbNbIso(e['Ngày vào làm']);
+    var ngayHuong = direct || histDate || joinDate;
+    var nguonMoc = direct ? 'Hồ sơ nhân sự' : (histDate ? 'QĐ nâng bậc gần nhất' : (joinDate ? 'Ngày chính thức / vào làm' : ''));
+    if (!applies) return { applies: false, ngach: ngach, bac: bac, heSo: heSo, vuotKhung: vk, ngayHuong: ngayHuong, nguonMoc: nguonMoc, months: 0, ngayDenHan: '', bacKeTiep: '', conNgay: null, code: 'na', label: 'Không áp dụng lương hệ số', tag: 'tag-mute', hist: hist };
+    if (!ngach || !bac) return { applies: true, ngach: ngach, bac: bac, heSo: heSo, vuotKhung: vk, ngayHuong: ngayHuong, nguonMoc: nguonMoc, months: months, ngayDenHan: '', bacKeTiep: '', conNgay: null, code: 'missing', label: 'Thiếu ngạch/bậc trên hồ sơ', tag: 'tag-warn', hist: hist };
+    if (bac === 'BL07' || bac === 'BL7' || bac === '7') return { applies: true, ngach: ngach, bac: bac, heSo: heSo, vuotKhung: vk, ngayHuong: ngayHuong, nguonMoc: nguonMoc, months: months, ngayDenHan: '', bacKeTiep: '', conNgay: null, code: 'max', label: 'Đã kịch bậc (' + bac + ')', tag: 'tag-info', hist: hist };
+    var nextB = ksbNbNextStep(bac);
+    if (!ngayHuong) return { applies: true, ngach: ngach, bac: bac, heSo: heSo, vuotKhung: vk, ngayHuong: '', nguonMoc: '', months: months, ngayDenHan: '', bacKeTiep: nextB, conNgay: null, code: 'missing', label: 'Chưa có ngày mốc hưởng bậc', tag: 'tag-warn', hist: hist };
+    var due = ksbNbAddMonths(ngayHuong, months), left = ksbNbDays(today, due);
+    var code = 'ok', label = 'Chưa đến hạn', tag = 'tag-ok';
+    if (left !== null && left <= 0) { code = 'due'; label = 'Đã đến / quá hạn xét nâng bậc'; tag = 'tag-err'; }
+    else if (left !== null && left <= 60) { code = 'soon'; label = 'Sắp đến hạn (≤ 60 ngày)'; tag = 'tag-warn'; }
+    return { applies: true, ngach: ngach, bac: bac, heSo: heSo, vuotKhung: vk, ngayHuong: ngayHuong, nguonMoc: nguonMoc, months: months, ngayDenHan: due, bacKeTiep: nextB, conNgay: left, code: code, label: label, tag: tag, hist: hist };
+  }
+  function ksbNbForm(u, e) {
+    if (!ksbNbCanEdit()) return '';
+    e = e || {};
+    var on = e['Hưởng lương hệ số'] === true || String(e['Hưởng lương hệ số'] || '').toLowerCase() === 'có' || !!(e['Mã ngạch lương'] && e['Bậc lương']);
+    return '<div class="dr-sec"><h4>Ngạch, bậc & Thời hạn giữ bậc lương</h4>' +
+      '<label class="radio" style="margin-bottom:8px"><input type="checkbox" id="fNbOn"' + (on ? ' checked' : '') + '> Hưởng lương theo ngạch, bậc hệ số</label>' +
+      '<div id="fNbBox"><div class="form-grid g3">' +
+      field('fNbNgach', 'Mã ngạch lương', e['Mã ngạch lương'], ' placeholder="VD: II.4, A 01"') +
+      sel('fNbBac', 'Bậc lương', [''].concat(KSB_NB_STEPS), e['Bậc lương'] || '') +
+      field('fNbHs', 'Hệ số lương', e['Hệ số lương'] != null && e['Hệ số lương'] !== '' ? String(e['Hệ số lương']) : '', ' inputmode="decimal" placeholder="VD: 2.08"') +
+      field('fNbVk', '% vượt khung', e['Phần trăm vượt khung'] != null && e['Phần trăm vượt khung'] !== '' ? String(e['Phần trăm vượt khung']) : '', ' inputmode="decimal" placeholder="0"') +
+      dbox('fNbNgay', e['Ngày hưởng bậc'], 'Ngày hưởng bậc hiện tại') +
+      field('fNbThang', 'Thời hạn giữ bậc (tháng)', e['Thời hạn giữ bậc (tháng)'] ? String(e['Thời hạn giữ bậc (tháng)']) : '36', ' inputmode="numeric" placeholder="36"') +
+      '</div></div></div>';
+  }
+  function ksbReadNb(m, e) {
+    var out = {};
+    var chk = $('#fNbOn', m);
+    if (!chk) {
+      if (e) KSB_NB_FIELDS.forEach(function (f) { if (Object.prototype.hasOwnProperty.call(e, f)) out[f] = e[f]; });
+      return out;
+    }
+    var on = chk.checked;
+    var tv = function (id) { var el = $('#' + id, m); return el ? el.value.trim().replace(/\s+/g, ' ') : ''; };
+    var ng = $('#fNbNgay', m) ? $('#fNbNgay', m)._get() : '';
+    if (on && ng === null) { toast('Ngày hưởng bậc chưa đúng', 'err', 'Nhập dd/mm/yyyy hoặc để trống.'); return null; }
+    var hsRaw = tv('fNbHs').replace(',', '.'), vkRaw = tv('fNbVk').replace(',', '.'), thRaw = tv('fNbThang');
+    if (on && hsRaw && (!isFinite(+hsRaw) || +hsRaw < 0)) { toast('Hệ số lương chưa hợp lệ', 'err'); return null; }
+    if (on && vkRaw && (!isFinite(+vkRaw) || +vkRaw < 0)) { toast('% vượt khung chưa hợp lệ', 'err'); return null; }
+    if (on && thRaw && (!isFinite(+thRaw) || +thRaw <= 0)) { toast('Thời hạn giữ bậc phải > 0 tháng', 'err'); return null; }
+    out['Hưởng lương hệ số'] = on;
+    out['Mã ngạch lương'] = on ? tv('fNbNgach') : '';
+    out['Bậc lương'] = on ? tv('fNbBac').toUpperCase() : '';
+    out['Hệ số lương'] = on && hsRaw ? +hsRaw : '';
+    out['Phần trăm vượt khung'] = on && vkRaw ? +vkRaw : 0;
+    out['Ngày hưởng bậc'] = on ? (ng || '') : '';
+    out['Thời hạn giữ bậc (tháng)'] = on ? (thRaw ? Math.round(+thRaw) : 36) : '';
+    return out;
+  }
+  function ksbNbProfileHtml(u, e, R) {
+    if (!ksbNbCanView()) return '';
+    var ev = ksbNbEval(u, e, R), masked = !salShown();
+    var sv = function (x) { return x === '' || x == null ? '—' : (masked ? '<span class="sal-masked">' + SAL_MASK + '</span>' : esc(String(x))); };
+    var histHtml = '';
+    if (ev.hist.length) {
+      histHtml = '<div style="margin-top:8px"><div class="faint" style="font-size:12px;margin-bottom:4px">Lịch sử nâng bậc chính thức (' + ev.hist.length + ' quyết định):</div>' +
+        '<div style="display:flex;flex-direction:column;gap:4px">' + ev.hist.slice(0, 6).map(function (r) {
+          var route = [r.ngachCu, r.bacCu].filter(Boolean).join('/') + ' → ' + [r.ngachMoi, r.bacMoi].filter(Boolean).join('/');
+          return '<div style="font-size:12.5px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg-soft)"><b>' + esc(vn(r.ngayHieuLuc || r.ngay)) + '</b>' +
+            (r.so ? ' · QĐ ' + esc(r.so) : '') + ' · ' + sv(route) +
+            (r.heSoMoi ? ' · HS ' + sv(r.heSoMoi) : '') +
+            (r.lyDo ? ' <span class="faint">(' + esc(r.lyDo) + ')</span>' : '') + '</div>';
+        }).join('') + '</div></div>';
+    }
+    var btnRaise = ksbNbCanEdit() ? '<button class="btn btn-sm" style="margin-left:auto" data-act="nb-raise" data-u="' + esc(u.id) + '" data-id="' + esc(e['Mã NV']) + '">+ Ghi nhận nâng bậc</button>' : '';
+    return '<div class="dr-sec"><h4 style="display:flex;align-items:center;gap:8px">Ngạch, bậc & Thời hạn giữ bậc ' + salEyeBtn({ iconOnly: true }) + btnRaise + '</h4>' +
+      '<dl class="kv2">' +
+      '<dt>Hình thức</dt><dd>' + (ev.applies ? 'Hưởng lương hệ số' : '<span class="faint">Không áp dụng lương hệ số</span>') + '</dd>' +
+      '<dt>Ngạch / Bậc hiện hưởng</dt><dd>' + (ev.ngach || ev.bac ? sv([ev.ngach, ev.bac].filter(Boolean).join(' · ')) : '—') + '</dd>' +
+      '<dt>Hệ số lương</dt><dd>' + (ev.heSo ? sv(ev.heSo.toFixed(2)) : '—') + (ev.vuotKhung ? ' <span class="faint">(vượt khung ' + sv(ev.vuotKhung + '%') + ')</span>' : '') + '</dd>' +
+      '<dt>Ngày hưởng bậc</dt><dd>' + (ev.ngayHuong ? esc(vn(ev.ngayHuong)) + (ev.nguonMoc ? ' <span class="faint">(' + esc(ev.nguonMoc) + ')</span>' : '') : '—') + '</dd>' +
+      '<dt>Thời hạn giữ bậc</dt><dd>' + (ev.applies ? ev.months + ' tháng' : '—') + '</dd>' +
+      '<dt>Ngày đến hạn nâng bậc</dt><dd>' + (ev.ngayDenHan ? '<b>' + esc(vn(ev.ngayDenHan)) + '</b>' + (ev.bacKeTiep ? ' → ' + sv(ev.bacKeTiep) : '') : '—') + '</dd>' +
+      '<dt>Trạng thái xét nâng bậc</dt><dd><span class="tag ' + ev.tag + '">' + esc(ev.label) + '</span></dd>' +
+      '</dl>' + histHtml + '</div>';
+  }
+  function openNbRaiseModal(u, nvId) {
+    if (!ksbNbCanEdit()) { toast('Không có quyền ghi nhận nâng bậc lương', 'err'); return; }
+    var emps = (u.data.NV || []).filter(function (e) { return HR.staffState(e, refDate(), HR.maternitySet(u.data, refDate())) !== 'left'; });
+    var cur = nvId ? nvIndex(u)[nvId] : emps[0];
+    var ev0 = cur ? ksbNbEval(u, cur, refDate()) : null;
+    var body = '<div class="form-grid g2">' +
+      '<div class="field"><label for="nbEmp">Nhân viên <i class="req">*</i></label><select class="input" id="nbEmp">' +
+      emps.map(function (e) { return opt(e['Mã NV'], e['Mã NV'] + ' · ' + e['Họ và tên'] + ' (' + (e['Phòng ban'] || '') + ')', cur ? cur['Mã NV'] : ''); }).join('') + '</select></div>' +
+      field('nbSo', 'Số quyết định', '', ' placeholder="VD: 15/2026/QĐ-KSB"') +
+      dbox('nbNgay', HR.isoToday(), 'Ngày hiệu lực <i class="req">*</i>') +
+      field('nbNgachMoi', 'Mã ngạch mới <i class="req">*</i>', ev0 ? ev0.ngach : '') +
+      sel('nbBacMoi', 'Bậc mới <i class="req">*</i>', [''].concat(KSB_NB_STEPS), ev0 ? (ev0.bacKeTiep || ev0.bac) : '') +
+      field('nbHsMoi', 'Hệ số mới', '', ' inputmode="decimal" placeholder="Tự tra theo danh mục hoặc nhập"') +
+      field('nbThang', 'Thời hạn giữ bậc mới (tháng)', '36', ' inputmode="numeric"') +
+      field('nbLyDo', 'Lý do', 'Nâng bậc lương định kỳ 36 tháng') +
+      '</div><label class="radio" style="margin-top:8px"><input type="checkbox" id="nbApplyNv" checked> Đồng thời cập nhật Ngạch, Bậc, Hệ số & Ngày hưởng bậc mới vào hồ sơ nhân viên</label>' +
+      '<div class="link-row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Hủy</button><button class="btn btn-primary" id="nbSave">Lưu quyết định nâng bậc</button></div>';
+    var m = modal('Ghi nhận quyết định nâng bậc lương', 'Lưu vào lịch sử nâng bậc chính thức (không ghi đè mức lương hợp đồng / bảng lương đã chốt).', body);
+    $$('.dbox', m).forEach(bindDbox);
+    var syncEmp = function () {
+      var id = $('#nbEmp', m).value, e = nvIndex(u)[id], ev = e ? ksbNbEval(u, e, refDate()) : null;
+      if (ev) {
+        $('#nbNgachMoi', m).value = ev.ngach || '';
+        $('#nbBacMoi', m).value = ev.bacKeTiep || ev.bac || '';
+        var hs = ksbNbLookupHeSo(u, $('#nbNgachMoi', m).value, $('#nbBacMoi', m).value);
+        $('#nbHsMoi', m).value = hs ? String(hs) : '';
+      }
+    };
+    $('#nbEmp', m).addEventListener('change', syncEmp);
+    $('#nbNgachMoi', m).addEventListener('change', function () { var hs = ksbNbLookupHeSo(u, this.value, $('#nbBacMoi', m).value); if (hs) $('#nbHsMoi', m).value = String(hs); });
+    $('#nbBacMoi', m).addEventListener('change', function () { var hs = ksbNbLookupHeSo(u, $('#nbNgachMoi', m).value, this.value); if (hs) $('#nbHsMoi', m).value = String(hs); });
+    if (ev0) { var hs0 = ksbNbLookupHeSo(u, $('#nbNgachMoi', m).value, $('#nbBacMoi', m).value); if (hs0) $('#nbHsMoi', m).value = String(hs0); }
+    $('#nbSave', m).addEventListener('click', function () {
+      var id = $('#nbEmp', m).value, e = nvIndex(u)[id]; if (!e) return;
+      var ngay = $('#nbNgay', m)._get(); if (!ngay) { toast('Ngày hiệu lực chưa đúng', 'err'); return; }
+      var ngachM = $('#nbNgachMoi', m).value.trim(), bacM = $('#nbBacMoi', m).value.trim().toUpperCase();
+      if (!ngachM || !bacM) { toast('Cần nhập Mã ngạch mới và Bậc mới', 'err'); return; }
+      var hsRaw = $('#nbHsMoi', m).value.trim().replace(',', '.'), hsM = hsRaw ? +hsRaw : (ksbNbLookupHeSo(u, ngachM, bacM) || '');
+      if (hsRaw && (!isFinite(+hsRaw) || +hsRaw <= 0)) { toast('Hệ số mới chưa hợp lệ', 'err'); return; }
+      var th = +$('#nbThang', m).value.trim() || 36;
+      var evOld = ksbNbEval(u, e, ngay);
+      u.nbHist = Array.isArray(u.nbHist) ? u.nbHist : [];
+      u.nbHist.push({
+        id: 'nb' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        nv: id, hoTen: e['Họ và tên'], so: $('#nbSo', m).value.trim(),
+        ngayHieuLuc: ngay, ngachCu: evOld.ngach || '', bacCu: evOld.bac || '',
+        ngachMoi: ngachM, bacMoi: bacM, heSoMoi: hsM,
+        lyDo: $('#nbLyDo', m).value.trim(), duyet: true, at: nowVn(), by: pqWho() || 'Quản trị'
+      });
+      if ($('#nbApplyNv', m).checked) {
+        editRow(u, 'NV', id, {
+          'Hưởng lương hệ số': true, 'Mã ngạch lương': ngachM, 'Bậc lương': bacM,
+          'Hệ số lương': hsM, 'Ngày hưởng bậc': ngay, 'Thời hạn giữ bậc (tháng)': th
+        }, 'Nâng bậc lương ' + e['Họ và tên'] + ' lên ' + ngachM + '/' + bacM + ' từ ' + vn(ngay));
+      } else {
+        u.chlog = u.chlog || []; u.chlog.push({ at: nowVn(), by: pqWho() || 'Quản trị', act: 'Ghi nhận lịch sử nâng bậc ' + e['Họ và tên'] + ' (' + ngachM + '/' + bacM + ')' });
+      }
+      m.close(); commitEdits(); toast('Đã lưu quyết định nâng bậc cho ' + e['Họ và tên'], 'ok');
+    });
+  }
+  function openNbCatModal(u, idx) {
+    if (!ksbNbCanEdit()) { toast('Không có quyền sửa danh mục ngạch bậc', 'err'); return; }
+    var rows = (u.ngachBac && Array.isArray(u.ngachBac.rows)) ? u.ngachBac.rows : [];
+    var cur = idx >= 0 && rows[idx] ? rows[idx] : { he: 'HienHanh', ngach: '', tenNgach: '', bac: 'BL01', heSo: '', thoiHan: 36, ghi: '' };
+    var body = '<div class="form-grid g2">' +
+      sel('ncHe', 'Hệ thang lương', ['HienHanh', 'ThamChieuCu'], cur.he || 'HienHanh') +
+      field('ncNgach', 'Mã ngạch <i class="req">*</i>', cur.ngach) +
+      field('ncTen', 'Tên ngạch / Nhóm chức danh', cur.tenNgach) +
+      sel('ncBac', 'Bậc lương <i class="req">*</i>', KSB_NB_STEPS, cur.bac || 'BL01') +
+      field('ncHs', 'Hệ số lương <i class="req">*</i>', cur.heSo != null && cur.heSo !== '' ? String(cur.heSo) : '', ' inputmode="decimal"') +
+      field('ncThang', 'Thời hạn giữ bậc (tháng)', String(cur.thoiHan || 36), ' inputmode="numeric"') +
+      field('ncGhi', 'Ghi chú / Ánh xạ ngạch mới', cur.ghi) +
+      '</div><div class="link-row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Hủy</button><button class="btn btn-primary" id="ncSave">Lưu danh mục</button></div>';
+    var m = modal(idx >= 0 ? 'Sửa dòng danh mục Ngạch – Bậc' : 'Thêm dòng danh mục Ngạch – Bậc', 'Dùng để tra cứu tự động hệ số lương và lập bảng ánh xạ thang cũ ↔ thang mới.', body);
+    $('#ncSave', m).addEventListener('click', function () {
+      var ngach = $('#ncNgach', m).value.trim(), bac = $('#ncBac', m).value.trim().toUpperCase(), hs = +$('#ncHs', m).value.trim().replace(',', '.');
+      if (!ngach || !bac || !isFinite(hs) || hs <= 0) { toast('Cần nhập Mã ngạch, Bậc và Hệ số hợp lệ (> 0)', 'err'); return; }
+      u.ngachBac = u.ngachBac || { rows: [] };
+      u.ngachBac.rows = Array.isArray(u.ngachBac.rows) ? u.ngachBac.rows : [];
+      var item = { he: $('#ncHe', m).value, ngach: ngach, tenNgach: $('#ncTen', m).value.trim(), bac: bac, heSo: hs, thoiHan: +$('#ncThang', m).value.trim() || 36, ghi: $('#ncGhi', m).value.trim() };
+      if (idx >= 0) u.ngachBac.rows[idx] = item; else u.ngachBac.rows.push(item);
+      m.close(); commitEdits(); toast('Đã cập nhật danh mục Ngạch – Bậc', 'ok');
+    });
+  }
+  ACTS['nb-raise'] = function (a, id) { var u = unitById(a.getAttribute('data-u')) || selUnits()[0]; if (u) openNbRaiseModal(u, id); };
+  PAGES.ngachbac = function () {
+    if (!ksbNbCanView()) return pageHead('Ngạch, bậc & Xét nâng bậc lương') + '<div class="card"><div class="empty">Tài khoản chưa được cấp quyền xem thông tin ngạch, bậc và tiền lương.</div></div>';
+    var us = selUnits(); if (!us.length) return pageHead('Ngạch, bậc & Xét nâng bậc lương') + noData('nhân sự');
+    var f = ps('ngachbac', { tab: 'list', dept: '', st: 'all', q: '', he: 'all', p: 1 });
+    var R = refDate(), masked = !salShown(), canEdit = ksbNbCanEdit();
+    var allRows = [], depts = {};
+    us.forEach(function (u) {
+      var mat = HR.maternitySet(u.data, R);
+      (u.data.NV || []).forEach(function (e) {
+        if (HR.staffState(e, R, mat) === 'left') return;
+        if (e['Phòng ban']) depts[e['Phòng ban']] = 1;
+        allRows.push({ u: u, e: e, ev: ksbNbEval(u, e, R) });
+      });
+    });
+    var cnt = { total: allRows.length, applies: 0, due: 0, soon: 0, max: 0, ok: 0, missing: 0, na: 0 };
+    allRows.forEach(function (x) { if (x.ev.applies) cnt.applies++; cnt[x.ev.code] = (cnt[x.ev.code] || 0) + 1; });
+    var sv = function (v) { return v === '' || v == null ? '—' : (masked ? '<span class="sal-masked">' + SAL_MASK + '</span>' : esc(String(v))); };
+    var tabs = [['list', 'Danh sách xét nâng bậc (' + cnt.total + ')'], ['hist', 'Lịch sử nâng bậc chính thức'], ['cat', 'Danh mục Ngạch – Bậc']];
+    var h = pageHead('Ngạch, bậc & Xét nâng bậc lương', 'Theo dõi ngạch, bậc, hệ số lương, chu kỳ giữ bậc 36 tháng và lịch sử quyết định nâng bậc đã duyệt.',
+      salEyeBtn({ locked: true }) + (canEdit ? ' <button class="btn btn-primary btn-sm" id="nbAddRaise">+ Ghi nhận nâng bậc</button>' : '') + ' <button class="btn btn-sm" id="nbExport">Xuất Excel</button>');
+    h += '<div class="seg" style="margin-bottom:12px">' + tabs.map(function (t) { return '<button type="button" class="seg-b' + (f.tab === t[0] ? ' on' : '') + '" data-nb-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
+
+    if (f.tab === 'list') {
+      var kpis = [
+        ['all', 'Tổng đang làm', cnt.total, 'var(--ink)'],
+        ['applies', 'Hưởng lương hệ số', cnt.applies, 'var(--pri-ink)'],
+        ['due', 'Đến / quá hạn nâng bậc', cnt.due, cnt.due ? '#b91c1c' : 'var(--ink)'],
+        ['soon', 'Sắp đến hạn (≤ 60 ngày)', cnt.soon, cnt.soon ? '#b45309' : 'var(--ink)'],
+        ['max', 'Đã kịch bậc (BL07)', cnt.max, '#0369a1'],
+        ['ok', 'Chưa đến hạn', cnt.ok, '#15803d']
+      ];
+      h += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin-bottom:12px">' + kpis.map(function (k) {
+        var on = f.st === k[0];
+        return '<button type="button" data-nb-st="' + k[0] + '" style="display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:10px;background:var(--card,#fff);border:1.5px solid ' + (on ? 'var(--pri)' : 'var(--line)') + ';box-shadow:' + (on ? '0 0 0 2px color-mix(in srgb,var(--pri) 18%,transparent)' : '0 1px 2px rgba(0,0,0,.03)') + ';text-align:left;cursor:pointer"><span class="faint" style="font-size:12px">' + k[1] + '</span><span style="font-size:22px;font-weight:700;line-height:1.15;color:' + k[3] + '">' + k[2] + '</span></button>';
+      }).join('') + '</div>';
+      h += '<div class="card"><div class="bar">' +
+        '<select class="input" id="nbDept" style="max-width:220px"><option value="">Tất cả phòng ban</option>' + Object.keys(depts).sort().map(function (d) { return opt(d, d, f.dept); }).join('') + '</select>' +
+        '<select class="input" id="nbSt" style="max-width:240px">' + [
+          ['all', 'Tất cả trạng thái'], ['applies', 'Hưởng lương hệ số'], ['due', 'Đã đến / quá hạn'], ['soon', 'Sắp đến hạn (≤ 60 ngày)'], ['ok', 'Chưa đến hạn'], ['max', 'Đã kịch bậc'], ['missing', 'Thiếu ngạch/bậc hoặc ngày mốc'], ['na', 'Không áp dụng lương hệ số']
+        ].map(function (o) { return opt(o[0], o[1], f.st); }).join('') + '</select>' +
+        '<input class="input" id="nbQ" placeholder="Tìm mã NV, họ tên, mã ngạch…" value="' + esc(f.q) + '" style="max-width:260px">' +
+        '</div>';
+      var qn = fold(f.q);
+      var rows = allRows.filter(function (x) {
+        if (f.dept && x.e['Phòng ban'] !== f.dept) return false;
+        if (f.st === 'applies' && !x.ev.applies) return false;
+        else if (f.st !== 'all' && f.st !== 'applies' && x.ev.code !== f.st) return false;
+        if (qn && fold([x.e['Mã NV'], x.e['Họ và tên'], x.e['Phòng ban'], x.ev.ngach, x.ev.bac].join(' ')).indexOf(qn) < 0) return false;
+        return true;
+      });
+      var order = { due: 0, soon: 1, missing: 2, ok: 3, max: 4, na: 5 };
+      rows.sort(function (a, b) { return (order[a.ev.code] - order[b.ev.code]) || cmp(a.ev.ngayDenHan || '9999', b.ev.ngayDenHan || '9999') || cmp(a.e['Mã NV'], b.e['Mã NV']); });
+      var pp = 25, maxP = Math.max(1, Math.ceil(rows.length / pp)); if (f.p > maxP) f.p = maxP;
+      var slice = rows.slice((f.p - 1) * pp, f.p * pp);
+      h += '<div class="tw"><table class="tbl"><thead><tr><th>STT</th><th>Mã NV</th><th>Họ và tên</th><th>Phòng ban</th><th>Ngạch</th><th>Bậc</th><th class="r">Hệ số</th><th>Ngày hưởng bậc</th><th class="c">Hạn</th><th>Ngày đến hạn</th><th>Bậc kế tiếp</th><th>Trạng thái xét nâng bậc</th><th class="r">Thao tác</th></tr></thead><tbody>' +
+        (slice.length ? slice.map(function (x, i) {
+          var e = x.e, ev = x.ev, stt = (f.p - 1) * pp + i + 1;
+          var dueTxt = ev.ngayDenHan ? '<b>' + esc(vn(ev.ngayDenHan)) + '</b>' + (ev.conNgay !== null && ev.conNgay < 0 ? ' <span class="faint">(quá ' + Math.abs(ev.conNgay) + ' ngày)</span>' : (ev.conNgay !== null && ev.conNgay <= 60 ? ' <span class="faint">(còn ' + ev.conNgay + ' ngày)</span>' : '')) : '—';
+          return '<tr><td>' + stt + '</td><td><b>' + esc(e['Mã NV']) + '</b></td><td><a href="#" data-act="nv-open" data-id="' + esc(e['Mã NV']) + '" data-u="' + esc(x.u.id) + '">' + esc(e['Họ và tên']) + '</a></td><td>' + esc(e['Phòng ban'] || '') + '</td>' +
+            '<td>' + sv(ev.ngach) + '</td><td>' + sv(ev.bac) + '</td><td class="r">' + (ev.heSo ? sv(ev.heSo.toFixed(2)) : '—') + '</td>' +
+            '<td>' + (ev.ngayHuong ? esc(vn(ev.ngayHuong)) : '—') + '</td><td class="c">' + (ev.applies ? ev.months + 'T' : '—') + '</td><td>' + dueTxt + '</td><td>' + sv(ev.bacKeTiep) + '</td>' +
+            '<td><span class="tag ' + ev.tag + '">' + esc(ev.label) + '</span></td>' +
+            '<td class="r" style="white-space:nowrap"><button type="button" class="btn btn-sm" data-act="nv-open" data-id="' + esc(e['Mã NV']) + '" data-u="' + esc(x.u.id) + '">Hồ sơ</button>' +
+            (canEdit ? ' <button type="button" class="btn btn-sm" data-act="nb-raise" data-u="' + esc(x.u.id) + '" data-id="' + esc(e['Mã NV']) + '">Nâng bậc</button>' : '') + '</td></tr>';
+        }).join('') : '<tr><td colspan="13" class="empty">Không có nhân sự phù hợp bộ lọc.</td></tr>') + '</tbody></table></div>';
+      if (maxP > 1) {
+        h += '<div class="bar" style="justify-content:space-between;margin-top:8px"><span class="faint">Hiển thị ' + ((f.p - 1) * pp + 1) + '–' + Math.min(rows.length, f.p * pp) + ' / ' + rows.length + ' nhân sự</span>' +
+          '<div class="link-row" style="margin:0"><button class="btn btn-sm" id="nbPrev"' + (f.p <= 1 ? ' disabled' : '') + '>← Trước</button><span class="faint">Trang ' + f.p + '/' + maxP + '</span><button class="btn btn-sm" id="nbNext"' + (f.p >= maxP ? ' disabled' : '') + '>Sau →</button></div></div>';
+      }
+      h += '</div>';
+    } else if (f.tab === 'hist') {
+      var histAll = [];
+      us.forEach(function (u) {
+        var idx = nvIndex(u);
+        ((u.nbHist) || []).forEach(function (r) {
+          if (r && r.duyet !== false) histAll.push({ u: u, r: r, e: idx[r.nv] });
+        });
+      });
+      var qn2 = fold(f.q);
+      histAll = histAll.filter(function (x) {
+        if (!qn2) return true;
+        return fold([x.r.nv, x.r.hoTen || (x.e && x.e['Họ và tên']), x.r.so, x.r.ngachCu, x.r.ngachMoi, x.r.lyDo].join(' ')).indexOf(qn2) >= 0;
+      }).sort(function (a, b) { return cmp(b.r.ngayHieuLuc || b.r.ngay || '', a.r.ngayHieuLuc || a.r.ngay || ''); });
+      h += '<div class="card"><div class="bar"><input class="input" id="nbQ" placeholder="Tìm mã NV, họ tên, số QĐ, ngạch…" value="' + esc(f.q) + '" style="max-width:280px"><span class="faint">Chỉ hiển thị quyết định nâng bậc chính thức đã duyệt (' + histAll.length + ' bản ghi). Không bao gồm phiếu tự động lỗi từ HR cũ.</span></div>' +
+        '<div class="tw"><table class="tbl"><thead><tr><th>STT</th><th>Ngày hiệu lực</th><th>Số QĐ</th><th>Mã NV</th><th>Họ và tên</th><th>Ngạch/Bậc cũ</th><th>Ngạch/Bậc mới</th><th class="r">Hệ số mới</th><th>Lý do / Ghi chú</th></tr></thead><tbody>' +
+        (histAll.length ? histAll.map(function (x, i) {
+          var r = x.r, cu = [r.ngachCu, r.bacCu].filter(Boolean).join(' / '), moi = [r.ngachMoi, r.bacMoi].filter(Boolean).join(' / ');
+          return '<tr><td>' + (i + 1) + '</td><td><b>' + esc(vn(r.ngayHieuLuc || r.ngay)) + '</b></td><td>' + esc(r.so || '—') + '</td><td>' + esc(r.nv) + '</td><td>' + esc(r.hoTen || (x.e && x.e['Họ và tên']) || '') + '</td>' +
+            '<td>' + sv(cu) + '</td><td>' + sv(moi) + '</td><td class="r">' + (r.heSoMoi ? sv(r.heSoMoi) : '—') + '</td><td>' + esc([r.lyDo, r.ghi].filter(Boolean).join(' · ') || '—') + '</td></tr>';
+        }).join('') : '<tr><td colspan="9" class="empty">Chưa có quyết định nâng bậc chính thức nào.</td></tr>') + '</tbody></table></div></div>';
+    } else {
+      var u0 = us[0], catRows = (u0 && u0.ngachBac && Array.isArray(u0.ngachBac.rows)) ? u0.ngachBac.rows : [];
+      var qn3 = fold(f.q);
+      var shownCat = catRows.map(function (r, idx) { return { r: r, idx: idx }; }).filter(function (x) {
+        if (f.he !== 'all' && (x.r.he || 'HienHanh') !== f.he) return false;
+        if (qn3 && fold([x.r.ngach, x.r.tenNgach, x.r.bac, x.r.ghi].join(' ')).indexOf(qn3) < 0) return false;
+        return true;
+      });
+      h += '<div class="card"><div class="bar">' +
+        '<select class="input" id="nbHe" style="max-width:240px">' + [['all', 'Tất cả hệ thang lương'], ['HienHanh', 'Thang mới hiện hành (A–D)'], ['ThamChieuCu', 'Tham chiếu ngạch cũ (I–III)']].map(function (o) { return opt(o[0], o[1], f.he); }).join('') + '</select>' +
+        '<input class="input" id="nbQ" placeholder="Tìm mã ngạch, tên ngạch, bậc…" value="' + esc(f.q) + '" style="max-width:260px">' +
+        (canEdit ? '<button class="btn btn-primary btn-sm" id="nbAddCat">+ Thêm dòng danh mục</button>' : '') +
+        '</div><div class="tw"><table class="tbl"><thead><tr><th>STT</th><th>Hệ thang</th><th>Mã ngạch</th><th>Tên ngạch / Nhóm</th><th>Bậc</th><th class="r">Hệ số</th><th class="c">Giữ bậc</th><th>Ghi chú / Ánh xạ</th>' + (canEdit ? '<th class="r">Sửa</th>' : '') + '</tr></thead><tbody>' +
+        (shownCat.length ? shownCat.map(function (x, i) {
+          var r = x.r;
+          return '<tr><td>' + (i + 1) + '</td><td><span class="tag ' + (r.he === 'ThamChieuCu' ? 'tag-warn' : 'tag-ok') + '">' + (r.he === 'ThamChieuCu' ? 'Tham chiếu cũ' : 'Hiện hành') + '</span></td><td><b>' + esc(r.ngach) + '</b></td><td>' + esc(r.tenNgach || '—') + '</td><td>' + esc(r.bac) + '</td><td class="r">' + sv(r.heSo != null ? (+r.heSo).toFixed(2) : '') + '</td><td class="c">' + (r.thoiHan || 36) + 'T</td><td>' + esc(r.ghi || '—') + '</td>' +
+            (canEdit ? '<td class="r"><button class="btn btn-sm" data-nb-edit-cat="' + x.idx + '">Sửa</button></td>' : '') + '</tr>';
+        }).join('') : '<tr><td colspan="' + (canEdit ? 9 : 8) + '" class="empty">Chưa có danh mục ngạch bậc.</td></tr>') + '</tbody></table></div></div>';
+    }
+    return h;
+  };
+  BINDS.ngachbac = function () {
+    var f = ps('ngachbac', { tab: 'list', dept: '', st: 'all', q: '', he: 'all', p: 1 });
+    var us = selUnits(), u0 = us[0];
+    $$('[data-nb-tab]').forEach(function (b) { b.addEventListener('click', function () { f.tab = this.getAttribute('data-nb-tab'); f.p = 1; render(); }); });
+    $$('[data-nb-st]').forEach(function (b) { b.addEventListener('click', function () { f.st = this.getAttribute('data-nb-st'); f.p = 1; render(); }); });
+    var dp = $('#nbDept'); if (dp) dp.addEventListener('change', function () { f.dept = this.value; f.p = 1; render(); });
+    var st = $('#nbSt'); if (st) st.addEventListener('change', function () { f.st = this.value; f.p = 1; render(); });
+    var he = $('#nbHe'); if (he) he.addEventListener('change', function () { f.he = this.value; render(); });
+    var q = $('#nbQ'); if (q) q.addEventListener('input', function () { f.q = this.value; f.p = 1; render(); });
+    var pr = $('#nbPrev'); if (pr) pr.addEventListener('click', function () { f.p = Math.max(1, f.p - 1); render(); });
+    var nx = $('#nbNext'); if (nx) nx.addEventListener('click', function () { f.p++; render(); });
+    var ar = $('#nbAddRaise'); if (ar && u0) ar.addEventListener('click', function () { openNbRaiseModal(u0, ''); });
+    var ac = $('#nbAddCat'); if (ac && u0) ac.addEventListener('click', function () { openNbCatModal(u0, -1); });
+    $$('[data-nb-edit-cat]').forEach(function (b) { b.addEventListener('click', function () { if (u0) openNbCatModal(u0, +this.getAttribute('data-nb-edit-cat')); }); });
+    var ex = $('#nbExport');
+    if (ex) ex.addEventListener('click', function () {
+      var R = refDate(), rows1 = [], rows2 = [], rows3 = [];
+      us.forEach(function (u) {
+        var mat = HR.maternitySet(u.data, R);
+        (u.data.NV || []).forEach(function (e) {
+          if (HR.staffState(e, R, mat) === 'left') return;
+          var ev = ksbNbEval(u, e, R);
+          rows1.push([rows1.length + 1, e['Mã NV'], e['Họ và tên'], e['Phòng ban'] || '', e['Chức danh công việc'] || '', ev.applies ? 'Có' : 'Không', ev.ngach, ev.bac, ev.heSo || '', ev.vuotKhung || 0, ev.ngayHuong ? vn(ev.ngayHuong) : '', ev.applies ? ev.months : '', ev.ngayDenHan ? vn(ev.ngayDenHan) : '', ev.bacKeTiep, ev.label]);
+        });
+        ((u.nbHist) || []).forEach(function (r) {
+          if (r && r.duyet !== false) rows2.push([rows2.length + 1, r.nv, r.hoTen || '', r.so || '', vn(r.ngayHieuLuc || r.ngay), r.ngachCu || '', r.bacCu || '', r.ngachMoi || '', r.bacMoi || '', r.heSoMoi || '', r.lyDo || '', r.ghi || '']);
+        });
+      });
+      ((u0 && u0.ngachBac && u0.ngachBac.rows) || []).forEach(function (r) {
+        rows3.push([rows3.length + 1, r.he === 'ThamChieuCu' ? 'Tham chiếu cũ' : 'Hiện hành', r.ngach, r.tenNgach || '', r.bac, r.heSo || '', r.thoiHan || 36, r.ghi || '']);
+      });
+      saveXlsx([
+        { name: 'Xet_nang_bac', cols: ['STT','Mã NV','Họ và tên','Phòng ban','Chức danh','Lương hệ số','Mã ngạch','Bậc lương','Hệ số','% vượt khung','Ngày hưởng bậc','Hạn giữ bậc (tháng)','Ngày đến hạn nâng bậc','Bậc kế tiếp','Trạng thái'].map(function (t) { return { t: t, w: 18 }; }), rows: rows1 },
+        { name: 'Lich_su_nang_bac', cols: ['STT','Mã NV','Họ và tên','Số quyết định','Ngày hiệu lực','Ngạch cũ','Bậc cũ','Ngạch mới','Bậc mới','Hệ số mới','Lý do','Ghi chú'].map(function (t) { return { t: t, w: 18 }; }), rows: rows2 },
+        { name: 'Danh_muc_ngach_bac', cols: ['STT','Hệ thang','Mã ngạch','Tên ngạch','Bậc','Hệ số','Giữ bậc (tháng)','Ghi chú'].map(function (t) { return { t: t, w: 18 }; }), rows: rows3 }
+      ], 'KSB_Xet_nang_bac_luong_' + HR.isoToday() + '.xlsx');
+      toast('Đã xuất Excel xét nâng bậc lương (3 sheet)', 'ok');
+    });
+  };
+
   PAGES.bl = function () {
     var ms = monthsOf('BL'); if (!ms.length) return pageHead('Bảng lương') + noData('bảng lương');
     var f = ps('bl', { m: '', full: false, q: '', dept: '', issues: false }); if (ms.indexOf(f.m) < 0) f.m = ms.filter(function (m) { return m <= refDate().slice(0, 7); }).pop() || ms[ms.length - 1];
@@ -8603,8 +8981,11 @@ if (typeof module !== 'undefined') module.exports = XW;
       selPb('fPb', 'Phòng ban <i class="req">*</i>', pbs, e['Phòng ban'],u) + sel('fCv', 'Chức vụ', cvs.length ? cvs : ['Nhân viên'], e['Chức vụ'] || (isNew ? 'Nhân viên' : '')) +
       field('fCd', 'Chức danh công việc <i class="req">*</i>', e['Chức danh công việc']) + dbox('fVao', e['Ngày vào làm'], 'Ngày vào làm <i class="req">*</i>') +
       field('fCa', 'Tổ/Ca', e['Tổ/Ca']) + field('fMcc', 'Mã chấm công', e['Mã chấm công'], ' title="Mã trên máy chấm công, nếu khác Mã NV"') +
-      sel('fLd', 'Loại lao động', LD_T, ldOf(e)) + (isNew ? '' : dbox('fDcNg', HR.isoToday(), 'Ngày hiệu lực nếu đổi phòng ban / chức danh')) + '</div><div class="faint ld-hint" id="fLdH" style="font-size:12px;margin-top:6px">' + ldHint(ldOf(e)) + '</div></div>' +
-      ksbOtherForm(e) + '<div class="dr-sec"><h4>Thông tin cá nhân</h4><div class="form-grid g3">' +
+      sel('fLd', 'Loại lao động', LD_T, ldOf(e)) + (isNew ? '' : dbox('fDcNg', HR.isoToday(), 'Ngày hiệu lực nếu đổi phòng ban / chức danh')) +
+      dbox('fTvBd', e['Ngày bắt đầu thử việc'], 'Ngày bắt đầu thử việc') + dbox('fTvKt', e['Ngày kết thúc thử việc'], 'Ngày kết thúc thử việc') + dbox('fCtLam', e['Ngày chính thức làm việc'], 'Ngày chính thức làm việc') +
+      sel('fDocHai', 'Môi trường độc hại', ['', 'Bình thường (BT)', 'Mức I (M1)', 'Mức II (M2)', 'Mức III (M3)', 'Mức IV (M4)'], e['Môi trường độc hại'] || '') +
+      '</div><div class="faint ld-hint" id="fLdH" style="font-size:12px;margin-top:6px">' + ldHint(ldOf(e)) + '</div></div>' +
+      ksbNbForm(u, e) + ksbOtherForm(e) + '<div class="dr-sec"><h4>Thông tin cá nhân</h4><div class="form-grid g3">' +
       field('fName', 'Họ và tên <i class="req">*</i>', e['Họ và tên'], ' autocomplete="off"') + sel('fGt', 'Giới tính', ['Nam', 'Nữ'], e['Giới tính']) + dbox('fNs', e['Ngày sinh'], 'Ngày sinh') +
       field('fCccd', 'Số CCCD / MST', e['Số CCCD/Mã số thuế'], ' inputmode="numeric" maxlength="13"') + dbox('fNc', e['Ngày cấp CCCD'], 'Ngày cấp CCCD') + sel('fDt', 'Dân tộc', uniq(u, 'Dân tộc').concat(['Kinh']).filter(function (v, i, a) { return a.indexOf(v) === i; }), e['Dân tộc'], 1) +
       field('fQq', 'Quê quán', e['Quê quán']) + '<div class="field span2"><label for="fDc">Địa chỉ thường trú</label><input class="input" id="fDc" value="' + esc(e['Địa chỉ thường trú'] || '') + '"></div>' +
@@ -8746,9 +9127,13 @@ if (typeof module !== 'undefined') module.exports = XW;
       id = m._ksbCode; $('#fId', m).value = id;
     }
     var other = ksbReadOther(m); if (!other) return false;
+    var tvBd = d('fTvBd'); if (tvBd === null) return bad('fTvBd', 'Ngày bắt đầu thử việc chưa đúng', 'Nhập dd/mm/yyyy hoặc để trống.');
+    var tvKt = d('fTvKt'); if (tvKt === null) return bad('fTvKt', 'Ngày kết thúc thử việc chưa đúng', 'Nhập dd/mm/yyyy hoặc để trống.');
+    var ctLam = d('fCtLam'); if (ctLam === null) return bad('fCtLam', 'Ngày chính thức làm việc chưa đúng', 'Nhập dd/mm/yyyy hoặc để trống.');
+    var nbVals = ksbReadNb(m, e); if (!nbVals) return false;
     var row = { 'Mã NV': id, 'Họ và tên': name, 'Giới tính': v('fGt'), 'Ngày sinh': ns || '', 'Số CCCD/Mã số thuế': cccd, 'Ngày cấp CCCD': nc || '', 'Dân tộc': v('fDt'), 'Quê quán': v('fQq'), 'Địa chỉ thường trú': v('fDc'), 'Chỗ ở hiện tại': v('fCho'), 'Số điện thoại': sdt, 'Email công ty': em,
-      'Phòng ban': v('fPb'), 'Chức vụ': v('fCv'), 'Chức danh công việc': v('fCd'), 'Tổ/Ca': v('fCa'), 'Loại lao động': v('fLd') === 'Toàn thời gian' && !(e && e['Loại lao động']) ? '' : v('fLd'), 'Ngày vào làm': vao, 'Trình độ': e && e['Trình độ'] || '', 'Tình trạng hôn nhân': v('fHn'), 'Số người phụ thuộc': npt === '' ? '' : +npt, 'Số con từ 6 tuổi trở xuống': con6 === '' ? '' : +con6, 'Người thân liên hệ': v('fNt').replace(/(^|\s)(\S)/g, function (x, a, b) { return a + b.toUpperCase(); }), 'Quan hệ với người thân': v('fNtQh'), 'SĐT người thân liên hệ': ntS, 'Số sổ BHXH': bh, 'Diện BHXH': v('fHuu'), 'Diện BHXH từ ngày': v('fHuu') ? huuTu || '' : '', 'Ngân hàng': v('fNh'), 'Số tài khoản': tk, 'Mã chấm công': v('fMcc') };
-    Object.assign(row, other);
+      'Phòng ban': v('fPb'), 'Chức vụ': v('fCv'), 'Chức danh công việc': v('fCd'), 'Tổ/Ca': v('fCa'), 'Loại lao động': v('fLd') === 'Toàn thời gian' && !(e && e['Loại lao động']) ? '' : v('fLd'), 'Ngày vào làm': vao, 'Ngày bắt đầu thử việc': tvBd || '', 'Ngày kết thúc thử việc': tvKt || '', 'Ngày chính thức làm việc': ctLam || '', 'Môi trường độc hại': v('fDocHai'), 'Trình độ': e && e['Trình độ'] || '', 'Tình trạng hôn nhân': v('fHn'), 'Số người phụ thuộc': npt === '' ? '' : +npt, 'Số con từ 6 tuổi trở xuống': con6 === '' ? '' : +con6, 'Người thân liên hệ': v('fNt').replace(/(^|\s)(\S)/g, function (x, a, b) { return a + b.toUpperCase(); }), 'Quan hệ với người thân': v('fNtQh'), 'SĐT người thân liên hệ': ntS, 'Số sổ BHXH': bh, 'Diện BHXH': v('fHuu'), 'Diện BHXH từ ngày': v('fHuu') ? huuTu || '' : '', 'Ngân hàng': v('fNh'), 'Số tài khoản': tk, 'Mã chấm công': v('fMcc') };
+    Object.assign(row, other, nbVals);
     if(familyValue!==null)row[KSBFamily.FAMILY_FIELD]=familyValue;
     if (isNew) {
       row['Trạng thái'] = 'Đang làm việc'; row['Ngày nghỉ việc'] = '';
@@ -9266,25 +9651,42 @@ if (typeof module !== 'undefined') module.exports = XW;
   function ksbQtRows(u, id, type) { return (u.data.QT || []).filter(function (r) { return r['Mã NV'] === id && r['Loại quá trình'] === type; }); }
   function ksbOtherForm(e) {
     return '<div class="dr-sec"><h4>THÔNG TIN KHÁC</h4><div class="form-grid g3">' +
-      '<div><label class="radio"><input type="checkbox" id="fDang"' + (e['Đảng viên'] ? ' checked' : '') + '> Đảng viên</label><div id="fDangDate">' + dbox('fDangNgay', e['Ngày vào Đảng chính thức'], 'Ngày vào Đảng chính thức') + '</div></div>' +
+      '<div><label class="radio"><input type="checkbox" id="fDang"' + (e['Đảng viên'] ? ' checked' : '') + '> Đảng viên</label><div id="fDangDate">' + dbox('fDangNgay', e['Ngày vào Đảng chính thức'], 'Ngày vào Đảng chính thức') + dbox('fDangDb', e['Ngày vào Đảng (dự bị)'], 'Ngày vào Đảng (dự bị)') + field('fDangThe', 'Số thẻ Đảng', e['Số thẻ Đảng']) + field('fDangNoi', 'Nơi cấp thẻ Đảng', e['Nơi cấp thẻ Đảng']) + '</div></div>' +
       '<div><label class="radio"><input type="checkbox" id="fCdv"' + (e['Đoàn viên Công đoàn'] ? ' checked' : '') + '> Đoàn viên Công đoàn</label><div id="fCdvDate">' + dbox('fCdvNgay', e['Ngày gia nhập Công đoàn'], 'Ngày gia nhập chính thức') + '</div></div>' +
       '<div><label class="radio"><input type="checkbox" id="fTn"' + (e['Đoàn viên Đoàn TNCS Hồ Chí Minh'] ? ' checked' : '') + '> Đoàn viên Đoàn TNCS Hồ Chí Minh</label><div id="fTnDate">' + dbox('fTnNgay', e['Ngày gia nhập Đoàn TNCS Hồ Chí Minh'], 'Ngày gia nhập chính thức') + '</div></div></div></div>';
   }
   function ksbBindOther(m) {
-    [['fDang', 'fDangDate'], ['fCdv', 'fCdvDate'], ['fTn', 'fTnDate']].forEach(function (pair) { var c = $('#' + pair[0], m), box = $('#' + pair[1], m); if (!c) return; var draw = function () { box.hidden = !c.checked; }; c.addEventListener('change', draw); draw(); });
+    [['fDang', 'fDangDate'], ['fCdv', 'fCdvDate'], ['fTn', 'fTnDate'], ['fNbOn', 'fNbBox']].forEach(function (pair) { var c = $('#' + pair[0], m), box = $('#' + pair[1], m); if (!c || !box) return; var draw = function () { box.hidden = !c.checked; }; c.addEventListener('change', draw); draw(); });
   }
   function ksbReadOther(m) {
     var out = { 'Đảng viên': $('#fDang', m).checked, 'Đoàn viên Công đoàn': $('#fCdv', m).checked, 'Đoàn viên Đoàn TNCS Hồ Chí Minh': $('#fTn', m).checked };
     var ok = true;
-    [['Đảng viên', 'fDangNgay', 'Ngày vào Đảng chính thức'], ['Đoàn viên Công đoàn', 'fCdvNgay', 'Ngày gia nhập Công đoàn'], ['Đoàn viên Đoàn TNCS Hồ Chí Minh', 'fTnNgay', 'Ngày gia nhập Đoàn TNCS Hồ Chí Minh']].forEach(function (x) {
-      var d = $('#' + x[1], m)._get(); if (out[x[0]] && d === null) { toast(x[2] + ' chưa đúng', 'err'); ok = false; }
+    [['Đảng viên', 'fDangNgay', 'Ngày vào Đảng chính thức'], ['Đảng viên', 'fDangDb', 'Ngày vào Đảng (dự bị)'], ['Đoàn viên Công đoàn', 'fCdvNgay', 'Ngày gia nhập Công đoàn'], ['Đoàn viên Đoàn TNCS Hồ Chí Minh', 'fTnNgay', 'Ngày gia nhập Đoàn TNCS Hồ Chí Minh']].forEach(function (x) {
+      var el = $('#' + x[1], m); if (!el) return;
+      var d = el._get(); if (out[x[0]] && d === null) { toast(x[2] + ' chưa đúng', 'err'); ok = false; }
       // Retain a previously recorded date when the checkbox is temporarily cleared.
       out[x[2]] = d === null ? '' : d || '';
     });
+    var tv = function (id) { var el = $('#' + id, m); return el ? el.value.trim().replace(/\s+/g, ' ') : ''; };
+    out['Số thẻ Đảng'] = tv('fDangThe');
+    out['Nơi cấp thẻ Đảng'] = tv('fDangNoi');
     return ok ? out : null;
   }
   function ksbOtherPairs(e) {
-    return [['Đảng viên', e['Đảng viên'] ? 'Có' : 'Không'], ['Ngày vào Đảng chính thức', e['Đảng viên'] && e['Ngày vào Đảng chính thức'] ? vn(e['Ngày vào Đảng chính thức']) : '—'], ['Đoàn viên Công đoàn', e['Đoàn viên Công đoàn'] ? 'Có' : 'Không'], ['Ngày gia nhập chính thức', e['Đoàn viên Công đoàn'] && e['Ngày gia nhập Công đoàn'] ? vn(e['Ngày gia nhập Công đoàn']) : '—'], ['Đoàn viên Đoàn TNCS Hồ Chí Minh', e['Đoàn viên Đoàn TNCS Hồ Chí Minh'] ? 'Có' : 'Không'], ['Ngày gia nhập Đoàn TNCS Hồ Chí Minh', e['Đoàn viên Đoàn TNCS Hồ Chí Minh'] && e['Ngày gia nhập Đoàn TNCS Hồ Chí Minh'] ? vn(e['Ngày gia nhập Đoàn TNCS Hồ Chí Minh']) : '—']];
+    var rows = [
+      ['Đảng viên', e['Đảng viên'] ? 'Có' : 'Không'],
+      ['Ngày vào Đảng chính thức', e['Đảng viên'] && e['Ngày vào Đảng chính thức'] ? vn(e['Ngày vào Đảng chính thức']) : '—']
+    ];
+    if (e['Đảng viên'] && e['Ngày vào Đảng (dự bị)']) rows.push(['Ngày vào Đảng (dự bị)', vn(e['Ngày vào Đảng (dự bị)'])]);
+    if (e['Đảng viên'] && e['Số thẻ Đảng']) rows.push(['Số thẻ Đảng', e['Số thẻ Đảng']]);
+    if (e['Đảng viên'] && e['Nơi cấp thẻ Đảng']) rows.push(['Nơi cấp thẻ Đảng', e['Nơi cấp thẻ Đảng']]);
+    rows.push(
+      ['Đoàn viên Công đoàn', e['Đoàn viên Công đoàn'] ? 'Có' : 'Không'],
+      ['Ngày gia nhập chính thức', e['Đoàn viên Công đoàn'] && e['Ngày gia nhập Công đoàn'] ? vn(e['Ngày gia nhập Công đoàn']) : '—'],
+      ['Đoàn viên Đoàn TNCS Hồ Chí Minh', e['Đoàn viên Đoàn TNCS Hồ Chí Minh'] ? 'Có' : 'Không'],
+      ['Ngày gia nhập Đoàn TNCS Hồ Chí Minh', e['Đoàn viên Đoàn TNCS Hồ Chí Minh'] && e['Ngày gia nhập Đoàn TNCS Hồ Chí Minh'] ? vn(e['Ngày gia nhập Đoàn TNCS Hồ Chí Minh']) : '—']
+    );
+    return rows;
   }
   function ksbOtherHtml(e) { return '<div class="dr-sec"><h4>THÔNG TIN KHÁC</h4><dl class="kv2">' + ksbOtherPairs(e).map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl></div>'; }
   function ksbPrintButton(u, id) { return '<button class="btn btn-sm" data-act="ksb-print" data-u="' + esc(u.id) + '" data-id="' + esc(id) + '">In hồ sơ / Xuất PDF</button>'; }
@@ -22799,7 +23201,7 @@ function tsShrinkTemplateLogo(tep) {
     if (['taisan','bcnn','bhltt','bhtg','soqlld','dgtv'].indexOf(id)>=0 && c.pb && c.pb.length) return '';
     if(id==='dgtv' && (!['nv','hoso'].some(function(k){return ['x','s'].indexOf((c.role.q||{})[k])>=0;}) || ['x','s'].indexOf((c.role.q||{}).hd)<0))return '';
     var q = c.role.q || {};
-    var v = q[id] !== undefined ? q[id] : (id === 'ksk' ? (q.suckhoe || '') : '');
+    var v = q[id] !== undefined ? q[id] : (id === 'ksk' ? (q.suckhoe || '') : (id === 'ngachbac' ? (q.cocau || q.bl || '') : ''));
     if (v === 's' && c.pb && c.pb.length) v = 'x';
     if (id === 'tlsx' && !v && pqXcOn()) v = 'x'; // 1.0.11: có quyền Xếp ca → thấy mục Khối sản xuất, vận hành (chỉ tab Xếp ca làm)
     return v;
