@@ -1,5 +1,6 @@
 import {catalogSnapshot,decodeUnit,writeAtomic,canonical,digest} from './ksb-asset-import.js';
 import {runAssetAction} from './ksb-assets-engine.js';
+import {resolveEffectiveRoles} from './ksb-permissions.js';
 function fail(msg,status=409){throw Object.assign(new Error(msg),{status});}
 export async function assetConfiguredLogo(db,unit){
  if(unit.brand?.logo)return unit.brand.logo;
@@ -14,8 +15,8 @@ export async function authorizeAssetWriter(db,user,unitId){
   const m=await db.prepare("SELECT * FROM qt_kv WHERE k='settings'").first();if(!m)fail('Không có quyền tài sản',403);
   const chunks=await db.prepare("SELECT v FROM qt_part WHERE k='settings' ORDER BY i").all();
   const settings=await decodeUnit(chunks.results.map(x=>x.v).join(''),m.z),pq=settings.pq;
-  const person=pq?.users?.find(x=>x.nv===user.ma&&!x.off),role=pq?.roles?.find(x=>x.id===person?.role);
-  if(!pq?.on||!person||!(role?.sys||(person.qx && Object.prototype.hasOwnProperty.call(person.qx,'taisan')?person.qx.taisan:role?.q?.taisan)==='s')||person.pb?.length||person.dv&&person.dv!=='all'&&!(Array.isArray(person.dv)?person.dv.some(d=>(typeof d==='string'?d:d?.id)===unitId):person.dv===unitId))fail('Không có quyền sửa tài sản trong đơn vị này',403);
+  const person=pq?.users?.find(x=>x.nv===user.ma&&!x.off),eff=person?resolveEffectiveRoles(pq,person,null):null;
+  if(!pq?.on||!person||!eff||!(eff.sys||eff.q?.taisan==='s')||person.pb?.length||person.dv&&person.dv!=='all'&&!(Array.isArray(person.dv)?person.dv.some(d=>(typeof d==='string'?d:d?.id)===unitId):person.dv===unitId))fail('Không có quyền sửa tài sản trong đơn vị này',403);
  }
 }
 export async function assetsTransactionAPI(db,user,body,context={}){

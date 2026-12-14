@@ -7,7 +7,8 @@ const fold=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').repl
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status});};
 const allowed=(scope,key)=>scope.sys||['x','s'].includes(scope.q?.[key]);
 const forbidden=key=>/^_|^mk(?:_|$)|^pin(?:_|$)|^(pin|mk|password|passwd|token|salt|secret|blob|base64|authorization|cookie|credential|session|hash|acc|avatar|anh|file|files|attachment|attachments|url)$/i.test(key)||/(password|passwd|token|secret|credential|mat khau|ma pin|ma xac thuc|xac thuc|noi dung tep|du lieu tep|tep dinh kem|anh dai dien)/.test(fold(key));
-const money=key=>/(luong|phu cap|thu nhap|tien thuong|muc thuong|don gia|tien cong|muc tang|ty le tang|thuc linh|thuc nhan|tam ung|khau tru|salary|payroll|wage|compensation|allowance|bonus|ngach|bac luong|he so luong|vuot khung|nang bac|giu bac|ngay huong bac)/.test(fold(key))||/(^|[^a-z])(lcb|pccv|pck|lhs)([^a-z]|$)/.test(fold(key));
+const nbKey=key=>/(ngach|bac luong|he so luong|vuot khung|nang bac|giu bac|ngay huong bac|huong luong he so)/.test(fold(key));
+const money=key=>!nbKey(key)&&(/(luong|phu cap|thu nhap|tien thuong|muc thuong|don gia|tien cong|muc tang|ty le tang|thuc linh|thuc nhan|tam ung|khau tru|salary|payroll|wage|compensation|allowance|bonus)/.test(fold(key))||/(^|[^a-z])(lcb|pccv|pck|lhs)([^a-z]|$)/.test(fold(key)));
 const contract=key=>/(hop dong|phu luc|contract|agreement)/.test(fold(key))||/(^|[^a-z])(hd|pl)([^a-z]|$)/.test(fold(key));
 const attachmentKey=key=>/(file|attachment|base64|scan|href|url|filepath|driveid|folderid|documentid|storagekey|signed|duong dan|lien ket|link tai lieu|link ho so|tep dinh kem|ban ky|anh dai dien)/.test(fold(key));
 const binaryRecord=v=>v&&typeof v==='object'&&(v.type==='Buffer'||/^(?:image\/|application\/(?:pdf|octet-stream))/.test(v.type||v.mime||v.mimeType||''));
@@ -52,8 +53,8 @@ function collectDetails(record,prefix,identity,add){
   else if(v&&typeof v==='object')collectDetails(v,name,identity,add);
  }
 }
-function sheet(name,records,mask,canMoney,canHD,allowHealth=false){
- const rows=records.map(r=>Object.fromEntries(Object.entries(flat(r,'',{},allowHealth)).filter(([k])=>(canMoney||!money(k))&&(canHD||!contract(k)))));
+function sheet(name,records,mask,canMoney,canHD,allowHealth=false,canNB=false){
+ const rows=records.map(r=>Object.fromEntries(Object.entries(flat(r,'',{},allowHealth)).filter(([k])=>(canMoney||!money(k))&&(canNB||!nbKey(k))&&(canHD||!contract(k)))));
  const all=[...new Set(rows.flatMap(Object.keys))], identity=['Mã pháp nhân','Mã NV','Họ và tên','Công ty'];
  const keys=identity.filter(k=>all.includes(k)).concat(all.filter(k=>!identity.includes(k)));
  // A sheet exists only for a stored group, without fabricated default values.
@@ -65,7 +66,7 @@ function currentContract(rows,asof){
  return [...rows].sort((a,b)=>k(a)-k(b)).filter(h=>{const signed=d(h['Ngày ký'])??d(h['Ngày hiệu lực']);return signed===null||signed<=r;}).at(-1);
 }
 export function personnelWorkbook(units,selections,{asof,mask=true,scope}){
- const canHD=allowed(scope,'hd'),canMoney=allowed(scope,'bl'),summary=[],groups=new Map(),seen=new Set();
+ const canHD=allowed(scope,'hd'),canMoney=allowed(scope,'bl'),canNB=canMoney||allowed(scope,'ngachbac')||allowed(scope,'cocau'),summary=[],groups=new Map(),seen=new Set();
  const add=(name,row)=>{const kind=[name,row['Loại quá trình'],row['Loại quyết định'],row['Mục thay đổi'],row['Nhóm'],row['Loại']].filter(Boolean).join(' ');if(!canMoney&&money(kind)||!canHD&&contract(kind))return;if(!groups.has(name))groups.set(name,[]);groups.get(name).push(row);};
  for(const selected of selections){
   const u=units.find(u=>u.id===selected.unit);if(!u)fail('Công ty ngoài phạm vi được cấp.',403);
@@ -81,7 +82,7 @@ export function personnelWorkbook(units,selections,{asof,mask=true,scope}){
   if(date(joined)&&joined<=end){let months=(+end.slice(0,4)- +joined.slice(0,4))*12+ +end.slice(5,7)- +joined.slice(5,7);if(end.slice(8)<joined.slice(8))months--;row['Thâm niên đến ngày tham chiếu']=Math.floor(months/12)+' năm '+months%12+' tháng';}
   const degrees=list(u.data?.QT).filter(q=>q['Mã NV']===selected.code&&q['Loại quá trình']==='Học vấn');
   for(const key of ['Trình độ','Chuyên ngành đào tạo']){const vals=[...new Set(degrees.map(q=>q[key]).filter(Boolean))];if(vals.length)row['Văn bằng · '+key]=vals.join('; ');}
-  if(canMoney){
+  if(canNB){
    const nbHistEmp=list(u.nbHist).filter(r=>r.nv===selected.code&&r.duyet!==false);
    const ev=nbEvaluate(e,asof,u.ngachBac,nbHistEmp);
    if(ev.applies){row['Ngày đến hạn nâng bậc']=ev.ngayDenHan||'';row['Trạng thái xét nâng bậc']=ev.trangThai||'';}
@@ -102,7 +103,7 @@ export function personnelWorkbook(units,selections,{asof,mask=true,scope}){
   // Additional stored personnel tables (exclude attendance/payroll/account/asset stores).
   for(const [type,name]of [['LS','Lịch sử lương'],['QD','Quyết định nhân sự']])if(type!=='LS'||allowed(scope,'bl'))for(const r of list(u.data?.[type]).filter(r=>r['Mã NV']===selected.code)){add(name,{...flat(r),...identity});collectDetails(r,name,identity,add);}
  }
- return [sheet('Danh sách nhân sự tổng hợp',summary,mask,canMoney,canHD,kskCan(scope)),...[...groups].map(([name,rows])=>sheet(name,rows,mask,canMoney,canHD))];
+ return [sheet('Danh sách nhân sự tổng hợp',summary,mask,canMoney,canHD,kskCan(scope),canNB),...[...groups].map(([name,rows])=>sheet(name,rows,mask,canMoney,canHD,false,canNB))];
 }
 export async function personnelExportAPI(db,scope,body,today){
  if(!scope||scope.none||!allowed(scope,'nv')||!allowed(scope,'xuat'))fail('Không có quyền xuất dữ liệu nhân sự.',403);

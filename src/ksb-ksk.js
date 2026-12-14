@@ -195,12 +195,26 @@ function sanitizeKsk(ksk) {
   return clean;
 }
 
+function isEmptyKskShell(k) {
+  if (!k || typeof k !== 'object' || Array.isArray(k)) return true;
+  if (+k.v) return false;
+  if (Array.isArray(k.dot) && k.dot.length) return false;
+  if (k.kq && typeof k.kq === 'object' && Object.keys(k.kq).length) return false;
+  if (Array.isArray(k.log) && k.log.length) return false;
+  if (k.cfg && typeof k.cfg === 'object') {
+    if ((k.cfg.ky != null && +k.cfg.ky !== 12) || (k.cfg.nhac != null && +k.cfg.nhac !== 30)) return false;
+    if ((Array.isArray(k.cfg.pb6) && k.cfg.pb6.length) || (Array.isArray(k.cfg.cd6) && k.cfg.cd6.length)) return false;
+    if (k.cfg.nv6 && typeof k.cfg.nv6 === 'object' && Object.keys(k.cfg.nv6).length) return false;
+  }
+  return true;
+}
+
 export function kskUnitGuard(scope, proposed, current) {
   if (!proposed || typeof proposed !== 'object') return proposed;
   const curCopy = current && typeof current === 'object' ? kskMigrateLegacySK(structuredClone(current)) : {};
   kskMigrateLegacySK(proposed);
   if (!kskCan(scope, true)) {
-    if (Object.hasOwn(proposed, 'ksk') && stable(proposed.ksk) !== stable(curCopy.ksk)) {
+    if (Object.hasOwn(proposed, 'ksk') && !isEmptyKskShell(proposed.ksk) && stable(proposed.ksk) !== stable(curCopy.ksk)) {
       throw Object.assign(new Error('Không có quyền sửa dữ liệu khám sức khỏe định kỳ.'), { status: 403 });
     }
     if (Object.hasOwn(curCopy, 'ksk')) proposed.ksk = structuredClone(curCopy.ksk);

@@ -1,6 +1,7 @@
 import {personnelAnalytics} from './ksb-hr-analytics.js';
 import {departmentTools} from './ksb-departments.js';
 import {familyReportRows,RELATIONS,AGE_GROUPS} from './ksb-family.js';
+import {resolveEffectiveRoles} from './ksb-permissions.js';
 // Read-only adapters for the approved KSB HRM UI v0.7.1 report group.
 export const REPORTS = [
  ['KSB_CHILDREN','Thống kê người phụ thuộc','nv',[]],
@@ -42,12 +43,12 @@ export function reportAccess(user, settings, reportId) {
  if(matches.length>1)throw Object.assign(Error('Cấu hình tài khoản bị trùng, cần quản trị viên kiểm tra.'),{status:403});
  const entry=matches[0];if(entry?.off)throw Object.assign(Error('Tài khoản đã ngừng sử dụng.'),{status:403});
  if(!entry&&user.sys)return {all:true,units:null,departments:[],report};
- const role=list(pq?.roles).find(r=>r.id===(entry?entry.role:user.r));
- const q=['KSB_CHILDREN','K03'].includes(reportId)?{...role?.q,...entry?.qx}:role?.q;
- if(!role||(!role.sys&&!['x','s'].includes(q?.[report[2]])))throw Object.assign(Error('Không có quyền xem báo cáo này.'),{status:403});
+ const eff=resolveEffectiveRoles(pq,entry,user.r);
+ const q=['KSB_CHILDREN','K03'].includes(reportId)?eff?.q:(() => { const baseOnly=resolveEffectiveRoles(pq,entry?{...entry,qx:null}:null,user.r); return baseOnly?.q; })();
+ if(!eff||(!eff.sys&&!['x','s'].includes(q?.[report[2]])))throw Object.assign(Error('Không có quyền xem báo cáo này.'),{status:403});
  const units=!entry||entry.dv==='all'?null:list(entry.dv).map(x=>typeof x==='string'?x:x?.id).filter(Boolean);
  const departments=list(entry?.pb).filter(x=>typeof x==='string'&&x);
- return {all:!!role.sys,units,departments,report};
+ return {all:!!eff.sys,units,departments,report};
 }
 export async function readReportValue(db,key) {
  const meta=await db.prepare('SELECT z FROM qt_kv WHERE k=?').bind(key).first();if(!meta)return null;

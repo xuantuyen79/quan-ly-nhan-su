@@ -148,7 +148,7 @@ test('personnelWorkbook exports new Phase 3 fields and enforces salary permissio
 test('src/phan-mem.html includes ngachbac icon, menu, salary mask hooks, and valid JS syntax', () => {
   const html = fs.readFileSync(new URL('../src/phan-mem.html', import.meta.url), 'utf8');
   assert.match(html, /ngachbac:\s*'<path/);
-  assert.match(html, /\{\s*id:\s*'ngachbac',\s*g:\s*'lg'/);
+  assert.match(html, /\{\s*id:\s*'ngachbac',\s*g:\s*'ns'/);
   assert.match(html, /PAGES\.ngachbac\s*=\s*function/);
   assert.match(html, /BINDS\.ngachbac\s*=\s*function/);
   assert.match(html, /ksbNbProfileHtml/);

@@ -1,5 +1,9 @@
 import { kskCan } from './ksb-ksk.js';
 import { NGACH_BAC_FIELDS, nbCanRead, nbCanWrite } from './ksb-ngach-bac.js';
+import { hasSalaryRead, isAssetOnlyScope, projectAssetOnlyUnit } from './ksb-permissions.js';
+const SALARY_TOP_PATHS = [['lgcc'], ['lgm'], ['chiL']];
+const SALARY_DATA_TABLES = ['BL', 'LS'];
+const isEmptySalTable = (t, v) => v === undefined || (t === 'BL' && v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === 0) || (t === 'LS' && Array.isArray(v) && v.length === 0);
 // Authorization mapping for upstream CORE additions. Existing roles and accounts are never modified.
 const fields = [
   [['bn'], ['bcnn']],
@@ -38,11 +42,21 @@ export function coreUnitAllReadable(scope) {
   if (!scope || scope.none) return false;
   if (scope.sys) return true;
   if (scope.pb && scope.pb.length) return false;
+  if (isAssetOnlyScope(scope) || !hasSalaryRead(scope)) return false;
   return fields.every(([, mods]) => read(scope, mods)) && nbCanRead(scope);
 }
 export function coreUnitView(scope,unit) {
   if(scope.sys)return unit;
+  if(isAssetOnlyScope(scope))return projectAssetOnlyUnit(unit);
   for(const [path,mods] of fields)if(!read(scope,mods))set(unit,path,undefined);
+  if(!hasSalaryRead(scope)){
+    for(const path of SALARY_TOP_PATHS)set(unit,path,undefined);
+    for(const root of ['data','base']){
+      if(unit?.[root] && Object.hasOwn(unit[root],'BL'))unit[root].BL={};
+      if(unit?.[root] && Object.hasOwn(unit[root],'LS'))unit[root].LS=[];
+    }
+    if(unit?.ovr){delete unit.ovr.BL;delete unit.ovr.LS;}
+  }
   if(!nbCanRead(scope)){
     set(unit,['ngachBac'],undefined);
     set(unit,['nbHist'],undefined);
@@ -55,6 +69,38 @@ export function coreUnitView(scope,unit) {
 }
 export function coreUnitGuard(scope,proposed,current) {
   if(scope.sys)return proposed;
+  if(isAssetOnlyScope(scope)){
+    const allowedTop=new Set(['id','name','ver','scannedAt','brand','info','ts','data']);
+    for(const k of Object.keys(proposed||{})){
+      if(!allowedTop.has(k) && stable(proposed[k])!==stable(current?.[k])){ const error=new Error('Tài khoản QLTS không được sửa dữ liệu nhân sự hoặc tiền lương.'); error.status=403; throw error; }
+    }
+    if(proposed?.data){
+      const curProj=projectAssetOnlyUnit(current);
+      for(const t of Object.keys(proposed.data)){
+        if(t==='NV'||t==='PB')continue;
+        const val=proposed.data[t];
+        const emptyVal=val===undefined||(Array.isArray(val)&&val.length===0)||(val&&typeof val==='object'&&!Array.isArray(val)&&Object.keys(val).length===0);
+        if(!emptyVal && stable(val)!==stable(current?.data?.[t])){ const error=new Error('Tài khoản QLTS không được sửa bảng dữ liệu '+t+'.'); error.status=403; throw error; }
+      }
+      if(proposed.data.NV && stable(proposed.data.NV)!==stable(curProj?.data?.NV)){ const error=new Error('Tài khoản QLTS không được sửa danh sách nhân viên.'); error.status=403; throw error; }
+      if(proposed.data.PB && stable(proposed.data.PB)!==stable(curProj?.data?.PB)){ const error=new Error('Tài khoản QLTS không được sửa phòng ban.'); error.status=403; throw error; }
+    }
+    // Restore all non-asset properties from current so asset-only sync never wipes HR/salary data.
+    for(const k of Object.keys(current||{}))if(k!=='ts'&&k!=='ver')proposed[k]=structuredClone(current[k]);
+    return proposed;
+  }
+  if(!hasSalaryRead(scope)){
+    for(const path of SALARY_TOP_PATHS){
+      const before=get(current,path),after=get(proposed,path);
+      if(after!==undefined && stable(before)!==stable(after)){ const error=new Error('Không có quyền sửa dữ liệu tiền lương.'); error.status=403; throw error; }
+      set(proposed,path,before);
+    }
+    for(const root of ['data','base','ovr'])for(const t of SALARY_DATA_TABLES){
+      const before=get(current,[root,t]),after=get(proposed,[root,t]);
+      if(!isEmptySalTable(t,after) && stable(before)!==stable(after)){ const error=new Error('Không có quyền sửa dữ liệu bảng lương / lịch sử lương.'); error.status=403; throw error; }
+      set(proposed,[root,t],before);
+    }
+  }
   const chots = u => Object.fromEntries(Object.entries(u?.dgtv?.ds||{}).filter(([,v])=>v?.chot).map(([k,v])=>[k,v.chot]));
   if (Object.hasOwn(proposed,'dgtv') && stable(chots(proposed)) !== stable(chots(current))) { const error=new Error('Chưa được cấp thẩm quyền chốt/mở chốt thử việc.'); error.status=403; throw error; }
   if (!write(scope,['nv','hoso'])) { for(const table of ['data','base','ovr']) for(const key of ['Chỗ ở hiện tại','Ảnh đại diện']) { const vals=u=>(table==='ovr'?Object.entries(u?.ovr?.NV||{}).map(([id,v])=>({...v?.row,'Mã NV':id})):(u?.[table]?.NV||[])).map(e=>[e['Mã NV'],e[key]||'']); if(stable(vals(proposed))!==stable(vals(current))){ const error=new Error('Không có quyền sửa hồ sơ nhân sự.');error.status=403;throw error; } } }

@@ -179,7 +179,7 @@ export function nbCanRead(scope) {
   if (!scope || scope.none) return false;
   if (scope.sys) return true;
   if (scope.pb && scope.pb.length) return false;
-  return ['ngachbac', 'bl', 'cocau', 'hd'].some(k => ['x', 's'].includes(scope.q?.[k]));
+  return ['ngachbac', 'bl', 'cocau'].some(k => ['x', 's'].includes(scope.q?.[k]));
 }
 
 export function nbCanWrite(scope) {

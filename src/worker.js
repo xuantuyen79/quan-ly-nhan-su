@@ -4,6 +4,7 @@ import {avatarAPI,probationRecipients,imageBytes} from './ksb-core-v110.js';
 import {departmentTools} from './ksb-departments.js';
 const KSBDepartments = departmentTools();
 import { coreDocumentAllowed, coreUnitAllReadable, coreUnitView, coreUnitGuard } from './ksb-core-v108.js';
+import { resolveEffectiveRoles, isAssetOnlyScope } from './ksb-permissions.js';
 /* Chấm công Wi-Fi – BẢN THỬ NGHIỆM (Quản trị tử tế)
    Cloudflare Worker + D1. Một file máy chủ, giao diện trong app.html.
    - Nhân viên bấm Vào ca / Ra ca: máy chủ so IP của lượt bấm với IP văn phòng (Wi-Fi).
@@ -941,19 +942,19 @@ async function qtScope(db, U) {
     const row = await db.prepare("SELECT z FROM qt_kv WHERE k = 'settings'").first();
     if (row) { const v = await qtKvText(db, 'settings'); pq = (JSON.parse(row.z ? await gunzipB64(v) : v) || {}).pq || null; }
   } catch (e) { pq = null; }
-  const roles = pq && Array.isArray(pq.roles) ? pq.roles : [], users = pq && Array.isArray(pq.users) ? pq.users : [];
+  const users = pq && Array.isArray(pq.users) ? pq.users : [];
   const su = users.find(x => x && x.nv && String(x.nv).toUpperCase() === U.ma && !x.off) || null;
-  const role = roles.find(r => r && r.id === (su ? su.role : U.r)) || null;
-  if (!role) return QT_NONE;
-  if (role.sys) return FULL;
+  const eff = resolveEffectiveRoles(pq, su, U.r);
+  if (!eff) return QT_NONE;
+  if (eff.sys) return FULL;
   const dv = su && Array.isArray(su.dv) ? su.dv.map(d => String(typeof d === 'string' ? d : (d && d.id) || '')).filter(Boolean) : 'all';
   const pb = su && Array.isArray(su.pb) ? su.pb.map(v => String(v)).filter(Boolean) : [];
-  const q = Object.assign({}, role.q && typeof role.q === 'object' ? role.q : {}, su && su.qx && typeof su.qx === 'object' ? su.qx : {}); // 25/11/2026 1.0.5: phân quyền chi tiết từng tài khoản (su.qx) ghi đè quyền vai trò
+  const q = Object.assign({}, eff.q);
   // The new trial workflow consumes existing personnel/contract records; it never grants those rights.
   if(q.dgtv && (!['nv','hoso'].some(k=>['x','s'].includes(q[k])) || !['x','s'].includes(q.hd))){q.dgtv='';if(!Object.values(q).some(v=>['x','s'].includes(v)))return QT_NONE;}
-  const a = Object.assign({}, role.a && typeof role.a === 'object' ? role.a : {}, su && su.ax && typeof su.ax === 'object' ? su.ax : {}); // 1.0.11: quyền duyệt (xc = xếp ca)
-  const xc = !!pb.length && (a.xc === undefined ? role.id === 'tbp' : !!a.xc);
-  return { sys: 0, role: role.id, w: !pb.length && Object.keys(q).some(k => q[k] === 's'), dv, pb, q, a, xc,
+  const a = Object.assign({}, eff.a);
+  const xc = !!pb.length && (a.xc === undefined ? eff.ids.includes('tbp') : !!a.xc);
+  return { sys: 0, role: eff.id, roles: eff.ids, w: !pb.length && Object.keys(q).some(k => q[k] === 's'), dv, pb, q, a, xc,
     can: mods => !pb.length && mods.some(m => q[m] === 's'),
     unitOk: id => dv === 'all' || dv.includes(String(id)) };
 }
@@ -1036,6 +1037,7 @@ async function qtKvReadable(db, scope, row, context) {
     else { const text = await qtKvText(db, k); rec = JSON.parse(row.z ? await gunzipB64(text) : text).r; }
     if (!rec || !rec.u || !scope.unitOk(rec.u)) return false;
     if (!coreDocumentAllowed(scope, rec, false)) return false;
+    if (isAssetOnlyScope(scope) && rec.kho !== 'ts') return false;
     if (rec.kho === 'ts' && !qtAssetRead(scope)) return false;
     if (!scope.pb.length) return true;
     if (!rec.nv) return false;
@@ -1053,7 +1055,7 @@ async function qtKvReadable(db, scope, row, context) {
   } catch (e) { return false; } // legacy files without provable ownership remain accessible to system admin
 }
 // phần phân quyền dùng để so: chỉ quản trị viên được đổi (bỏ các trường thay đổi khi dùng bình thường, như lần đăng nhập gần nhất)
-function pqCore(pq) { if (!pq) return null; return { on: !!pq.on, roles: pq.roles || [], users: (pq.users || []).map(u => ({ id: u.id, nv: u.nv || '', user: u.user, role: u.role, dv: u.dv, pb: u.pb, off: !!u.off, qx: u.qx || null, ax: u.ax || null })) }; }
+function pqCore(pq) { if (!pq) return null; return { on: !!pq.on, roles: pq.roles || [], users: (pq.users || []).map(u => ({ id: u.id, nv: u.nv || '', user: u.user, role: u.role, roles: Array.isArray(u.roles) ? u.roles : null, dv: u.dv, pb: u.pb, off: !!u.off, qx: u.qx || null, ax: u.ax || null })) }; }
 /* Bản thử: ai trong dữ liệu mẫu có quyền quản trị (để thử mục Quản trị trên app). Mở Phần mềm quản lý nhân sự toàn diện bản thử với vai trò tương ứng (xem thử theo vai trò). */
 const DEMO_QT = { DS001: 'gd', SG001: 'gd', DS002: 'kt', DS004: 'ns', SG002: 'ns' }, DEMO_QT_T = { gd: 'Giám đốc', kt: 'Kế toán lương', ns: 'Nhân sự', tbp: 'Trưởng bộ phận' };
 function demoQtOf(ma) { const r = DEMO_QT[ma] || (demoFind(ma) && (demoFind(ma).hs || {}).truong ? 'tbp' : ''); return r ? { r, t: DEMO_QT_T[r], sys: 0 } : null; }
