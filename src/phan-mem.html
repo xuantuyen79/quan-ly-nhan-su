@@ -22107,8 +22107,14 @@ function tsShrinkTemplateLogo(tep) {
       if(call.fn==='saveAsset'&&call.args[0]?.anhLo)call.args[0].anhLo=await portPhoto(call.args[0].anhLo);
       if(call.fn==='importAssets')for(var row of call.args[0]||[])if(row.anh)row.anh=await portPhoto(row.anh);
       if((call.fn==='bootstrap'||!['getLog','getPhoto','docBanKy','getDriveFolder'].includes(call.fn))&&svOn()){
-        var syncKey='unit:'+u.id,until=Date.now()+12000;
-        while(SV.fly[syncKey]||SV.pend[syncKey]||call.fn==='bootstrap'&&SV.assetFly?.[syncKey]){if(Date.now()>until)throw new Error('Dữ liệu công ty chưa đồng bộ xong. Kiểm tra thông báo lưu trước khi tiếp tục.');if(SV.pend[syncKey]&&!SV.fly[syncKey])await svFlush(syncKey);else await new Promise(function(resolve){setTimeout(resolve,100);});}
+        var syncKey='unit:'+u.id,until=Date.now()+20000;
+        while(SV.fly[syncKey]||(SV.mrg&&SV.mrg[syncKey])||SV.pend[syncKey]||call.fn==='bootstrap'&&SV.assetFly?.[syncKey]){
+          if(SV.conflict)throw new Error('Dữ liệu công ty có thay đổi trùng nhau; giải quyết thông báo đồng bộ trước khi tiếp tục.');
+          if(SV.st==='err'&&!SV.fly[syncKey]&&!(SV.mrg&&SV.mrg[syncKey]))throw new Error('Chưa đồng bộ được dữ liệu công ty: '+(SV.err||'Kiểm tra thông báo lưu rồi thử lại.'));
+          if(Date.now()>until)throw new Error('Dữ liệu công ty chưa đồng bộ xong. Kiểm tra thông báo lưu trước khi tiếp tục.');
+          if(SV.pend[syncKey]&&!SV.fly[syncKey]&&!(SV.mrg&&SV.mrg[syncKey]))await svFlush(syncKey);
+          else await new Promise(function(resolve){setTimeout(resolve,100);});
+        }
       }
       if(call.fn==='bootstrap'){u=await qltsRefreshAssets(u);var capability=await svApi('tai-san-pdf');qltsPdfAvailable=!!capability.on;reply.data=snapshot();reply.data.initialAsset=curPage==='taisan'?(new URLSearchParams(location.search).get('asset')||''):'';reply.data.initialRoute=modOf(curPage)?.assetRoute||'tai-san';}
       else if(call.fn==='getLog'){reply.data={tong:((u.ts?.ksb||{}).nk||[]).length,rows:((u.ts?.ksb||{}).nk||[]).slice().reverse().slice(call.args[1]||0,(call.args[1]||0)+(call.args[0]||1000))};}
@@ -28002,17 +28008,25 @@ function reportPrintOverlay(){if(!state.reportPrint)return'';const d=reportData(
   }
   function svFlush(k, force) {
     if (SV.assetFly && SV.assetFly[k]) { SV.tm[k] = setTimeout(function () { svFlush(k, force); }, 400); return Promise.resolve(); }
-    if (SV.fly[k]) { SV.tm[k] = setTimeout(function () { svFlush(k, force); }, 400); return Promise.resolve(); }
+    if (SV.fly[k] || (SV.mrg && SV.mrg[k])) { SV.tm[k] = setTimeout(function () { svFlush(k, force); }, 400); return Promise.resolve(); }
     var p = SV.pend[k]; if (!p) return Promise.resolve();
     delete SV.pend[k]; SV.fly[k] = 1;
-    var req = p.js === null ? svApi('kv-xoa', { k: k }) : (function () { var z = k !== 'settings', v = z ? svB64(fflate.gzipSync(fflate.strToU8(p.js), { level: 6 })) : p.js; return svApi('kv', { k: k, v: v, z: z ? 1 : 0, base: SV.kv[k] || 0, force: force ? 1 : 0 }); })();
+    var req;
+    try {
+      req = p.js === null ? svApi('kv-xoa', { k: k }) : (function () { var z = k !== 'settings', v = z ? svB64(fflate.gzipSync(fflate.strToU8(p.js), { level: 6 })) : p.js; return svApi('kv', { k: k, v: v, z: z ? 1 : 0, base: SV.kv[k] || 0, force: force ? 1 : 0 }); })();
+    } catch (er) {
+      SV.fly[k] = 0; SV.pend[k] = SV.pend[k] || p; svState('err', (er && er.message) || 'Lỗi nén dữ liệu đồng bộ.'); return Promise.resolve();
+    }
     return req.then(function (j) {
       SV.fly[k] = 0;
       if (j.ok) { if (p.js === null) { delete SV.kv[k]; delete SV.base[k]; } else { SV.kv[k] = j.ver; SV.base[k] = p.js; } SV.hash[k] = p.h; svKvSave(); SV.at = Date.now(); SV.err = ''; svState(Object.keys(SV.pend).length ? 'busy' : 'ok'); return; }
-      if (j._st === 409) { SV.pend[k] = SV.pend[k] || p; svMerge(k, j); return; } // 13/11 19:13: tự gộp theo từng phần dữ liệu, chỉ hỏi khi 2 người sửa trùng đúng một chỗ
+      if (j._st === 409) { SV.pend[k] = SV.pend[k] || p; return svMerge(k, j); } // 13/11 19:13: tự gộp theo từng phần dữ liệu, chỉ hỏi khi 2 người sửa trùng đúng một chỗ
       if (j._st === 401) { SV.pend[k] = SV.pend[k] || p; svState('err', 'Phiên đăng nhập đã hết – đăng nhập lại để lưu tiếp.'); svGate('login', 'Phiên đăng nhập đã hết. Đăng nhập lại để lưu các thay đổi lên máy chủ.'); return; }
       SV.pend[k] = SV.pend[k] || p; svState('err', j.loi || 'Chưa lưu được lên máy chủ.');
       if (j._st === 403) { toast('Máy chủ không nhận thay đổi', 'err', j.loi || ''); delete SV.pend[k]; svPullNow(); return; }
+      clearTimeout(SV.tm[k]); SV.tm[k] = setTimeout(function () { svFlush(k); }, 15000);
+    }, function (er) {
+      SV.fly[k] = 0; SV.pend[k] = SV.pend[k] || p; svState('err', (er && er.message) || 'Chưa lưu được lên máy chủ.');
       clearTimeout(SV.tm[k]); SV.tm[k] = setTimeout(function () { svFlush(k); }, 15000);
     });
   }
@@ -28724,17 +28738,26 @@ function reportPrintOverlay(){if(!state.reportPrint)return'';const d=reportData(
     clearTimeout(SV.tm[k]); SV.tm[k] = setTimeout(function () { svFlush(k); }, 900);
   }
   function svFlush(k, force) {
-    if (SV.fly[k]) { SV.tm[k] = setTimeout(function () { svFlush(k, force); }, 400); return Promise.resolve(); }
+    if (SV.assetFly && SV.assetFly[k]) { SV.tm[k] = setTimeout(function () { svFlush(k, force); }, 400); return Promise.resolve(); }
+    if (SV.fly[k] || (SV.mrg && SV.mrg[k])) { SV.tm[k] = setTimeout(function () { svFlush(k, force); }, 400); return Promise.resolve(); }
     var p = SV.pend[k]; if (!p) return Promise.resolve();
     delete SV.pend[k]; SV.fly[k] = 1;
-    var req = p.js === null ? svApi('kv-xoa', { k: k }) : (function () { var z = k !== 'settings', v = z ? svB64(fflate.gzipSync(fflate.strToU8(p.js), { level: 6 })) : p.js; return svApi('kv', { k: k, v: v, z: z ? 1 : 0, base: SV.kv[k] || 0, force: force ? 1 : 0 }); })();
+    var req;
+    try {
+      req = p.js === null ? svApi('kv-xoa', { k: k }) : (function () { var z = k !== 'settings', v = z ? svB64(fflate.gzipSync(fflate.strToU8(p.js), { level: 6 })) : p.js; return svApi('kv', { k: k, v: v, z: z ? 1 : 0, base: SV.kv[k] || 0, force: force ? 1 : 0 }); })();
+    } catch (er) {
+      SV.fly[k] = 0; SV.pend[k] = SV.pend[k] || p; svState('err', (er && er.message) || 'Lỗi nén dữ liệu đồng bộ.'); return Promise.resolve();
+    }
     return req.then(function (j) {
       SV.fly[k] = 0;
       if (j.ok) { if (p.js === null) { delete SV.kv[k]; delete SV.base[k]; } else { SV.kv[k] = j.ver; SV.base[k] = p.js; } SV.hash[k] = p.h; svKvSave(); SV.at = Date.now(); SV.err = ''; svState(Object.keys(SV.pend).length ? 'busy' : 'ok'); return; }
-      if (j._st === 409) { SV.pend[k] = SV.pend[k] || p; svMerge(k, j); return; } // 13/11 19:13: tự gộp theo từng phần dữ liệu, chỉ hỏi khi 2 người sửa trùng đúng một chỗ
+      if (j._st === 409) { SV.pend[k] = SV.pend[k] || p; return svMerge(k, j); } // 13/11 19:13: tự gộp theo từng phần dữ liệu, chỉ hỏi khi 2 người sửa trùng đúng một chỗ
       if (j._st === 401) { SV.pend[k] = SV.pend[k] || p; svState('err', 'Phiên đăng nhập đã hết – đăng nhập lại để lưu tiếp.'); svGate('login', 'Phiên đăng nhập đã hết. Đăng nhập lại để lưu các thay đổi lên máy chủ.'); return; }
       SV.pend[k] = SV.pend[k] || p; svState('err', j.loi || 'Chưa lưu được lên máy chủ.');
       if (j._st === 403) { toast('Máy chủ không nhận thay đổi', 'err', j.loi || ''); delete SV.pend[k]; svPullNow(); return; }
+      clearTimeout(SV.tm[k]); SV.tm[k] = setTimeout(function () { svFlush(k); }, 15000);
+    }, function (er) {
+      SV.fly[k] = 0; SV.pend[k] = SV.pend[k] || p; svState('err', (er && er.message) || 'Chưa lưu được lên máy chủ.');
       clearTimeout(SV.tm[k]); SV.tm[k] = setTimeout(function () { svFlush(k); }, 15000);
     });
   }
@@ -28789,23 +28812,38 @@ function reportPrintOverlay(){if(!state.reportPrint)return'';const d=reportData(
   }
   function svPartName(k, path) { var i = k.indexOf('unit:') === 0 ? 0 : k === 'settings' ? 0 : -1, f = i >= 0 ? path[0] : '', t = SV_PART[f] || (k === 'done' ? 'Việc đã xử lý' : k === 'ndhist' ? 'Lịch sử nhập dữ liệu' : f || svLabel(k)); return t; }
   function svMerge(k, j) {
+    SV.mrg = SV.mrg || {};
+    if (SV.mrg[k]) return SV.mrg[k];
     svState('busy');
-    return svApi('kv?k=' + encodeURIComponent(k)).then(function (r) {
-      var p = SV.pend[k]; if (!p) return;
-      if (!r.ok) { svState('conflict'); svConflict(k, j, []); return; }
+    var pr = svApi('kv?k=' + encodeURIComponent(k)).then(function (r) {
+      var p = SV.pend[k]; if (!p) { delete SV.mrg[k]; svState(Object.keys(SV.pend).length ? 'busy' : 'ok'); return; }
+      if (!r.ok) { delete SV.mrg[k]; svState('conflict'); svConflict(k, j, []); return; }
       var srv = svDec(r.v, r.z), mine = p.js === null ? null : JSON.parse(p.js), base = SV.base[k] ? JSON.parse(SV.base[k]) : null;
-      if (mine === null) { svState('conflict'); svConflict(k, j, []); return; }
+      if (mine === null) { delete SV.mrg[k]; svState('conflict'); svConflict(k, j, []); return; }
       var cf = [], isU = k.indexOf('unit:') === 0 && svIsObj(mine) && svIsObj(srv);
       SV_MGU = isU ? { wf: ((srv.wf && srv.wf.atTs) || 0) > ((mine.wf && mine.wf.atTs) || 0) ? 's' : 'm', rb: 0 } : null;
       var merged = svMg(base, mine, srv, [], cf, 'm'), rb = SV_MGU && SV_MGU.rb; SV_MGU = null;
       if (rb && merged.base) merged._rb = 1;
-      if (!cf.length) { svApply(k, merged, srv, r); log('Máy chủ: tự gộp ' + k + ' với thay đổi của ' + (r.nguoi || '') + ' (không trùng chỗ)'); toast('Đã gộp với thay đổi của ' + (r.nguoi || 'người khác'), 'ok', 'Hai người sửa ở hai phần khác nhau của ' + svLabel(k).toLowerCase() + ' – phần mềm đã giữ cả hai.'); return; }
+      delete SV.mrg[k];
+      if (!cf.length) {
+        svApply(k, merged, srv, r);
+        log('Máy chủ: tự gộp ' + k + ' với thay đổi của ' + (r.nguoi || '') + ' (không trùng chỗ)');
+        toast('Đã gộp với thay đổi của ' + (r.nguoi || 'người khác'), 'ok', 'Hai người sửa ở hai phần khác nhau của ' + svLabel(k).toLowerCase() + ' – phần mềm đã giữ cả hai.');
+        if (SV.pend[k]) { clearTimeout(SV.tm[k]); return svFlush(k); }
+        svState(Object.keys(SV.pend).length ? 'busy' : 'ok');
+        return;
+      }
       svState('conflict'); svConflict(k, { nguoi: r.nguoi, at: r.at }, cf, function (pref) { var cf2 = []; svApply(k, svMg(base, mine, srv, [], cf2, pref), srv, r); });
+    }).catch(function (er) {
+      delete SV.mrg[k];
+      svState('err', (er && er.message) || 'Chưa gộp được dữ liệu từ máy chủ.');
     });
+    SV.mrg[k] = pr;
+    return pr;
   }
   // ghi bản đã gộp: máy chủ là nền mới (base), bản gộp lưu xuống trình duyệt rồi tự gửi lên lại
   function svApply(k, val, srv, r) {
-    SV.kv[k] = r.ver; SV.base[k] = JSON.stringify(svClean(k, srv)); SV.hash[k] = ''; delete SV.pend[k]; svKvSave(); SV.conflict = false;
+    SV.kv[k] = r.ver; SV.base[k] = JSON.stringify(svClean(k, srv)); SV.hash[k] = svHash(SV.base[k]); delete SV.pend[k]; svKvSave(); SV.conflict = false;
     if (k === 'settings') { var keep = {}; PQ_UI.forEach(function (x) { if (x in S.settings) keep[x] = S.settings[x]; }); S.settings = Object.assign({}, DEF, val, keep); S.settings.cfg = Object.assign({}, HRR.DEF, val.cfg || {}); dbSet('settings', S.settings); }
     else if (k === 'done') { S.done = val; dbSet('done', val); }
     else if (k === 'ndhist') { dbSet('ndhist', val); }
