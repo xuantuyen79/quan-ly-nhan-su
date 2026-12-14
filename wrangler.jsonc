@@ -7,6 +7,17 @@
   "compatibility_date": "2025-09-01",
   "workers_dev": true,
   "preview_urls": false,
+  "alias": {
+    "./static-html.js": "./src/static-html-empty.js"
+  },
+  "assets": {
+    "directory": "./dist-assets",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "build": {
+    "command": "node tools/build-assets.mjs"
+  },
   "d1_databases": [
     { "binding": "DB", "database_name": "quan-ly-nhan-su-db", "database_id": "9c151f92-b477-490a-9ec6-f7f159d38e4e" }
   ],

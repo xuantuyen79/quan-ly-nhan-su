@@ -18,27 +18,56 @@ import { reportsAPI,readReportValue } from './ksb-reports.js';
 import {personnelExportAPI} from './ksb-hr-export.js';
 import { assetsTransactionAPI, protectedAssetUnitSave } from './ksb-assets-api.js';
 import {assetMailCron} from './ksb-assets-mail.js';
-import ASSET_ENGINE from './ksb-assets-engine.txt';
-import QLTS_PORT from './qlts-port.html';
+import { ASSET_ENGINE, QLTS_PORT, QLTS_ADAPTER, APP_SOURCE, TABLE_UI_SCRIPT, FAMILY_RUNTIME, HRM_SOURCE } from './static-html.js';
 import {qltsDocumentPDF} from './qlts-port-pdf.js';
-import QLTS_ADAPTER from './qlts-port-adapter.txt';
 import { canonical, assetCatalogAPI } from './ksb-asset-import.js';
-import APP_SOURCE from './app.html';
 import { withTableUI } from './ksb-table-ui.js';
-import TABLE_UI_SCRIPT from './ksb-table-ui-runtime.txt';
 let _appHtml = null;
-function getAppHtml() { return _appHtml || (_appHtml = withTableUI(APP_SOURCE, TABLE_UI_SCRIPT)); }
+async function getAppHtml(env) {
+  if (env && env.ASSETS) {
+    const r = await env.ASSETS.fetch(new Request('https://assets.local/_ksb_app.html'));
+    if (r.ok) return await r.text();
+  }
+  return _appHtml || (_appHtml = withTableUI(APP_SOURCE, TABLE_UI_SCRIPT));
+}
 import { ICON_PNG_B64, ICON_SVG } from './icon.js';
 import { DEMO, DEMO_PIN } from './demo-data.js';
 import { DEMO_HN } from './demo-hoinhap.js';
 import { DEMO_DT } from './demo-daotao.js'; // 12/11 16:30: khóa đào tạo nội bộ mẫu (0.6.1 bản thử)
 import { TAY_LATIN, TAY_VI } from './font-tay.js'; // 12/11: phông viết tay cho phần chào mừng hội nhập // 12/11: hành trình hội nhập mẫu (0.6.1 bản thử)
 import { OG_QL_B64, OG_NV_B64 } from './og-anh.js'; // 08/11: ảnh chia sẻ Facebook/Zalo cho bản chạy thử
-import FAMILY_RUNTIME from './ksb-family-runtime.txt';
-import HRM_SOURCE from './phan-mem.html'; // 08/11: Phần mềm quản lý nhân sự toàn diện bản xem trước (build/index.html chép sang khi node build.js)
 
-let _hrmHeadInject = null, _hrmHeadEnd = -1, _hrmBodyStart = -1;
-function hrmResponse(sv, headers) {
+let _hrmHeadInject = null, _hrmHeadEnd = -1, _hrmBodyStart = -1, _hrmHeadBytes = null;
+async function hrmResponse(env, sv, headers) {
+  if (env && env.ASSETS) {
+    if (!_hrmHeadBytes) {
+      const hr = await env.ASSETS.fetch(new Request('https://assets.local/_ksb_hrm_head.html'));
+      if (hr.ok) _hrmHeadBytes = new Uint8Array(await hr.arrayBuffer());
+    }
+    const br = await env.ASSETS.fetch(new Request('https://assets.local/_ksb_hrm_body.html'));
+    if (_hrmHeadBytes && br.ok && br.body) {
+      const enc = new TextEncoder();
+      const svBytes = sv ? enc.encode(sv) : null;
+      const headBytes = _hrmHeadBytes;
+      const reader = br.body.getReader();
+      let stage = 0;
+      const stream = new ReadableStream({
+        async pull(controller) {
+          if (stage === 0) {
+            controller.enqueue(headBytes);
+            if (svBytes && svBytes.length) controller.enqueue(svBytes);
+            stage = 1;
+            return;
+          }
+          const { done, value } = await reader.read();
+          if (done) controller.close();
+          else controller.enqueue(value);
+        },
+        cancel(reason) { return reader.cancel(reason); }
+      });
+      return new Response(stream, { headers });
+    }
+  }
   if (_hrmHeadEnd < 0) {
     const hm = /<head([^>]*)>/i.exec(HRM_SOURCE);
     _hrmHeadEnd = hm ? hm.index + hm[0].length : 0;
@@ -1623,12 +1652,13 @@ async function api(req, env, url) {
         if (JSON.stringify(pqCore(a)) !== JSON.stringify(pqCore(b))) return bad('Chỉ quản trị viên mới sửa được phân quyền tài khoản.', 403);
       } else if (k === 'settings' && !U.sys && z) return bad('Dữ liệu cài đặt phải gửi dạng chưa nén.');
       if(k.startsWith('unit:')) {
-        let proposed;
+        let proposed, preCurrent = null;
         try {
           proposed = JSON.parse(z ? await gunzipB64(v) : v);
-          const prior = old ? await db.prepare('SELECT z FROM qt_kv WHERE k = ?').bind(k).first() : null;
+          const prior = old ? await db.prepare('SELECT k, ver, at, nguoi, n, z, meta, size FROM qt_kv WHERE k = ?').bind(k).first() : null;
           const raw = old ? await qtKvText(db,k) : '';
           const current = raw ? JSON.parse(prior.z ? await gunzipB64(raw) : raw) : {};
+          if (prior && raw) preCurrent = { meta: prior, text: raw, unit: current };
           if (!QS.sys) {
             if (!QS.can(['taisan'])) {
               if (Object.hasOwn(proposed,'ts') && canonical(proposed.ts) !== canonical(current.ts)) return bad('Không có quyền sửa dữ liệu tài sản.',403);
@@ -1646,7 +1676,7 @@ async function api(req, env, url) {
           for(const f of Object.values(proposed.dgtv?.mau||{})) validateProbationDocument(f);
           KSBDepartments.validate(proposed,current);
         } catch(e) { return bad(e.status ? e.message : (e.message || 'Không đọc được dữ liệu công ty.'), e.status || 400); }
-        try { const guarded=await protectedAssetUnitSave(db,U,{...body,k,v,z,base},proposed);
+        try { const guarded=await protectedAssetUnitSave(db,U,{...body,k,v,z,base},proposed,preCurrent);
           if(guarded?.conflict){const e=guarded.conflict, restricted=!QS.sys, unit=restricted?kskUnitView(QS,coreUnitView(QS,structuredClone(e.unit))):null;if(unit&&!qtAssetRead(QS))delete unit.ts;return json({ok:false,xung_dot:true,ver:e.meta.ver,at:e.meta.at,nguoi:e.meta.nguoi,z:restricted?0:e.meta.z,v:restricted?JSON.stringify(unit):e.text,loi:'Dữ liệu công ty vừa thay đổi; gộp lại với bản mới.'},409);}
           if(guarded)return json({ok:true,ver:guarded.version,at:now,nguoi:U.ten});
         }catch(e){return bad(e.message,e.status||400);}
@@ -2354,19 +2384,20 @@ export default {
       if (url.pathname === '/asset-qr.svg') { const unit=url.searchParams.get('unit')||'',ma=url.searchParams.get('ma')||'';if(!/^[A-Za-z0-9._-]{1,80}$/.test(unit)||!ma||ma.length>80)return new Response('Mã không hợp lệ',{status:400});return new Response(qrSvg(url.origin+'/quan-tri?unit='+encodeURIComponent(unit)+'&asset='+encodeURIComponent(ma)+'#taisan'),{headers:{'content-type':'image/svg+xml','cache-control':'no-store',...SEC}}); }
       if (url.pathname === '/qr-app.svg') return new Response(qrSvg(url.origin + '/'), { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'max-age=3600', 'access-control-allow-origin': '*' } }); // 12/11: mã QR mở app nhân viên (phần mềm hiện ở trang Ứng dụng nhân viên)
       if (url.pathname === '/icon.svg') return new Response(ICON_SVG, { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'max-age=86400' } });
-      if (/^\/phan-mem\/?$/.test(url.pathname) && isDemo(env, url)) return hrmResponse('', { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });
+      if (url.pathname.startsWith('/_ksb_')) return new Response('Không có trang này', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+      if (/^\/phan-mem\/?$/.test(url.pathname) && isDemo(env, url)) return await hrmResponse(env, '', { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });
       // 13/11/2026: trang quản trị của đơn vị = Phần mềm quản lý nhân sự toàn diện chạy ngay trên máy chủ này, dữ liệu lưu trên máy chủ (bản thử: chuyển sang /phan-mem dùng dữ liệu mẫu)
       if (/^\/quan-tri\/?$/.test(url.pathname)) {
         if (isDemo(env, url)) return Response.redirect(url.origin + '/phan-mem' + url.search, 302);
         const sv = '<script>window.QTT_SV=' + JSON.stringify({ v: VER, api: '/api/qt/', ksbCodes: true }) + ';window.QTT_BR=' + brJs(await brCfg(env)) + ';</script>';
-        return withMay(hrmResponse(sv, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...SEC }));
+        return withMay(await hrmResponse(env, sv, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...SEC }));
       }
       if (/^\/og-(ql|nv)\.jpg$/.test(url.pathname) && isDemo(env, url)) return new Response(b64ToBytes(url.pathname === '/og-ql.jpg' ? OG_QL_B64 : OG_NV_B64), { headers: { 'content-type': 'image/jpeg', 'cache-control': 'max-age=86400' } });
       if (/^\/tuyen-dung(\/|$)/.test(url.pathname) && !isDemo(env, url)) { await ensureSchema(env.DB); const r = await tdTrang(env.DB, url); if (r) return r; } // 17/11: cổng tuyển dụng của công ty
       const ROUTES = { '/': 'nv', '/q': 'q', '/tram': 'tram', '/quan-ly': 'ql' };
       const route = ROUTES[url.pathname.replace(/\/+$/, '') || '/'];
       if (!route) return new Response('Không có trang này', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
-      let html = getAppHtml().replace('{{ROUTE}}', route).replace(/{{VER}}/g, VER);
+      let html = (await getAppHtml(env)).replace('{{ROUTE}}', route).replace(/{{VER}}/g, VER);
       if (!isDemo(env, url)) html = html.replace('</head>', '<script>window.KSB_EMPLOYEE_CODES=true;</script></head>');
       if (!isDemo(env, url)) { const c = await brCfg(env), lg = /^data:image\/(png|webp|jpeg|svg\+xml);base64,/.exec(c.br_logo || ''); if (lg) { const ext = lg[1] === 'jpeg' ? 'jpg' : lg[1] === 'svg+xml' ? 'svg' : lg[1]; html = html.replace('<link rel="icon" href="/icon.svg" type="image/svg+xml">', '<link rel="icon" href="/logo.' + ext + '">'); } html = html.replace('</head>', '<script>window.QTT_BR=' + brJs(c) + ';</script>\n</head>'); } // 16/11/2026: thương hiệu riêng
       // 08/11: thẻ chia sẻ (tiêu đề + ảnh) khi dán link bản chạy thử lên Facebook/Zalo – chỉ ở bản thử, máy chủ của công ty không có

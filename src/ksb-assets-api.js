@@ -52,15 +52,29 @@ export function assetProtectedProjection(unit, reference=unit) {
  const T=unit.ts||{},R=reference.ts||{},protectedIds=new Set((R.ds||[]).filter(x=>x.ksbStatus||x.qltsImport).map(x=>x.id));
  return {mailConfig:T.ksbMail||null,issuedDocuments:T.ksbDocuments||null,templates:T.ksbTemplates||null,config:T.ksbConfig||null,catalogs:T.ksbCatalogs||null,ledger:T.ksb||null,documents:(T.pg||[]).filter(p=>p.ksbLedger),assets:[...protectedIds].sort().map(id=>{const x=(T.ds||[]).find(x=>x.id===id);return x?{id:x.id,ma:x.ma,giu:x.giu||'',giuTu:x.giuTu||'',phongBan:x.phongBan||'',ksbStatus:x.ksbStatus||'',tt:x.ksbStatus?x.tt:null,history:x.ksbStatus?x.ls||[]:null,source:x.qltsImport||null}:null;})};
 }
-export async function protectedAssetUnitSave(db,user,body,preParsed=null) {
+export async function protectedAssetUnitSave(db,user,body,preParsed=null,preCurrent=null) {
  if(!String(body.k||'').startsWith('unit:'))return null;
- const proposed=preParsed||await decodeUnit(String(body.v||''),body.z),snapshot=await catalogSnapshot(db),entry=snapshot.entries.find(e=>e.meta.k===body.k);
- if(!entry?.unit.ts?.ksb&&!proposed?.ts?.ksb&&!(entry?.unit.ts?.ds||[]).some(x=>x.qltsImport))return null;
+ const proposed=preParsed||await decodeUnit(String(body.v||''),body.z);
+ let snapshot=null,entry=null;
+ if(preCurrent&&preCurrent.meta&&preCurrent.unit){
+  if(!preCurrent.unit.ts?.ksb&&!proposed?.ts?.ksb&&!(preCurrent.unit.ts?.ds||[]).some(x=>x.qltsImport))return null;
+  const metaRows=(await db.prepare("SELECT k,ver FROM qt_kv WHERE k LIKE 'unit:%' ORDER BY k").all()).results;
+  const liveRow=metaRows.find(r=>r.k===body.k);
+  if(liveRow&&liveRow.ver===preCurrent.meta.ver){
+   entry={meta:preCurrent.meta,text:preCurrent.text||'',unit:preCurrent.unit};
+   snapshot={entries:metaRows.map(r=>r.k===body.k?entry:{meta:r})};
+  }
+ }
+ if(!snapshot){
+  snapshot=await catalogSnapshot(db);entry=snapshot.entries.find(e=>e.meta.k===body.k);
+  if(!entry?.unit.ts?.ksb&&!proposed?.ts?.ksb&&!(entry?.unit.ts?.ds||[]).some(x=>x.qltsImport))return null;
+ }
  if(!entry||proposed.id!==entry.unit.id)fail('Không đổi định danh đơn vị',400);
  if(!body.force&&body.base!==entry.meta.ver)return {conflict:entry};
  const oldIds=new Set((entry.unit.ts?.ds||[]).map(x=>x.id));
  for(const x of proposed.ts?.ds||[])if(!oldIds.has(x.id)&&x.loai!=='dt'&&(x.giu||x.phongBan||x.ksbStatus||x.ls?.length))fail('Tài sản vật lý mới phải chưa gán người/phòng ban. Lập nghiệp vụ giao nhận sau khi thêm danh mục.',403);
  if(canonical(assetProtectedProjection(proposed,entry.unit))!==canonical(assetProtectedProjection(entry.unit)))fail('Dữ liệu giao dịch/người giữ tài sản phải được cập nhật qua nghiệp vụ tài sản. Tải lại để giữ lịch sử mới nhất.',403);
- const version=await writeAtomic(db,snapshot,proposed,user.ten,body.k,body.meta?JSON.stringify(body.meta).slice(0,4000):undefined);
+ const preEncoded=body.z&&typeof body.v==='string'&&body.v.length>0?body.v:null;
+ const version=await writeAtomic(db,snapshot,proposed,user.ten,body.k,body.meta?JSON.stringify(body.meta).slice(0,4000):undefined,preEncoded);
  return {version};
 }

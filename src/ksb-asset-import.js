@@ -50,9 +50,9 @@ export async function catalogSnapshot(db) {
   const token = await digest(entries.map(e => ({ meta: e.meta, text: e.text })));
   return { entries, token };
 }
-export async function writeAtomic(db, snapshot, unit, actor, targetKey = ASSET_TARGET, metadata = undefined) {
+export async function writeAtomic(db, snapshot, unit, actor, targetKey = ASSET_TARGET, metadata = undefined, preEncodedText = null) {
   const old = snapshot.entries.find(e => e.meta.k === targetKey), version = old.meta.ver + 1;
-  const text = await encodeUnit(unit), chunks = text.match(/.{1,400000}/g), nonce = crypto.randomUUID();
+  const text = preEncodedText || await encodeUnit(unit), chunks = text.match(/.{1,400000}/g), nonce = crypto.randomUUID();
   const writer = String(actor || 'Quản trị viên').slice(0, 100) + ' · QLTS ' + nonce;
   const sameVersions = snapshot.entries.map(() => '(k=? AND ver=?)').join(' OR ');
   // Guard every unit, including the set of keys, so a concurrent import into
