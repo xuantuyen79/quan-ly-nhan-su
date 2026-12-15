@@ -1145,9 +1145,9 @@ var COT_BB = {
   'Cấp phát': COT_GD, 'Thu hồi': COT_GD, 'Luân chuyển': COT_GD,
   'Bảo trì': [['stt', 'STT'], ['ma', 'Mã tài sản'], ['ten', 'Tên tài sản'], ['serial', 'Thông số kỹ thuật'], ['loaiBT', 'Loại bảo trì'], ['noiDung', 'Nội dung'],
     ['ketQua', 'Kết quả'], ['chiPhi', 'Chi phí'], ['ngayTiep', 'Lần tiếp theo'], ['ghiChu', 'Ghi chú']],
-  'Thanh lý': [['stt', 'STT'], ['ma', 'Mã tài sản'], ['ten', 'Tên tài sản'], ['ngayMua', 'Ngày mua'], ['nguyenGia', 'Nguyên giá'], ['khLuyKe', 'Đã khấu hao'],
+  'Thanh lý': [['stt', 'STT'], ['ma', 'Mã tài sản'], ['ten', 'Tên tài sản'], ['serial', 'Thông số kỹ thuật'], ['ngayMua', 'Ngày mua'], ['nguyenGia', 'Nguyên giá'], ['khLuyKe', 'Đã khấu hao'],
     ['gtcl', 'Giá trị còn lại'], ['hinhThuc', 'Hình thức'], ['giaTriThuHoi', 'Thu hồi'], ['laiLo', 'Lãi / lỗ'], ['ghiChu', 'Ghi chú']],
-  'Kiểm kê': [['stt', 'STT'], ['ma', 'Mã tài sản'], ['ten', 'Tên tài sản'], ['viTriSo', 'Vị trí theo sổ'], ['nguoiSo', 'Người sử dụng'], ['ketQua', 'Kết quả'],
+  'Kiểm kê': [['stt', 'STT'], ['ma', 'Mã tài sản'], ['ten', 'Tên tài sản'], ['serial', 'Thông số kỹ thuật'], ['viTriSo', 'Vị trí theo sổ'], ['nguoiSo', 'Người sử dụng'], ['ketQua', 'Kết quả'],
     ['viTriTT', 'Vị trí thực tế'], ['ghiChu', 'Ghi chú']],
   'Nhân viên': [['stt', 'STT'], ['ma', 'Mã tài sản'], ['ten', 'Tên tài sản'], ['serial', 'Thông số kỹ thuật'], ['ngayNhan', 'Ngày nhận'], ['tinhTrang', 'Tình trạng'],
     ['gtcl', 'Giá trị còn lại'], ['ghiChu', 'Ghi chú']]
@@ -1263,7 +1263,7 @@ function bbTL(key) {
     kyTen: ['', '', dy ? dy.hoTen : ''],
     ts: rows.map(function (r) {
       var a = S.ix.ts[r.ma] || {};
-      return { ma: r.ma, ten: a.ten || r.ma, ngayMua: a.ngayMua, nguyenGia: a.nguyenGia, khLuyKe: (Number(a.nguyenGia) || 0) - (Number(r.gtcl) || 0), gtcl: r.gtcl,
+      return { ma: r.ma, ten: a.ten || r.ma, serial: a.serial || '', ngayMua: a.ngayMua, nguyenGia: a.nguyenGia, khLuyKe: (Number(a.nguyenGia) || 0) - (Number(r.gtcl) || 0), gtcl: r.gtcl,
         hinhThuc: r.hinhThuc || '', giaTriThuHoi: r.giaTriThuHoi, laiLo: r.laiLo, ghiChu: r.ghiChu || '' };
     }) };
 }
@@ -1279,7 +1279,7 @@ function bbKK(dot, mau) {
     kyTen: [nk ? nk.hoTen : '', '', ''],
     ts: hien.map(function (r) {
       var a = S.ix.ts[r.ma] || {};
-      return { ma: r.ma, ten: a.ten || r.ma, viTriSo: r.viTriSo || '', nguoiSo: r.nguoiSo ? nvTen(r.nguoiSo) : '', ketQua: r.ketQua || 'Chưa kiểm', viTriTT: r.viTriTT || '', ghiChu: r.ghiChu || '' };
+      return { ma: r.ma, ten: a.ten || r.ma, serial: a.serial || '', viTriSo: r.viTriSo || '', nguoiSo: r.nguoiSo ? nvTen(r.nguoiSo) : '', ketQua: r.ketQua || 'Chưa kiểm', viTriTT: r.viTriTT || '', ghiChu: r.ghiChu || '' };
     }) };
 }
 function diaDanhBB(C, cd) {
@@ -1364,8 +1364,8 @@ function bbGia(kieu, mau) {
   var A = { hoTen: 'Nguyễn Văn An', chucVu: 'Nhân viên kinh doanh', phongBan: 'Phòng Kinh doanh' },
     B = { hoTen: 'Trần Thị Bình', chucVu: 'Nhân viên hành chính', phongBan: 'Phòng Hành chính' },
     C = { hoTen: 'Lê Minh Châu', chucVu: 'Giám đốc', phongBan: 'Ban Giám đốc' };
-  var ds = [{ ma: 'TS-IT-001', ten: 'Laptop Dell Latitude 5540', loai: 'Thiết bị IT', serial: 'SN2024001', model: 'Dell Latitude 5540', nguyenGia: 25000000, gtcl: 18750000 },
-    { ma: 'TS-IT-002', ten: 'Màn hình LG 27 inch', loai: 'Thiết bị IT', serial: 'SN2024002', model: 'LG 27UL500', nguyenGia: 6500000, gtcl: 4875000 },
+  var ds = [{ ma: 'TS-IT-001', ten: 'Laptop Dell Latitude 5540', loai: 'Thiết bị IT', serial: 'CPU Core i5-1335U, RAM 16GB, SSD 512GB', model: 'Dell Latitude 5540', nguyenGia: 25000000, gtcl: 18750000 },
+    { ma: 'TS-IT-002', ten: 'Màn hình LG 27 inch', loai: 'Thiết bị IT', serial: '27 inch IPS 4K, cổng HDMI/USB-C', model: 'LG 27UL500', nguyenGia: 6500000, gtcl: 4875000 },
     { ma: 'TS-VP-003', ten: 'Ghế xoay văn phòng', loai: 'Nội thất', serial: '', model: 'Hòa Phát SG550', nguyenGia: 2400000, gtcl: 1800000 }];
   var muaLuc = congThang(h, -9), tongCL = function (x) { return tong(x, function (a) { return a.gtcl; }); }, bb = { kieu: kieu, so: so, key: so, ngay: h, fileBB: '', gia: true };
   if (laGD(kieu)) {
@@ -1384,13 +1384,13 @@ function bbGia(kieu, mau) {
     var x2 = ds.slice(1), thu = [3000000, 900000], cl = tongCL(x2), tth = thu[0] + thu[1];
     bb.gt = { soQD: '15/QĐ-' + nam, hinhThuc: 'bán lại', lyDo: 'Hư hỏng, sửa không hiệu quả', tongConLai: tien(cl), tongThuHoi: tien(tth), laiLo: (tth - cl > 0 ? '+' : '') + tien(tth - cl), nguoiDuyet: C.hoTen };
     bb.kyTen = ['', '', C.hoTen];
-    bb.ts = x2.map(function (a, i) { return { ma: a.ma, ten: a.ten, ngayMua: muaLuc, nguyenGia: a.nguyenGia, khLuyKe: a.nguyenGia - a.gtcl, gtcl: a.gtcl, hinhThuc: 'Bán lại', giaTriThuHoi: thu[i], laiLo: thu[i] - a.gtcl, ghiChu: '' }; });
+    bb.ts = x2.map(function (a, i) { return { ma: a.ma, ten: a.ten, serial: a.serial, ngayMua: muaLuc, nguyenGia: a.nguyenGia, khLuyKe: a.nguyenGia - a.gtcl, gtcl: a.gtcl, hinhThuc: 'Bán lại', giaTriThuHoi: thu[i], laiLo: thu[i] - a.gtcl, ghiChu: '' }; });
   } else if (kieu === 'Kiểm kê') {
     var kq = [['Có mặt', '', ''], ['Hỏng', '', 'Màn hình sọc'], ['Sai vị trí', 'Phòng họp lớn', '']];
     bb.key = 'KK-' + h.replace(/-/g, ''); bb.so = '001/' + nam + '/BBKK'; bb.soLuong = ds.length;
     bb.gt = { dot: bb.key, nguoiKiem: B.hoTen, phamVi: 'Phòng Kinh doanh', coMat: '1', thieu: '0', hong: '1', saiViTri: '1', chuaKiem: '0' };
     bb.kyTen = [B.hoTen, '', ''];
-    bb.ts = ds.map(function (a, i) { return { ma: a.ma, ten: a.ten, viTriSo: 'Trụ sở chính - Tầng 3', nguoiSo: A.hoTen, ketQua: kq[i][0], viTriTT: kq[i][1], ghiChu: kq[i][2] }; })
+    bb.ts = ds.map(function (a, i) { return { ma: a.ma, ten: a.ten, serial: a.serial, viTriSo: 'Trụ sở chính - Tầng 3', nguoiSo: A.hoTen, ketQua: kq[i][0], viTriTT: kq[i][1], ghiChu: kq[i][2] }; })
       .filter(function (r) { return !M.chiChenhLech || r.ketQua !== 'Có mặt'; });
   } else {
     bb.so = '';
