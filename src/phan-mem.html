@@ -4273,7 +4273,7 @@ var HRR = (function (HR) {
   }
   function contractState(h, r) {
     if (!h) return '';
-    var hl = dnum(h['Ngày hiệu lực']), het = dnum(h['Ngày hết hạn']), cd = dnum(h['Ngày chấm dứt']);
+    var hl = dnum(h['Ngày hiệu lực']), het = isIndef(h['Loại hợp đồng']) ? null : dnum(h['Ngày hết hạn']), cd = dnum(h['Ngày chấm dứt']);
     if (cd !== null && cd < r) return 'Đã chấm dứt';
     if (hl !== null && hl > r) return 'Chưa hiệu lực';
     if (het !== null && het < r) return 'Đã hết hạn';
@@ -4483,7 +4483,7 @@ var HRR = (function (HR) {
       var e = nvById[id]; if (!active(id)) return;
       var list = byHd[id] || [], cur = currentContract(list, r);
       if (!cur) { push('no_hd', 'gap', id, 'Chưa có hợp đồng nào', 'Đang làm từ ' + vn(e['Ngày vào làm']) + ' nhưng sổ hợp đồng không có HĐ nào đã ký.', { sources: ['Hồ sơ', 'Sổ hợp đồng'] }); return; }
-      var st = contractState(cur, r), exp = dnum(cur['Ngày hết hạn']);
+      var st = contractState(cur, r), exp = isIndef(cur['Loại hợp đồng']) ? null : dnum(cur['Ngày hết hạn']);
       var hdTxt = cur['Loại hợp đồng'] + (cur['Số hợp đồng'] ? ' số ' + cur['Số hợp đồng'] : '');
       if (st === 'Đã hết hạn') {
         var lastCc = null; Object.keys(d.CC).forEach(function (m) { d.CC[m].forEach(function (x) { if (x['Mã NV'] === id && /^(X|CT)$/i.test(String(x['Ký hiệu'])) && dnum(x['Ngày']) > exp) lastCc = !lastCc || x['Ngày'] > lastCc ? x['Ngày'] : lastCc; }); });
@@ -8753,9 +8753,10 @@ if (typeof module !== 'undefined') module.exports = XW;
       { id: 'ld', grp: 'work', t: 'Loại lao động', col: { t: 'Loại lao động', f: function (x) { return ldOf(x.e); }, h: function (x) { var l = ldOf(x.e); return l === 'Toàn thời gian' ? '<span class="faint">Toàn thời gian</span>' : '<span class="tag ' + (l === 'Cộng tác viên' ? 'tag-warn' : 'tag-mute') + '">' + l + '</span>'; } } },
       { id: 'hd', grp: 'work', t: 'Hợp đồng hiện tại', col: { t: 'Hợp đồng hiện tại', f: function (x) { return x.cur ? x.cur['Loại hợp đồng'] : ''; }, h: function (x) {
           if (!x.cur) return '<span class="tag tag-bad">Chưa có HĐ</span>';
-          var d = x.cur['Ngày hết hạn'] ? HR.dnum(x.cur['Ngày hết hạn']) - HR.dnum(R) : null, live = x.curState === 'Đang hiệu lực';
-          var lb = HRR.isProb(x.cur['Loại hợp đồng']) ? 'Thử việc' : /không xác định/i.test(x.cur['Loại hợp đồng']) ? 'Không thời hạn' : 'Có thời hạn';
-          return '<span class="tag ' + (!live ? 'tag-bad' : d !== null && d <= cfgD ? 'tag-warn' : 'tag-ok') + '">' + lb + '</span>' + '<small class="cell-sub">' + (!live ? esc(x.curState) + (x.cur['Ngày hết hạn'] ? ' ' + vn(x.cur['Ngày hết hạn']) : '') : x.cur['Ngày hết hạn'] ? 'đến ' + vn(x.cur['Ngày hết hạn']) + (d <= cfgD ? ' · còn ' + d + ' ngày' : '') : 'từ ' + vn(x.cur['Ngày hiệu lực'])) + '</small>'; } } },
+          var indef = /không xác định/i.test(x.cur['Loại hợp đồng']), endDt = indef ? '' : (x.cur['Ngày hết hạn'] || '');
+          var d = endDt ? HR.dnum(endDt) - HR.dnum(R) : null, live = x.curState === 'Đang hiệu lực';
+          var lb = HRR.isProb(x.cur['Loại hợp đồng']) ? 'Thử việc' : indef ? 'Không thời hạn' : 'Có thời hạn';
+          return '<span class="tag ' + (!live ? 'tag-bad' : d !== null && d <= cfgD ? 'tag-warn' : 'tag-ok') + '">' + lb + '</span>' + '<small class="cell-sub">' + (!live ? esc(x.curState) + (endDt ? ' ' + vn(endDt) : '') : endDt ? 'đến ' + vn(endDt) + (d <= cfgD ? ' · còn ' + d + ' ngày' : '') : 'từ ' + vn(x.cur['Ngày hiệu lực'])) + '</small>'; } } },
       { id: 'st', grp: 'work', t: 'Trạng thái', col: { t: 'Trạng thái', f: function (x) { return ST_TXT[x.st] + (x.prob ? ' (thử việc)' : ''); }, h: function (x) { return '<span class="tag ' + (x.st === 'working' ? 'tag-ok' : x.st === 'maternity' ? 'tag-bad' : x.st === 'future' ? 'tag-info' : 'tag-mute') + '">' + (x.st === 'future' ? 'Sắp vào làm' : ST_TXT[x.st]) + '</span>' + (x.st === 'future' ? '<small class="cell-sub">từ ' + vn(x.e['Ngày vào làm']) + '</small>' : '') + (x.st === 'left' ? '<small class="cell-sub">' + vn(x.e['Ngày nghỉ việc']) + '</small>' : ''); } } },
       raw('nghi', 'work', 'Ngày nghỉ việc'), raw('lydo', 'work', 'Lý do nghỉ việc'),
       raw('gt', 'me', 'Giới tính'), raw('ns', 'me', 'Ngày sinh'), { id: 'tuoi', grp: 'me', t: 'Tuổi', col: { t: 'Tuổi', f: age, r: 1 } },
@@ -10226,8 +10227,10 @@ if (typeof module !== 'undefined') module.exports = XW;
       $('#hfInfo', m).innerHTML = out.length ? '<div class="hf-notes">' + out.map(function (x) { return '<div class="notice ' + (x[0] === 'bad' ? 'bad' : x[0] === 'warn' ? 'warn' : '') + '">' + ic('info') + '<div>' + esc(x[1]) + '</div></div>'; }).join('') + '</div>' : '';
       return out;
     }
-    function autoEnd() { var t = $('#hfT', m).value, hl = $('#hfH', m)._get(), p = curP(); if (!hl) return; var box = $('#hfE', m), P = box.querySelectorAll('input'), iso = '';
-      if (HRR.isIndef(t)) iso = ''; else if (HRR.isProb(t)) iso = addDays(hl, (p ? probMax(p, rank(p))[0] : 60) - 1); else { var mo = monthsOfType(t); if (mo) iso = addDays(addMonthsIso(hl, mo), -1); else return; }
+    function autoEnd() { var t = $('#hfT', m).value, hl = $('#hfH', m)._get(), p = curP(), box = $('#hfE', m), P = box.querySelectorAll('input'), iso = '';
+      if (HRR.isIndef(t)) { P[0].value = ''; P[1].value = ''; P[2].value = ''; return; }
+      if (!hl) return;
+      if (HRR.isProb(t)) iso = addDays(hl, (p ? probMax(p, rank(p))[0] : 60) - 1); else { var mo = monthsOfType(t); if (mo) iso = addDays(addMonthsIso(hl, mo), -1); else return; }
       P[0].value = iso ? iso.slice(8, 10) : ''; P[1].value = iso ? iso.slice(5, 7) : ''; P[2].value = iso ? iso.slice(0, 4) : ''; }
     if (isNew) autoEnd(); info();
     $('#hfT', m).addEventListener('change', function () { if (isNew) { $('#hfNo', m).value = nextHdNo(u, $('#hfT', m).value, $('#hfK', m)._get() || R); } autoEnd(); info(); if (!tpMan) tpDraw(); });
@@ -10507,7 +10510,7 @@ if (typeof module !== 'undefined') module.exports = XW;
         var np = prof(); putFile(ex2['Số hợp đồng']).then(function () { log('Kho hợp đồng đã ký ' + uu.name + ' / ' + ee['Mã NV'] + ': gắn bản ký ' + it.f.name + ' vào HĐ ' + ex2['Số hợp đồng']); if (np) commitEdits(); sum.att++; next(); }).catch(function (er) { showErr('Chưa lưu được file (bộ nhớ trình duyệt có thể đã đầy)', er); });
         return;
       }
-      var t = $('#hiT', m).value, no2 = $('#hiNo', m).value.trim(), K = $('#hiK', m)._get(), H = $('#hiH', m)._get(), E = $('#hiE', m)._get(), Lg = +$('#hiL', m).value.replace(/\D/g, '') || 0, PC = +$('#hiPc', m).value.replace(/\D/g, '') || 0, cd = $('#hiCd', m).value.trim();
+      var t = $('#hiT', m).value, no2 = $('#hiNo', m).value.trim(), K = $('#hiK', m)._get(), H = $('#hiH', m)._get(), E = HRR.isIndef(t) ? '' : $('#hiE', m)._get(), Lg = +$('#hiL', m).value.replace(/\D/g, '') || 0, PC = +$('#hiPc', m).value.replace(/\D/g, '') || 0, cd = $('#hiCd', m).value.trim();
       if (!t) return bad('hiT', 'Chưa chọn loại hợp đồng');
       if (!H) return bad('hiH', 'Chưa có ngày hiệu lực', 'Nhập dd/mm/yyyy.'); if (!K) return bad('hiK', 'Chưa có ngày ký', 'Nhập dd/mm/yyyy – không rõ thì lấy ngày hiệu lực.');
       if (E === null) return bad('hiE', 'Ngày hết hạn chưa đúng', 'Nhập dd/mm/yyyy.'); if (!HRR.isIndef(t) && !E) return bad('hiE', 'Chưa có ngày hết hạn', 'Loại hợp đồng này cần ngày hết hạn.');
