@@ -33,7 +33,8 @@ QUYEN_TRANG['nhat-ky']='baocao';['cdLuu','cdGuiThu'].forEach(function(k){QUYEN_A
 // Original GAS already owns the transaction forms. The shared QLNS store owns documents.
 dsBanKy=function(v){try{return JSON.parse(v||'[]');}catch(e){return [];}};
 var portFrameBB=veKhungBB;
-veKhungBB=function(frame,html){var bb=S.bbDang,kind=bb&&(bb.kieu==='Bảo trì'?'bt':bb.kieu==='Thanh lý'?'tl':bb.kieu==='Kiểm kê'?'kk':'gd'),saved=bb&&S.d.issuedDocuments&&S.d.issuedDocuments[kind+'|'+bb.key];return portFrameBB(frame,saved?.html||html);};
+function portPatchBBHtml(h){if(!h||h.indexOf('.ts-kt')>=0||h.indexOf('</head>')<0)return h;var extra=h.indexOf('<th>Tên tài sản</th><th>Số serial</th>')>=0?'table.ds th:nth-child(1){width:7%!important}table.ds th:nth-child(2){width:14%!important}table.ds th:nth-child(3){width:22%!important}table.ds th:nth-child(4){width:33%!important}':'table.ds th.hep{width:7%!important}';var css='<style>table.ds{width:100%!important;table-layout:fixed!important}table.ds th,table.ds td{overflow-wrap:break-word!important;word-wrap:break-word!important}table.ds td.nw{white-space:pre-wrap!important;overflow-wrap:break-word!important;word-break:break-word!important}table.ds td.ten-ts{width:auto!important;white-space:normal!important;overflow-wrap:break-word!important;word-break:break-word!important}'+extra+'</style>';return h.replace('</head>',css+'</head>');}
+veKhungBB=function(frame,html){var bb=S.bbDang,kind=bb&&(bb.kieu==='Bảo trì'?'bt':bb.kieu==='Thanh lý'?'tl':bb.kieu==='Kiểm kê'?'kk':'gd'),saved=bb&&S.d.issuedDocuments&&S.d.issuedDocuments[kind+'|'+bb.key];return portFrameBB(frame,saved?.html?portPatchBBHtml(saved.html):html);};
 
 qrLink=function(ma){return S.d.url.replace(/#.*$/,'')+'&asset='+encodeURIComponent(ma)+'#taisan';};
 qrAnh=function(link){var u=new URL(link),ma=u.searchParams.get('asset');return PORT_ORIGIN+'/asset-qr.svg?unit='+u.searchParams.get('unit')+'&ma='+encodeURIComponent(ma||'');};
