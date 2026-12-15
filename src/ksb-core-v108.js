@@ -14,7 +14,7 @@ const fields = [
   [['bh','cfg','kk'], ['bhtg']]
 ];
 const writeFields = fields.concat([
-  [['data','QT'],['nv','hoso']], [['base','QT'],['nv','hoso']], [['ovr','QT'],['nv','hoso']], [['profileCatalog'],['nv','hoso']],
+  [['data','QT'],['nv','hoso','dtlop']], [['base','QT'],['nv','hoso','dtlop']], [['ovr','QT'],['nv','hoso','dtlop']], [['profileCatalog'],['nv','hoso','dtlop']],
   [['data','PL'], ['hd']], [['base','PL'], ['hd']], [['ovr','PL'], ['hd']],
   [['data','LS'], ['hd','cocau']], [['base','LS'], ['hd','cocau']], [['ovr','LS'], ['hd','cocau']],
   [['lgcc'], ['cocau']], [['hdDoc'], ['hd']]
@@ -35,6 +35,8 @@ function stable(v) {
 }
 export function coreDocumentAllowed(scope,rec,editing=false) {
   if (rec && rec.kho === 'ksk') return kskCan(scope, editing);
+  if (rec && rec.kho === 'cc') return editing ? write(scope,['nv','hoso','dtlop']) : read(scope,['nv','hoso','dtlop','dtbaocao']);
+  if (rec && rec.kho === 'dt') return editing ? write(scope,['dtlop','dtkhoa','dtketqua']) : read(scope,['dtlop','dtkhoa','dtketqua','dtbaocao']);
   const mod=rec && ({bn:'bcnn',bnmau:'bcnn',bhtk:'bhtg'})[rec.kho];
   return !mod || (editing ? write(scope,[mod]) : read(scope,[mod]));
 }
