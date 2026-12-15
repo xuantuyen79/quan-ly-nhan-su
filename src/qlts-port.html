@@ -1673,7 +1673,7 @@ function dongQk() { var q = $('#qk'); if (q) q.classList.remove('on'); }
 function qkVe(s) {
   var h = '', n = 0;
   var trang = Object.keys(TEN_TRANG).filter(function (k) { return trangMo(k) && khop(s, [TEN_TRANG[k]]); }).slice(0, s ? 4 : 0);
-  var ts = s ? S.d.ts.filter(function (a) { return khop(s, [a.ma, a.ten, a.serial, a.model, a.thuongHieu, nvTen(a.nguoiSD), a.viTri]); }).slice(0, 8) : S.d.ts.filter(conQL).slice(0, 6);
+  var ts = s ? tsMoiTruoc(S.d.ts.filter(function (a) { return khop(s, [a.ma, a.ten, a.serial, a.model, a.thuongHieu, nvTen(a.nguoiSD), a.viTri]); })).slice(0, 8) : tsMoiTruoc(S.d.ts.filter(conQL)).slice(0, 6);
   var nv = s && trangMo('nv') ? S.d.nv.filter(function (x) { return khop(s, [x.ma, x.hoTen, x.phongBan, x.sdt, x.email]); }).slice(0, 5) : [];
   function dong(go, t, p, i) { return '<div class="qk-i' + (n++ === 0 ? ' on' : '') + '" data-go="' + esc(go) + '"><div class="ts-ic">' + i + '</div><div style="min-width:0"><b>' + esc(t) + '</b><br><span>' + esc(p) + '</span></div></div>'; }
   if (trang.length) h += '<div class="qk-n">Trang</div>' + trang.map(function (k) { return dong(k, TEN_TRANG[k], 'Mở trang', ic('chevr')); }).join('');
@@ -2072,11 +2072,24 @@ function dsTSLoc() {
   });
 }
 /* Chỉ thứ tự hiển thị danh sách; không đảo S.d.ts hay dữ liệu xuất Excel. */
+function tsTaoKey(raw) {
+  var t = String(raw || '').trim();
+  if (!t) return '';
+  if (/^\d{4}-\d{2}-\d{2}T/.test(t) && Number.isFinite(Date.parse(t))) {
+    var parts = {};
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(t)).forEach(function (p) { parts[p.type] = p.value; });
+    return parts.year + '-' + parts.month + '-' + parts.day + ' ' + parts.hour + ':' + parts.minute + ':' + parts.second;
+  }
+  if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2})?/.test(t)) {
+    var n = t.replace('T', ' ').slice(0, 19);
+    return n.length === 16 ? n + ':00' : n;
+  }
+  return '';
+}
 function tsMoiTruoc(rows) {
   return rows.map(function (a, i) {
-    // Máy chủ ghi yyyy-MM-dd HH:mm. Không suy diễn ngày mua hoặc mã thành ngày tạo.
-    var t = String(a.taoLuc || '').trim();
-    return { a: a, i: i, t: /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(t) ? t : '' };
+    // Không suy diễn ngày mua hoặc mã thành ngày tạo; hỗ trợ cả yyyy-MM-dd HH:mm (VN) và ISO UTC từ QLNS.
+    return { a: a, i: i, t: tsTaoKey(a.taoLuc || a.qlnsCreatedAt || a.taoNguon) };
   }).sort(function (a, b) { return (a.t === b.t ? 0 : a.t > b.t ? -1 : 1) || b.i - a.i; })
     .map(function (x) { return x.a; });
 }
@@ -2767,7 +2780,7 @@ ACT.thuHoi = function (el) { moGD('Thu hồi', maTu(el)); };
 ACT.luanChuyen = function (el) { moGD('Luân chuyển', maTu(el)); };
 function moGD(loai, ds) {
   ds = ds || [];
-  var list = S.d.ts.filter(DUOC[loai]), th = loai === 'Thu hồi';
+  var list = tsMoiTruoc(S.d.ts.filter(DUOC[loai])), th = loai === 'Thu hồi';
   var nguoiGiu = th ? uniq(list.map(function (a) { return a.nguoiSD; })).map(function (m) { return [m, nvTen(m) + ' (' + (S.giu[m] || []).filter(DUOC['Thu hồi']).length + ' tài sản)']; }) : [];
   var body = seg('loai', [['Cấp phát', 'Cấp phát'], ['Thu hồi', 'Thu hồi'], ['Luân chuyển', 'Luân chuyển']], loai) + boQua(ds, DUOC[loai], loai.toLowerCase()) +
     fcard('Tài sản' + (th ? ' cần thu hồi' : loai === 'Cấp phát' ? ' có thể bàn giao' : ' đang sử dụng'),
@@ -2873,7 +2886,7 @@ ACT.suaMT = function (el) {
 ACT.choMuon = function (el) {
   var ds = maTu(el);
   moDr({ t: 'Cho mượn tài sản', s: 'Tài sản trong kho, có hạn trả', nut: 'Cho mượn',
-    body: boQua(ds, DUOC.muon, 'cho mượn') + fcard('Tài sản trong kho', pk(S.d.ts.filter(DUOC.muon), ds) + '<div style="height:14px"></div>') +
+    body: boQua(ds, DUOC.muon, 'cho mượn') + fcard('Tài sản trong kho', pk(tsMoiTruoc(S.d.ts.filter(DUOC.muon)), ds) + '<div style="height:14px"></div>') +
       fcard('Người mượn', '<div class="f"><label>Người mượn <i>*</i></label>' + ssel('nguoiMuon', nvItems({ bb: 1 }), '', 'Chọn nhân viên') + '</div>' +
         '<div class="fg2">' + fi({ n: 'ngayMuon', l: 'Ngày mượn', v: hn(), t: 'date', bb: 1 }) + fi({ n: 'hanTra', l: 'Hạn trả', v: congNgay(hn(), 7), t: 'date', bb: 1 }) + '</div>' +
         '<div class="nhanh" style="margin:-6px 0 14px" id="nhanhHan"></div>' + fi({ n: 'ghiChu', l: 'Mục đích, ghi chú', t: 'area', ph: 'Vd: Đi công tác Đà Nẵng' })),
@@ -2987,7 +3000,7 @@ ACT.suaBT = function (el) {
 ACT.baoTri = function (el) {
   var ds = maTu(el), dm = S.d.dm;
   moDr({ t: 'Ghi bảo trì', s: 'Bảo trì định kỳ, sửa chữa, nâng cấp', nut: 'Ghi bảo trì',
-    body: fcard('Tài sản', pk(S.d.ts.filter(DUOC.bt), ds, function (x) { var c = $('#chiaDeu'); if (c) c.style.display = x.length > 1 ? '' : 'none'; }) + '<div style="height:14px"></div>') +
+    body: fcard('Tài sản', pk(tsMoiTruoc(S.d.ts.filter(DUOC.bt)), ds, function (x) { var c = $('#chiaDeu'); if (c) c.style.display = x.length > 1 ? '' : 'none'; }) + '<div style="height:14px"></div>') +
       fcard('Nội dung',
         '<div class="fg2">' + fi({ n: 'ngay', l: 'Ngày bảo trì', v: hn(), t: 'date', bb: 1 }) + fi({ n: 'loai', l: 'Loại bảo trì', v: dm.loaiBT[0], t: 'select', ds: dm.loaiBT }) + '</div>' +
         fi({ n: 'noiDung', l: 'Nội dung', ph: 'Vd: Vệ sinh, thay linh kiện' }) +
@@ -3831,7 +3844,7 @@ VIEW['tem-qr'] = {
 };
 function temLoc() {
   var f = F('tem-qr');
-  return S.d.ts.filter(function (a) { return conQL(a) && (!f.loai || a.loai === f.loai) && (!f.pb || a.phongBan === f.pb) && (!f.vt || a.viTri === f.vt) && khop(f.q, [a.ma, a.ten, a.serial]); });
+  return tsMoiTruoc(S.d.ts.filter(function (a) { return conQL(a) && (!f.loai || a.loai === f.loai) && (!f.pb || a.phongBan === f.pb) && (!f.vt || a.viTri === f.vt) && khop(f.q, [a.ma, a.ten, a.serial]); }));
 }
 ACT.themTem = function () { var f = F('tem-qr'); f.lim = (f.lim || 60) + 120; $('#ds').innerHTML = VIEW['tem-qr'].ds(); };
 ACT.chonTem = function (el) {
