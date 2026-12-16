@@ -36,6 +36,26 @@ test('Kiêm nhiệm UI supports independent unit/dept/title selection, multiple 
   assert.match(html, /\(\+' \+ x\.kn\.length \+ ' kiêm\)/);
   // Always allows adding concurrent roles on org chart when knCanEdit()
   assert.match(html, /if \(knCanEdit\(\)\) h \+= '<div class="od-more">/);
+  // Concurrent department head (e.g., Chánh VP HĐQT) is ranked & promoted to .od-lead (x.head) with head highlight and no false headOut
+  assert.match(html, /function knTitleRank\(title,\s*u\)/);
+  assert.match(html, /chánh\\s\*\(văn\\s\*phòng\|vp\)\|cvp/i);
+  assert.match(html, /var hKn = hid \? x\.kn\.filter/);
+  assert.match(html, /x\.headOut = !!\(h && !hMem && !hKn && !hLead\)/);
+  assert.match(html, /\(x\.kn \|\| \[\]\)\.filter\(function \(p\) \{ return p !== x\.head; \}\)/);
+
+  // Extract and execute knTitleRank to verify hierarchy ordering
+  const m = html.match(/function knTitleRank\(title,\s*u\)\s*\{[\s\S]*?\n  \}/);
+  assert.ok(m, 'knTitleRank function must exist');
+  const ctx = {};
+  vm.runInNewContext(m[0], ctx);
+  assert.equal(ctx.knTitleRank('Chánh VP HĐQT'), 3);
+  assert.equal(ctx.knTitleRank('Chánh Văn phòng HĐQT'), 3);
+  assert.equal(ctx.knTitleRank('CVP HĐQT'), 3);
+  assert.equal(ctx.knTitleRank('Trưởng phòng HCNS'), 3);
+  assert.equal(ctx.knTitleRank('Phó Chánh VP HĐQT'), 4);
+  assert.equal(ctx.knTitleRank('Chuyên viên'), 9);
+  assert.ok(ctx.knTitleRank('Chánh VP HĐQT') < ctx.knTitleRank('Phó Chánh VP HĐQT'));
+  assert.ok(ctx.knTitleRank('Phó Chánh VP HĐQT') < ctx.knTitleRank('Chuyên viên'));
 });
 
 test('HR Excel export includes multiple concurrent roles (same-unit and cross-unit) with 1 summary row per employee (no double count)', async () => {
