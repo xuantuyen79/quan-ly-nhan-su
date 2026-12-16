@@ -2404,7 +2404,7 @@ body.no-mascot .cmd-in img{display:none}
 .kn-dd{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .kn-it{display:inline-flex;align-items:center;gap:4px;background:var(--pri-soft);color:var(--pri-ink);border-radius:99px;padding:2px 4px 2px 10px;font-size:12.5px;font-weight:600}
 .kn-it .op-kiem{margin-left:2px;background:var(--surface)}
-.kn-x{border:0;background:none;color:inherit;font-size:15px;line-height:1;width:20px;height:20px;border-radius:50%;cursor:pointer}.kn-x:hover{background:var(--surface)}
+.kn-ed,.kn-x{border:0;background:none;color:inherit;font-size:13px;line-height:1;width:20px;height:20px;border-radius:50%;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}.kn-x{font-size:15px}.kn-ed:hover,.kn-x:hover{background:var(--surface)}
 .kn-ch{display:flex;flex-direction:column;gap:6px;margin:4px 0 10px}
 @media print{.od-plus{display:none!important}}
 
@@ -7090,7 +7090,8 @@ if (typeof module !== 'undefined') module.exports = XW;
     tabs.push(['phep', 'Nghỉ phép'], ['cc', 'Chấm công'], ['al', 'Cảnh báo (' + als.length + ')']);
     if (window.dtProfileHtml) tabs.splice(tabs.length - 1, 0, ['dt', 'Đào tạo (' + window.dtProfileCount(u, e) + ')']); // 12/11 17:44
     if (window.tsProfileCard && pqLvl('taisan') !== '') tabs.splice(tabs.length - 1, 0, ['ts', 'Thiết bị, tài sản (' + window.tsCount(u, id) + ')']); // 16/11 anh: tab riêng trước Cảnh báo
-    var h = '<div class="dr-head"><div class="avatar">' + esc(String(e['Họ và tên'] || '?').split(' ').pop().slice(0, 2)) + '</div><div style="min-width:0"><h2>' + esc(e['Họ và tên']) + '</h2><p class="muted"><span class="mono">' + esc(id) + '</span> · ' + esc(e['Chức danh công việc'] || e['Chức vụ'] || '') + ' · ' + esc(e['Phòng ban'] || '') + (isMulti() ? ' · ' + uTag(u) : '') + ' <span class="tag ' + (st === 'working' ? 'tag-ok' : st === 'maternity' ? 'tag-info' : 'tag-mute') + '">' + ST_TXT[st] + '</span></p></div><div class="dr-head-actions">' + ksbPrintButton(u, id) + '<button class="btn btn-sm" data-act="nv-edit" data-u="' + u.id + '" data-id="' + esc(id) + '">Sửa thông tin</button><button class="x-btn" data-dclose>Đóng</button></div></div>' +
+    var knHead = knOfPerson(u, id);
+    var h = '<div class="dr-head"><div class="avatar">' + esc(String(e['Họ và tên'] || '?').split(' ').pop().slice(0, 2)) + '</div><div style="min-width:0"><h2>' + esc(e['Họ và tên']) + '</h2><p class="muted"><span class="mono">' + esc(id) + '</span> · ' + esc(e['Chức danh công việc'] || e['Chức vụ'] || '') + ' · ' + esc(e['Phòng ban'] || '') + (isMulti() ? ' · ' + uTag(u) : '') + ' <span class="tag ' + (st === 'working' ? 'tag-ok' : st === 'maternity' ? 'tag-info' : 'tag-mute') + '">' + ST_TXT[st] + '</span></p>' + (knHead.length ? '<p class="muted" style="margin:3px 0 0;font-size:12.5px"><span class="tag tag-info">Kiêm nhiệm (' + knHead.length + ')</span> ' + esc(knTextOfPerson(u, id)) + '</p>' : '') + '</div><div class="dr-head-actions">' + ksbPrintButton(u, id) + '<button class="btn btn-sm" data-act="nv-edit" data-u="' + u.id + '" data-id="' + esc(id) + '">Sửa thông tin</button><button class="x-btn" data-dclose>Đóng</button></div></div>' +
       '<div class="dr-tabs" role="tablist" aria-label="Thông tin nhân viên" style="--profile-cols:' + Math.ceil(tabs.length / 2) + '">' + tabs.map(function (t) { return '<button class="' + (t[0] === tab ? 'on' : '') + '" role="tab" aria-selected="' + (t[0] === tab ? 'true' : 'false') + '" data-dtab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div><div class="dr-body">';
     if (tab === 'info') {
       var miss = missingOf(e, u);
@@ -8080,11 +8081,11 @@ if (typeof module !== 'undefined') module.exports = XW;
       x.headOut = h && x.members.indexOf(h) < 0 && !hLead;   // trưởng bộ phận không còn trong phòng (đã nghỉ / chuyển phòng); lãnh đạo kiêm phụ trách phòng khác thì không tính
       x.headKiem = hLead && (x.members.length > 1 || x.members.indexOf(h) < 0); // lãnh đạo kiêm phụ trách
       x.working = x.members.filter(function (p) { return p.st === 'working'; }).length;
-      // 17/11 đợt 2: người kiêm nhiệm (cùng hoặc khác công ty) lấp vị trí theo định biên, không tính vào số người đang làm
-      x.kn = knPeople(u, R, function (r) { return (r.pb && r.pb === x.name) || (ksbOrg && x.name === ksbOrg.executive && !r.pb); }).filter(function (p) { return !(p.u === u && x.members.some(function (m) { return m.id === p.id; })); });
+      // 17/11 đợt 2 + mở rộng KSB: người kiêm nhiệm (cùng hoặc khác phòng/công ty) hiển thị trên sơ đồ tổ chức, KHÔNG tính vào quân số đang làm (x.members)
+      x.kn = knPeople(u, R, function (r) { return (r.pb && r.pb === x.name) || (ksbOrg && x.name === ksbOrg.executive && !r.pb); });
       x.nShow = x.members.length + x.kn.length;
       x.vac = x.plan !== null ? Math.max(0, x.plan - x.nShow) : 0;
-      x.over = x.plan !== null && x.nShow > x.plan;
+      x.over = x.plan !== null && x.members.length > x.plan;
       x.members.sort(function (a, b) { return (a === x.head ? -1 : b === x.head ? 1 : 0) || a.rank - b.rank || cmp(a.e['Ngày vào làm'], b.e['Ngày vào làm']); });
       x.isRoot = ksbOrg ? x.name === ksbOrg.board : (x.members.length > 0 && x.members.every(function (p) { return leaders.indexOf(p) >= 0; })) || (!!x.pb && ROOT_RE.test(x.name));
       var notes = [];
@@ -8144,53 +8145,168 @@ if (typeof module !== 'undefined') module.exports = XW;
     });
     return { u: u, people: people, depts: depts, leaders: leaders, root: root, bgd: root ? [] : bg.filter(function (p) { return !leaders.some(function (l) { return l.id === p.id && p.u === u; }); }), children: children };
   }
-  /* 17/11 đợt 2 (anh duyệt): KIÊM NHIỆM MỌI BỘ PHẬN – u.kn = [{ u: công ty của người, id: Mã NV, pb: phòng ban ở công ty u ('' = Ban Giám đốc), cd: vị trí kiêm nhiệm }]
-     Thay u.bgd (Ban Giám đốc chọn người, 1.0.1 đợt 1). Không sửa hồ sơ gốc; lấp vị trí theo định biên nhưng không tính đầu người; đồng bộ 2 chiều với trường Kiêm nhiệm trong hồ sơ. */
+  /* KIÊM NHIỆM MỌI BỘ PHẬN (mở rộng KSB): u.kn = [{ knId, u: công ty của người, id: Mã NV, pb: phòng ban ở công ty u ('' = Ban Điều Hành / Ban Giám đốc cũ), cv: chức vụ kiêm nhiệm, cd: chức danh/vị trí kiêm nhiệm, tu: ngày hiệu lực, so: số QĐ, ghi: ghi chú }]
+     - Độc lập với phòng ban & chức vụ chính; cho phép một nhân viên giữ nhiều chức vụ kiêm nhiệm (kể cả cùng phòng ban/đơn vị).
+     - Không tính trùng vào quân số báo cáo tổng hợp và không tự động mở rộng quyền truy cập dữ liệu. */
+  var KN_CV_PRESETS = ['Chánh Văn phòng HĐQT', 'Phó Chánh Văn phòng HĐQT', 'Thư ký HĐQT', 'Thành viên HĐQT', 'Chủ tịch HĐQT', 'Phó Chủ tịch HĐQT', 'Tổng Giám đốc', 'Phó Tổng Giám đốc', 'Giám đốc', 'Phó Giám đốc', 'Giám đốc khối', 'Kế toán trưởng', 'Trưởng phòng', 'Phó phòng', 'Trưởng ban', 'Phó ban', 'Phụ trách bộ phận', 'Tổ trưởng', 'Tổ phó'];
+  function knNorm(v) { return String(v || '').trim().replace(/\s+/g, ' ').normalize('NFC'); }
+  function knMakeId() { return 'KN' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function knOf(u) {
     if (!u) return [];
-    if (u.bgd) { var k0 = u.kn || []; (u.bgd || []).forEach(function (r) { if (!k0.some(function (k) { return k.u === r.u && k.id === r.id && !k.pb; })) k0.push({ u: r.u, id: r.id, pb: '', cd: '' }); }); u.kn = k0; delete u.bgd; }
+    if (u.bgd) { var k0 = u.kn || []; (u.bgd || []).forEach(function (r) { if (!k0.some(function (k) { return k.u === r.u && k.id === r.id && !k.pb; })) k0.push({ knId: knMakeId(), u: r.u, id: r.id, pb: '', cv: '', cd: '' }); }); u.kn = k0; delete u.bgd; }
     return u.kn || (u.kn = []);
   }
+  function knTitle(r) {
+    if (!r) return '';
+    var cv = knNorm(r.cv), cd = knNorm(r.cd);
+    if (cv && cd && cv.toLocaleLowerCase('vi') !== cd.toLocaleLowerCase('vi')) return cv + ' – ' + cd;
+    return cv || cd || '';
+  }
+  function knDeptName(u, pb) { var ksbOrg = ksbOrgDepartments(u); return pb ? pb : (ksbOrg ? ksbOrg.executive : 'Ban Giám đốc'); }
   function knPeople(u, R, match) {
     return knOf(u).filter(match).map(function (r) {
       var uu = r.u === u.id ? u : unitById(r.u); if (!uu) return null; var e = nvIndex(uu)[r.id]; if (!e) return null;
       var st = HR.staffState(e, R, HR.maternitySet(uu.data, R)); if (st === 'left') return null;
-      var xco = uu !== u; return { e: e, id: r.id, st: st, rank: 1, u: uu, xco: xco, kiemBgd: xco || r.pb !== '' || !ROOT_RE.test(e['Phòng ban'] || ''), kn: r, cd: r.cd || '' };
+      var xco = uu !== u, tt = knTitle(r);
+      return { e: e, id: r.id, st: st, rank: 1, u: uu, xco: xco, kiemBgd: true, kn: r, cd: tt || e['Chức danh công việc'] || e['Chức vụ'] || '' };
     }).filter(Boolean);
   }
   function bgdPeople(u, R) { return knPeople(u, R, function (r) { return !r.pb; }); }
-  function knLabel(u, pb) { var ksbOrg = ksbOrgDepartments(u); return (pb ? pb : ksbOrg ? ksbOrg.executive : 'Ban Giám đốc') + (isMulti() || maAllU().length > 1 ? ' · ' + shortUnit(u.name) : ''); }
-  // Mọi vị trí kiêm nhiệm của 1 người (công ty pu, mã id) trên toàn hệ thống – dùng cho hồ sơ
-  function knOfPerson(pu, id) { var L = []; maAllU().forEach(function (x) { knOf(x).forEach(function (r) { if (r.u === pu.id && r.id === id) L.push({ hu: x, r: r }); }); }); return L; }
-  function knAdd(u, pb, pu, id, cd, quiet) {
-    var e = nvIndex(pu)[id]; if (!e) return; pb = pb || '';
-    if (pu === u && pb && (e['Phòng ban'] || '') === pb) { toast(shortName(e['Họ và tên']) + ' đang thuộc ' + pb, 'info'); return; }
-    var L = knOf(u), ex = L.filter(function (r) { return r.u === pu.id && r.id === id && (r.pb || '') === pb; })[0];
-    if (ex) { if (cd != null && cd !== ex.cd) { ex.cd = cd; saveUnits(); render(); } else toast(shortName(e['Họ và tên']) + ' đã kiêm nhiệm ở ' + knLabel(u, pb), 'info'); return; }
-    L.push({ u: pu.id, id: id, pb: pb, cd: cd || '' }); saveUnits(); ACACHE.key = null;
-    log('Kiêm nhiệm: ' + e['Họ và tên'] + ' (' + id + (pu !== u ? ', ' + pu.name : '') + ') → ' + (cd ? cd + ', ' : '') + knLabel(u, pb));
-    render(); knRedraw(pu, id);
-    if (!quiet) toast('Đã thêm ' + shortName(e['Họ và tên']) + ' kiêm nhiệm ' + knLabel(u, pb), 'ok', 'Lấp vị trí theo định biên, không tính vào số người đang làm; hồ sơ, chức vụ chính giữ nguyên.');
+  function knLabel(u, pb) { return knDeptName(u, pb) + (isMulti() || maAllU().length > 1 ? ' · ' + shortUnit(u.name) : ''); }
+  function knFormatOne(hu, r) {
+    var tt = knTitle(r), loc = knLabel(hu, r.pb);
+    var base = tt ? tt + ' – ' + loc : loc;
+    var extra = [r.tu ? 'từ ' + vn(r.tu) : '', r.so ? 'QĐ ' + r.so : ''].filter(Boolean).join(', ');
+    return extra ? base + ' (' + extra + ')' : base;
   }
-  function knDel(u, puId, id, pb) {
-    var L = knOf(u), n = L.length; u.kn = L.filter(function (r) { return !(r.u === puId && r.id === id && (pb == null || (r.pb || '') === pb)); });
+  // Mọi vị trí kiêm nhiệm của 1 người (công ty pu, mã id) trên toàn hệ thống – dùng cho hồ sơ, in hồ sơ, bảng nhân sự
+  function knOfPerson(pu, id) {
+    var L = [];
+    if (!pu || !id) return L;
+    maAllU().forEach(function (x) {
+      knOf(x).forEach(function (r, idx) {
+        if (r.u === pu.id && r.id === id) L.push({ hu: x, r: r, idx: idx });
+      });
+    });
+    return L;
+  }
+  function knTextOfPerson(pu, id) { return knOfPerson(pu, id).map(function (x) { return knFormatOne(x.hu, x.r); }).join('; '); }
+  function knUniqList(arr) {
+    var seen = {}, out = [];
+    (arr || []).forEach(function (v) { var t = knNorm(v); if (!t) return; var k = t.toLocaleLowerCase('vi'); if (!seen[k]) { seen[k] = 1; out.push(t); } });
+    return out;
+  }
+  function knDeptChoices(hu, curPb) {
+    var raw = (hu && hu.data && hu.data.PB || []).map(function (p) { return p['Tên phòng ban']; }).filter(Boolean);
+    var ordered = typeof pbOpt === 'function' ? pbOpt(raw, hu) : raw;
+    var nvPbs = (hu && hu.data && hu.data.NV || []).map(function (e) { return e['Phòng ban']; }).filter(Boolean);
+    var extra = curPb ? [curPb] : [];
+    var list = knUniqList(ordered.concat(nvPbs, extra));
+    return list;
+  }
+  function knRolesCatalog() {
+    var cvs = [], cds = [];
+    maAllU().forEach(function (x) {
+      (x.data.CV || []).forEach(function (c) { if (c['Tên chức vụ']) cvs.push(c['Tên chức vụ']); });
+      (x.data.NV || []).forEach(function (e) { if (e['Chức vụ']) cvs.push(e['Chức vụ']); if (e['Chức danh công việc']) cds.push(e['Chức danh công việc']); });
+      knOf(x).forEach(function (r) { if (r.cv) cvs.push(r.cv); if (r.cd) cds.push(r.cd); });
+    });
+    return { cvs: knUniqList(cvs.concat(KN_CV_PRESETS, cds)), cds: knUniqList(cds.concat(cvs, KN_CV_PRESETS)) };
+  }
+  function knSameEntry(r, puId, id, pb, cv, cd) {
+    return r.u === puId && r.id === id && knNorm(r.pb).toLocaleLowerCase('vi') === knNorm(pb).toLocaleLowerCase('vi') &&
+      knNorm(r.cv).toLocaleLowerCase('vi') === knNorm(cv).toLocaleLowerCase('vi') &&
+      knNorm(r.cd).toLocaleLowerCase('vi') === knNorm(cd).toLocaleLowerCase('vi');
+  }
+  function knAdd(u, pb, pu, id, cdOrOpt, quiet) {
+    if (!knCanEdit()) { toast('Tài khoản chỉ có quyền xem, không thể cập nhật kiêm nhiệm', 'err'); return false; }
+    var e = nvIndex(pu)[id]; if (!e) return false;
+    var o = (cdOrOpt && typeof cdOrOpt === 'object') ? cdOrOpt : { cd: cdOrOpt || '', quiet: quiet };
+    pb = knNorm(pb);
+    var cv = knNorm(o.cv), cd = knNorm(o.cd), tu = o.tu || '', so = knNorm(o.so), ghi = knNorm(o.ghi);
+    if (!cv && !cd && pu === u && pb && knNorm(e['Phòng ban']).toLocaleLowerCase('vi') === pb.toLocaleLowerCase('vi')) {
+      toast('Nhập chức vụ hoặc vị trí kiêm nhiệm khi kiêm nhiệm trong cùng phòng ban chính', 'err'); return false;
+    }
+    var L = knOf(u);
+    if (L.some(function (r) { return knSameEntry(r, pu.id, id, pb, cv, cd); })) {
+      toast(shortName(e['Họ và tên']) + ' đã có đúng chức vụ kiêm nhiệm này ở ' + knLabel(u, pb), 'info'); return false;
+    }
+    var rec = { knId: o.knId || knMakeId(), u: pu.id, id: id, pb: pb, cv: cv, cd: cd };
+    if (tu) rec.tu = tu; if (so) rec.so = so; if (ghi) rec.ghi = ghi;
+    L.push(rec); saveUnits(); ACACHE.key = null;
+    log('Kiêm nhiệm: ' + e['Họ và tên'] + ' (' + id + (pu !== u ? ', ' + pu.name : '') + ') → ' + (knTitle(rec) ? knTitle(rec) + ', ' : '') + knLabel(u, pb));
+    render(); knRedraw(pu, id);
+    if (!o.quiet) toast('Đã thêm kiêm nhiệm cho ' + shortName(e['Họ và tên']), 'ok', knFormatOne(u, rec));
+    return true;
+  }
+  function knUpdate(oldHu, knKey, newHu, pu, id, o) {
+    if (!knCanEdit()) { toast('Tài khoản chỉ có quyền xem, không thể sửa kiêm nhiệm', 'err'); return false; }
+    var oldL = knOf(oldHu), idx = -1;
+    oldL.forEach(function (r, i) { if (idx < 0 && ((r.knId && r.knId === knKey) || ('idx:' + i) === knKey)) idx = i; });
+    if (idx < 0) return false;
+    var oldRec = oldL[idx], pb = knNorm(o.pb), cv = knNorm(o.cv), cd = knNorm(o.cd), tu = o.tu || '', so = knNorm(o.so), ghi = knNorm(o.ghi);
+    var e = nvIndex(pu)[id]; if (!e) return false;
+    if (!cv && !cd && pu === newHu && pb && knNorm(e['Phòng ban']).toLocaleLowerCase('vi') === pb.toLocaleLowerCase('vi')) {
+      toast('Nhập chức vụ hoặc vị trí kiêm nhiệm khi kiêm nhiệm trong cùng phòng ban chính', 'err'); return false;
+    }
+    var targetL = knOf(newHu);
+    if (targetL.some(function (r) { return r !== oldRec && knSameEntry(r, pu.id, id, pb, cv, cd); })) {
+      toast('Chức vụ kiêm nhiệm này đã tồn tại ở ' + knLabel(newHu, pb), 'info'); return false;
+    }
+    var updated = { knId: oldRec.knId || knMakeId(), u: pu.id, id: id, pb: pb, cv: cv, cd: cd };
+    if (tu) updated.tu = tu; if (so) updated.so = so; if (ghi) updated.ghi = ghi;
+    if (oldHu === newHu) oldL[idx] = updated;
+    else { oldL.splice(idx, 1); targetL.push(updated); }
+    saveUnits(); ACACHE.key = null;
+    log('Sửa kiêm nhiệm: ' + e['Họ và tên'] + ' (' + id + ') → ' + knFormatOne(newHu, updated));
+    render(); knRedraw(pu, id);
+    toast('Đã cập nhật kiêm nhiệm cho ' + shortName(e['Họ và tên']), 'ok', knFormatOne(newHu, updated));
+    return true;
+  }
+  function knDel(u, puId, id, pb, knKey) {
+    if (!knCanEdit()) { toast('Tài khoản chỉ có quyền xem, không thể xóa kiêm nhiệm', 'err'); return; }
+    var L = knOf(u), n = L.length;
+    if (knKey) {
+      u.kn = L.filter(function (r, i) { return !((r.knId && r.knId === knKey) || ('idx:' + i) === knKey); });
+    } else {
+      u.kn = L.filter(function (r) { return !(r.u === puId && r.id === id && (pb == null || (r.pb || '') === pb)); });
+    }
     if (u.kn.length === n) return; saveUnits(); ACACHE.key = null; log('Bỏ kiêm nhiệm ' + id + ' ở ' + knLabel(u, pb)); render(); var pu = unitById(puId); if (pu) knRedraw(pu, id);
   }
   function bgdAdd(u, pu, id) { knAdd(u, '', pu, id); }
   function bgdDel(u, pu, id) { knDel(u, pu, id, ''); }
-  function knCanEdit() { return true; }
-  function knRedraw(pu, id) { try { if (typeof drawer !== 'undefined' && drawer && drawer._id === id && drawer._u === pu) drawProfile(pu, id, drawer._tab); } catch (e) { } }
-  // Hộp hỏi khi thêm: vị trí kiêm nhiệm; cùng công ty khác phòng thì chọn chuyển hẳn hay kiêm nhiệm
+  function knCanEdit() { return !pqRoNow() && (pqLvl('nv') === 's' || pqLvl('hoso') === 's' || pqLvl('tochuc') === 's'); }
+  function knRedraw(pu, id) {
+    try { if (typeof drawer !== 'undefined' && drawer && drawer._id === id && drawer._u === pu) drawProfile(pu, id, drawer._tab); } catch (e) { }
+    try { var fb = $('#fKnBox'); if (fb && fb.getAttribute('data-u') === pu.id && fb.getAttribute('data-id') === id) fb.innerHTML = knProfileHtml(pu, id); } catch (e) { }
+  }
+  // Hộp hỏi khi thêm từ Sơ đồ tổ chức: chọn chức vụ/vị trí kiêm nhiệm độc lập; cùng công ty khác phòng có thể chọn chuyển hẳn hay kiêm nhiệm
   function knConfirm(u, pb, pu, id) {
-    var e = nvIndex(pu)[id]; if (!e) return; var same = pu === u && pb && (e['Phòng ban'] || '') !== pb, head = pb && (u.data.PB || []).filter(function (p) { return p['Tên phòng ban'] === pb; })[0];
-    var body = '<p><b>' + esc(e['Họ và tên']) + '</b> · ' + esc(e['Chức danh công việc'] || e['Chức vụ'] || '') + (e['Phòng ban'] ? ' · ' + esc(e['Phòng ban']) : '') + (pu !== u ? ' · ' + uTag(pu) : '') + '</p>' +
-      (same ? '<div class="kn-ch"><label class="radio"><input type="radio" name="knM" value="kn" checked> Kiêm nhiệm – giữ phòng chính ' + esc(e['Phòng ban'] || '') + '</label><label class="radio"><input type="radio" name="knM" value="mv"> Chuyển hẳn sang ' + esc(pb) + '</label></div>' : '') +
-      field('knCd', 'Vị trí kiêm nhiệm', '', ' placeholder="VD: Kế toán trưởng, Phụ trách bộ phận"') +
-      '<p class="muted" style="font-size:12.5px;margin:6px 0 0">Kiêm nhiệm lấp vị trí theo định biên của ' + esc(knLabel(u, pb)) + ' nhưng không tính vào số người đang làm, lương, bảo hiểm' + (pu !== u ? ' – vẫn thuộc định biên ' + esc(shortUnit(pu.name)) : '') + '.</p>' +
-      '<div class="modal-foot"><button class="btn" data-close>Hủy</button><button class="btn btn-primary" id="knOk">Thêm</button></div>';
-    var m = modal('Thêm vào ' + knLabel(u, pb), '', body, true);
-    setTimeout(function () { try { $('#knCd', m).focus(); } catch (x) { } }, 60);
-    $('#knOk', m).addEventListener('click', function () { var mv = same && ($('input[name="knM"]:checked', m) || {}).value === 'mv', cd = $('#knCd', m).value.trim(); m.close(); if (mv) { moveDept(u, id, pb); return; } knAdd(u, pb, pu, id, cd); });
+    if (!knCanEdit()) return;
+    var e = nvIndex(pu)[id]; if (!e) return;
+    var pbActual = pb || knDeptName(u, '');
+    var same = pu === u && pbActual && (e['Phòng ban'] || '') !== pbActual;
+    var cat = knRolesCatalog();
+    var body = '<p><b>' + esc(e['Họ và tên']) + '</b> · ' + esc(e['Chức vụ'] || e['Chức danh công việc'] || '') + (e['Phòng ban'] ? ' · ' + esc(e['Phòng ban']) : '') + (pu !== u ? ' · ' + uTag(pu) : '') + '</p>' +
+      (same ? '<div class="kn-ch"><label class="radio"><input type="radio" name="knM" value="kn" checked> Kiêm nhiệm – giữ phòng ban &amp; chức vụ chính (' + esc(e['Phòng ban'] || '') + ')</label><label class="radio"><input type="radio" name="knM" value="mv"> Chuyển hẳn sang ' + esc(pbActual) + '</label></div>' : '') +
+      '<div class="form-grid" id="knFields">' +
+      '<div class="field"><label for="knCv">Chức vụ kiêm nhiệm *</label><input class="input" id="knCv" list="knCvDL" placeholder="Chọn hoặc nhập, VD: Chánh Văn phòng HĐQT" autocomplete="off"><datalist id="knCvDL">' + cat.cvs.map(function (v) { return '<option value="' + esc(v) + '"></option>'; }).join('') + '</datalist></div>' +
+      '<div class="field"><label for="knCd">Chức danh / Vị trí chi tiết <span class="faint">(nếu khác chức vụ)</span></label><input class="input" id="knCd" list="knCdDL" placeholder="VD: Phụ trách công tác HĐQT" autocomplete="off"><datalist id="knCdDL">' + cat.cds.map(function (v) { return '<option value="' + esc(v) + '"></option>'; }).join('') + '</datalist></div>' +
+      dbox('knTu', '', 'Ngày hiệu lực') + field('knSo', 'Số quyết định', '', ' placeholder="VD: 12/QĐ-HĐQT"') +
+      '<div class="field" style="grid-column:1/-1">' + field('knGhi', 'Ghi chú', '').replace(/^<div class="field">|<\/div>$/g, '') + '</div></div>' +
+      '<p class="muted" style="font-size:12.5px;margin:6px 0 0">Kiêm nhiệm độc lập với chức vụ chính; một nhân sự có thể giữ nhiều chức vụ kiêm nhiệm. Không tính trùng quân số báo cáo tổng hợp và không tự động mở rộng quyền truy cập dữ liệu.</p>' +
+      '<div class="modal-foot"><button class="btn" data-close>Hủy</button><button class="btn btn-primary" id="knOk">Thêm kiêm nhiệm</button></div>';
+    var m = modal('Thêm kiêm nhiệm vào ' + knLabel(u, pbActual), '', body, true);
+    $$('.dbox', m).forEach(bindDbox);
+    setTimeout(function () { try { $('#knCv', m).focus(); } catch (x) { } }, 60);
+    $('#knOk', m).addEventListener('click', function () {
+      var mv = same && ($('input[name="knM"]:checked', m) || {}).value === 'mv';
+      if (mv) { m.close(); moveDept(u, id, pbActual); return; }
+      var cv = $('#knCv', m).value.trim(), cd = $('#knCd', m).value.trim(), tu = $('#knTu', m)._get(), so = $('#knSo', m).value.trim(), ghi = $('#knGhi', m).value.trim();
+      if (!cv && !cd) { toast('Vui lòng chọn hoặc nhập chức vụ kiêm nhiệm', 'err'); $('#knCv', m).focus(); return; }
+      if (tu === null) { toast('Ngày hiệu lực chưa đúng định dạng dd/mm/yyyy', 'err'); return; }
+      if (knAdd(u, pbActual, pu, id, { cv: cv, cd: cd, tu: tu || '', so: so, ghi: ghi })) m.close();
+    });
   }
   // Hộp chọn người: Ban Giám đốc (mọi công ty) hoặc Trưởng bộ phận (trong công ty)
   function pickPerson(title, sub, us, onPick, mark) {
@@ -8205,44 +8321,120 @@ if (typeof module !== 'undefined') module.exports = XW;
     return m;
   }
   ACTS['kn-pick'] = function (a) {
+    if (!knCanEdit()) return;
     var k = a.getAttribute('data-k').split('|'), u = unitById(k[0]), pb = k.slice(1).join('|'); if (!u) return; var all = maAllU();
-    var o = orgOf(u, refDate()), ksbOrg = ksbOrgDepartments(u); if (ksbOrg ? pb === ksbOrg.executive : o.root && pb === o.root.name) pb = ''; // Ban Giám đốc có trong danh mục: lưu '' cho thống nhất
-    var cur = knOf(u).filter(function (r) { return (r.pb || '') === pb; }).map(function (r) { var uu = unitById(r.u), e = uu && nvIndex(uu)[r.id]; return e ? { uu: uu, e: e, r: r } : null; }).filter(Boolean);
-    var m = pickPerson('Chọn người – ' + knLabel(u, pb), 'Chọn trong danh sách nhân sự ' + (all.length > 1 ? 'toàn bộ các công ty' : 'toàn công ty') + '. Người ở phòng hoặc công ty khác vào dưới dạng kiêm nhiệm: lấp vị trí, hồ sơ chính giữ nguyên.', all, function (pu, id) { knConfirm(u, pb, pu, id); },
-      function (r) { var inD = r.u === u && (pb ? (r.e['Phòng ban'] || '') === pb : ksbOrg ? r.e['Phòng ban'] === ksbOrg.executive : ROOT_RE.test(r.e['Phòng ban'] || '')); return inD ? 'trong phòng' : r.u !== u ? 'kiêm nhiệm · ' + shortUnit(r.u.name) : 'kiêm nhiệm'; });
-    if (cur.length) { var box = document.createElement('div'); box.className = 'pp-cur'; box.innerHTML = '<h4>Đang kiêm nhiệm ở ' + esc(knLabel(u, pb)) + '</h4>' + cur.map(function (c) { return '<div><span>' + esc(c.e['Họ và tên']) + (c.r.cd ? ' · ' + esc(c.r.cd) : '') + (c.uu !== u ? ' · ' + uTag(c.uu) : '') + '</span><button type="button" class="btn btn-sm btn-danger-ghost" data-bd="' + esc(c.r.u + '|' + c.r.id) + '">Bỏ</button></div>'; }).join(''); var l = $('.pp-l', m); l.parentNode.insertBefore(box, l);
-      box.addEventListener('click', function (ev) { var b = ev.target.closest('[data-bd]'); if (!b) return; var p = b.getAttribute('data-bd').split('|'); m.close(); knDel(u, p[0], p.slice(1).join('|'), pb); }); }
+    var ksbOrg = ksbOrgDepartments(u), pbLabel = knDeptName(u, pb);
+    var cur = [];
+    knOf(u).forEach(function (r, idx) {
+      var match = pb ? (r.pb === pb || (ksbOrg && pb === ksbOrg.executive && !r.pb)) : (!r.pb || (ksbOrg && r.pb === ksbOrg.executive));
+      if (!match) return;
+      var uu = unitById(r.u), e = uu && nvIndex(uu)[r.id];
+      if (e) cur.push({ uu: uu, e: e, r: r, knKey: r.knId || ('idx:' + idx) });
+    });
+    var m = pickPerson('Chọn người kiêm nhiệm – ' + knLabel(u, pbLabel), 'Chọn nhân sự từ bất kỳ phòng ban/đơn vị nào để bổ sung chức vụ kiêm nhiệm (hồ sơ và chức vụ chính giữ nguyên).', all, function (pu, id) { knConfirm(u, pbLabel, pu, id); },
+      function (r) { var inD = r.u === u && (r.e['Phòng ban'] || '') === pbLabel; return inD ? 'trong phòng' : r.u !== u ? 'kiêm nhiệm · ' + shortUnit(r.u.name) : 'kiêm nhiệm'; });
+    if (cur.length) {
+      var box = document.createElement('div'); box.className = 'pp-cur';
+      box.innerHTML = '<h4>Đang kiêm nhiệm ở ' + esc(knLabel(u, pbLabel)) + ' (' + cur.length + ')</h4>' + cur.map(function (c) {
+        return '<div><span>' + esc(c.e['Họ và tên']) + (knTitle(c.r) ? ' · <b>' + esc(knTitle(c.r)) + '</b>' : '') + (c.uu !== u ? ' · ' + uTag(c.uu) : '') + '</span><span style="display:flex;gap:4px"><button type="button" class="btn btn-sm" data-be="' + esc(c.r.u + '|' + c.r.id + '|' + c.knKey) + '">Sửa</button><button type="button" class="btn btn-sm btn-danger-ghost" data-bd="' + esc(c.r.u + '|' + c.r.id + '|' + c.knKey) + '">Bỏ</button></span></div>';
+      }).join('');
+      var l = $('.pp-l', m); l.parentNode.insertBefore(box, l);
+      box.addEventListener('click', function (ev) {
+        var ed = ev.target.closest('[data-be]'), dl = ev.target.closest('[data-bd]');
+        if (ed) { var pe = ed.getAttribute('data-be').split('|'); m.close(); knOpenModal(unitById(pe[0]), pe[1], { hu: u, knKey: pe.slice(2).join('|') }); }
+        if (dl) { var pd = dl.getAttribute('data-bd').split('|'); m.close(); knDel(u, pd[0], pd[1], pbLabel, pd.slice(2).join('|')); }
+      });
+    }
   };
   ACTS['bgd-pick'] = function (a) { a.setAttribute('data-k', a.getAttribute('data-u') + '|'); ACTS['kn-pick'](a); };
-  // Trường Kiêm nhiệm trong hồ sơ (phần Công việc) – đồng bộ 2 chiều với sơ đồ tổ chức
+  // Trường Kiêm nhiệm trong hồ sơ (Drawer, Từng người, Sửa thông tin) – đồng bộ 2 chiều với sơ đồ tổ chức
   function knProfileHtml(pu, id) {
-    var L = knOfPerson(pu, id);
-    return (L.length ? L.map(function (x) { return '<span class="kn-it">' + esc((x.r.cd ? x.r.cd + ' – ' : '') + knLabel(x.hu, x.r.pb)) + (knCanEdit() ? '<button type="button" class="kn-x" data-act="kn-del" data-k="' + esc(x.hu.id + '|' + pu.id + '|' + id + '|' + (x.r.pb || '')) + '" title="Bỏ vị trí kiêm nhiệm này" aria-label="Bỏ">×</button>' : '') + '</span>'; }).join('') : '<span class="faint">—</span>') +
-      (knCanEdit() ? ' <button type="button" class="btn btn-sm kn-add" data-act="kn-prof" data-u="' + pu.id + '" data-id="' + esc(id) + '">+ Thêm</button>' : '');
+    var L = knOfPerson(pu, id), can = knCanEdit();
+    return (L.length ? L.map(function (x) {
+      var knKey = x.r.knId || ('idx:' + x.idx), payload = esc(x.hu.id + '|' + pu.id + '|' + id + '|' + knKey);
+      return '<span class="kn-it">' + esc(knFormatOne(x.hu, x.r)) +
+        (can ? '<button type="button" class="kn-ed" data-act="kn-edit" data-k="' + payload + '" title="Sửa chức vụ kiêm nhiệm" aria-label="Sửa">✎</button><button type="button" class="kn-x" data-act="kn-del" data-k="' + payload + '" title="Bỏ chức vụ kiêm nhiệm này" aria-label="Bỏ">×</button>' : '') + '</span>';
+    }).join('') : '<span class="faint">—</span>') +
+      (can ? ' <button type="button" class="btn btn-sm kn-add" data-act="kn-prof" data-u="' + pu.id + '" data-id="' + esc(id) + '">+ Thêm kiêm nhiệm</button>' : '');
   }
-  ACTS['kn-del'] = function (a) { var p = a.getAttribute('data-k').split('|'), hu = unitById(p[0]); if (!hu) return; confirmBox('Bỏ vị trí kiêm nhiệm này?', 'Sơ đồ tổ chức cập nhật theo. Hồ sơ chính giữ nguyên.', 'Bỏ', function () { knDel(hu, p[1], p[2], p.slice(3).join('|')); }); };
-  ACTS['kn-prof'] = function (a) {
-    var pu = unitById(a.getAttribute('data-u')), id = a.getAttribute('data-id'), e = pu && nvIndex(pu)[id]; if (!e) return; var all = maAllU();
-    var opts = function (hu) { var ksbOrg = ksbOrgDepartments(hu); return ['<option value="">' + esc(ksbOrg ? ksbOrg.executive : 'Ban Giám đốc') + '</option>'].concat((hu.data.PB || []).filter(function (p) { return p['Tên phòng ban'] && (ksbOrg ? p['Tên phòng ban'] !== ksbOrg.executive : !ROOT_RE.test(p['Tên phòng ban'])) && !(hu === pu && p['Tên phòng ban'] === e['Phòng ban']); }).map(function (p) { return '<option>' + esc(p['Tên phòng ban']) + '</option>'; })).join(''); };
-    var body = '<div class="form-grid">' + (all.length > 1 ? '<div class="field"><label for="kpU">Công ty</label><select class="input" id="kpU">' + all.map(function (x) { return '<option value="' + x.id + '"' + (x === pu ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></div>' : '') +
-      '<div class="field"><label for="kpPb">Bộ phận</label><select class="input" id="kpPb">' + opts(pu) + '</select></div>' + field('kpCd', 'Vị trí kiêm nhiệm', '', ' placeholder="VD: Kế toán trưởng"') + '</div>' +
-      '<p class="muted" style="font-size:12.5px;margin:8px 0 0">Hiện trên sơ đồ tổ chức của bộ phận đó, lấp vị trí theo định biên; không tính vào số người đang làm, lương, bảo hiểm. Hồ sơ, phòng ban chính giữ nguyên.</p>' +
-      '<div class="modal-foot"><button class="btn" data-close>Hủy</button><button class="btn btn-primary" id="kpOk">Thêm</button></div>';
-    var m = modal('Thêm kiêm nhiệm – ' + e['Họ và tên'], '', body, true), su = $('#kpU', m);
-    if (su) su.addEventListener('change', function () { $('#kpPb', m).innerHTML = opts(unitById(su.value)); });
-    $('#kpOk', m).addEventListener('click', function () { var hu = su ? unitById(su.value) : pu; m.close(); knAdd(hu, $('#kpPb', m).value, pu, id, $('#kpCd', m).value.trim()); });
+  function knOpenModal(pu, id, editRef) {
+    if (!knCanEdit()) return;
+    var e = pu && nvIndex(pu)[id]; if (!e) return;
+    var all = maAllU(), isEdit = !!(editRef && editRef.hu);
+    var curHu = isEdit ? editRef.hu : pu, curRec = null;
+    if (isEdit) {
+      knOf(curHu).forEach(function (r, i) { if (!curRec && ((r.knId && r.knId === editRef.knKey) || ('idx:' + i) === editRef.knKey)) curRec = r; });
+      if (!curRec) return;
+    }
+    var curPb = curRec ? knDeptName(curHu, curRec.pb) : '';
+    var cat = knRolesCatalog();
+    var opts = function (hu, selPb) {
+      var list = knDeptChoices(hu, selPb);
+      return (list.length ? list.map(function (p) { return opt(p, p, selPb || ''); }).join('') : opt('', 'Ban Giám đốc', ''));
+    };
+    var body = '<p class="faint" style="margin:0 0 10px;font-size:12.5px">Chức vụ chính hiện tại: <b>' + esc(e['Chức vụ'] || e['Chức danh công việc'] || 'Chưa ghi') + '</b>' + (e['Phòng ban'] ? ' · ' + esc(e['Phòng ban']) : '') + '</p>' +
+      '<div class="form-grid">' +
+      (all.length > 1 ? '<div class="field"><label for="kpU">Đơn vị / Pháp nhân kiêm nhiệm *</label><select class="input" id="kpU">' + all.map(function (x) { return '<option value="' + x.id + '"' + (x === curHu ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></div>' : '') +
+      '<div class="field"><label for="kpPb">Phòng ban / Bộ phận kiêm nhiệm *</label><select class="input" id="kpPb">' + opts(curHu, curPb) + '</select></div>' +
+      '<div class="field"><label for="kpCv">Chức vụ kiêm nhiệm *</label><input class="input" id="kpCv" list="kpCvDL" value="' + esc(curRec ? (curRec.cv || curRec.cd || '') : '') + '" placeholder="Chọn hoặc nhập, VD: Chánh Văn phòng HĐQT" autocomplete="off"><datalist id="kpCvDL">' + cat.cvs.map(function (v) { return '<option value="' + esc(v) + '"></option>'; }).join('') + '</datalist></div>' +
+      '<div class="field"><label for="kpCd">Chức danh / Vị trí chi tiết <span class="faint">(không bắt buộc)</span></label><input class="input" id="kpCd" list="kpCdDL" value="' + esc(curRec && curRec.cv && curRec.cd && curRec.cd !== curRec.cv ? curRec.cd : '') + '" placeholder="VD: Phụ trách Văn phòng HĐQT" autocomplete="off"><datalist id="kpCdDL">' + cat.cds.map(function (v) { return '<option value="' + esc(v) + '"></option>'; }).join('') + '</datalist></div>' +
+      dbox('kpTu', curRec ? (curRec.tu || '') : '', 'Ngày hiệu lực') +
+      field('kpSo', 'Số quyết định', curRec ? (curRec.so || '') : '', ' placeholder="VD: 12/QĐ-HĐQT"') +
+      '<div class="field" style="grid-column:1/-1">' + field('kpGhi', 'Ghi chú', curRec ? (curRec.ghi || '') : '').replace(/^<div class="field">|<\/div>$/g, '') + '</div>' +
+      '</div><p class="muted" style="font-size:12.5px;margin:8px 0 0">Đơn vị/phòng ban và chức vụ kiêm nhiệm chọn độc lập với chức vụ chính; có thể thêm nhiều chức vụ kiêm nhiệm cho cùng một nhân viên. Không tính trùng quân số báo cáo tổng hợp và không tự động mở rộng quyền truy cập dữ liệu.</p>' +
+      '<div class="modal-foot"><button class="btn" data-close>Hủy</button><button class="btn btn-primary" id="kpOk">' + (isEdit ? 'Lưu thay đổi' : 'Thêm kiêm nhiệm') + '</button></div>';
+    var m = modal((isEdit ? 'Sửa kiêm nhiệm' : 'Thêm kiêm nhiệm') + ' – ' + e['Họ và tên'], '', body, true), su = $('#kpU', m);
+    $$('.dbox', m).forEach(bindDbox);
+    if (su) su.addEventListener('change', function () { var nu = unitById(su.value); $('#kpPb', m).innerHTML = opts(nu, ''); });
+    setTimeout(function () { try { $('#kpCv', m).focus(); } catch (x) { } }, 50);
+    $('#kpOk', m).addEventListener('click', function () {
+      var hu = su ? unitById(su.value) : curHu;
+      var pb = $('#kpPb', m).value, cv = $('#kpCv', m).value.trim(), cd = $('#kpCd', m).value.trim(), tu = $('#kpTu', m)._get(), so = $('#kpSo', m).value.trim(), ghi = $('#kpGhi', m).value.trim();
+      if (!cv && !cd) { toast('Vui lòng chọn hoặc nhập chức vụ kiêm nhiệm', 'err'); $('#kpCv', m).focus(); return; }
+      if (tu === null) { toast('Ngày hiệu lực chưa đúng định dạng dd/mm/yyyy', 'err'); return; }
+      var ok = isEdit ? knUpdate(curHu, editRef.knKey, hu, pu, id, { pb: pb, cv: cv, cd: cd, tu: tu || '', so: so, ghi: ghi })
+        : knAdd(hu, pb, pu, id, { cv: cv, cd: cd, tu: tu || '', so: so, ghi: ghi });
+      if (ok) m.close();
+    });
+  }
+  ACTS['kn-del'] = function (a) {
+    var p = a.getAttribute('data-k').split('|'), hu = unitById(p[0]); if (!hu) return;
+    confirmBox('Bỏ chức vụ kiêm nhiệm này?', 'Hồ sơ nhân sự và sơ đồ tổ chức sẽ cập nhật theo. Chức vụ và phòng ban chính giữ nguyên.', 'Bỏ', function () { knDel(hu, p[1], p[2], null, p.slice(3).join('|')); });
   };
-  // Ô Trưởng bộ phận đang trống: bấm để chọn, hoặc kéo người vào
+  ACTS['kn-edit'] = function (a) {
+    var p = a.getAttribute('data-k').split('|'), hu = unitById(p[0]), pu = unitById(p[1]); if (!hu || !pu) return;
+    knOpenModal(pu, p[2], { hu: hu, knKey: p.slice(3).join('|') });
+  };
+  ACTS['kn-prof'] = function (a) { knOpenModal(unitById(a.getAttribute('data-u')), a.getAttribute('data-id'), null); };
+  // Ô Trưởng bộ phận đang trống: bấm để chọn, hoặc kéo người vào (cho phép chọn Kiêm nhiệm phụ trách hoặc Chuyển phòng)
   function setHead(u, deptName, id) {
+    if (!knCanEdit()) return;
     var e = nvIndex(u)[id], tp = (u.data.PB || []).filter(function (p) { return p['Tên phòng ban'] === deptName; })[0]; if (!e) return;
     if (!tp) { toast(deptName + ' chưa có trong Danh mục phòng ban', 'warn', 'Bấm tên phòng trên sơ đồ → Thêm vào danh mục, rồi chọn trưởng bộ phận.'); return; }
-    if ((e['Phòng ban'] || '') !== deptName) { moveDept(u, id, deptName, true); return; }
+    if ((e['Phòng ban'] || '') !== deptName) {
+      var m = modal('Chọn trưởng bộ phận – ' + deptName, e['Họ và tên'] + ' hiện thuộc ' + (e['Phòng ban'] || '(chưa ghi)'),
+        '<div class="kn-ch"><label class="radio"><input type="radio" name="shMode" value="kn" checked> <b>Kiêm nhiệm phụ trách ' + esc(deptName) + '</b> – giữ nguyên phòng ban &amp; chức vụ chính (' + esc(e['Phòng ban'] || '') + ')</label>' +
+        '<label class="radio"><input type="radio" name="shMode" value="mv"> Chuyển hẳn sang ' + esc(deptName) + ' và làm trưởng bộ phận</label></div>' +
+        '<div id="shKnCv">' + field('shCv', 'Chức vụ kiêm nhiệm tại ' + deptName, 'Trưởng ' + deptName) + '</div>' +
+        '<div class="modal-foot"><button class="btn" data-close>Hủy</button><button class="btn btn-primary" id="shOk">Xác nhận</button></div>', true);
+      m.addEventListener('change', function () { var isKn = ($('input[name="shMode"]:checked', m) || {}).value === 'kn'; $('#shKnCv', m).hidden = !isKn; });
+      $('#shOk', m).onclick = function () {
+        var mode = ($('input[name="shMode"]:checked', m) || {}).value;
+        if (mode === 'mv') { m.close(); moveDept(u, id, deptName, true); return; }
+        var cv = $('#shCv', m).value.trim() || ('Phụ trách ' + deptName);
+        m.close();
+        editRow(u, 'PB', tp['Mã phòng ban'], { 'Mã NV trưởng bộ phận': id, 'Trưởng bộ phận': e['Họ và tên'] }, 'Đặt ' + e['Họ và tên'] + ' kiêm nhiệm trưởng bộ phận ' + deptName);
+        knAdd(u, deptName, u, id, { cv: cv, quiet: true });
+        commitEdits(); toast('Đã đặt ' + shortName(e['Họ và tên']) + ' kiêm nhiệm ' + deptName, 'ok');
+      };
+      return;
+    }
     editRow(u, 'PB', tp['Mã phòng ban'], { 'Mã NV trưởng bộ phận': id, 'Trưởng bộ phận': e['Họ và tên'] }, 'Đặt ' + e['Họ và tên'] + ' làm trưởng bộ phận ' + deptName);
     commitEdits(); toast('Đã đặt ' + shortName(e['Họ và tên']) + ' làm trưởng bộ phận ' + deptName, 'ok');
   }
   ACTS['hd-pick'] = function (a) {
     var p = a.getAttribute('data-hd').split('|'), u = unitById(p[0]), dn = p.slice(1).join('|'); if (!u) return;
-    pickPerson('Chọn trưởng bộ phận – ' + dn, 'Người ở phòng khác: phần mềm hỏi chuyển sang ' + dn + ' trước khi đặt làm trưởng bộ phận.', [u], function (pu, id) { setHead(u, dn, id); }, function (r) { return (r.e['Phòng ban'] || '') === dn ? 'trong phòng' : ''; });
+    pickPerson('Chọn trưởng bộ phận – ' + dn, 'Người ở phòng khác có thể chọn kiêm nhiệm phụ trách (giữ nguyên phòng chính) hoặc chuyển phòng.', [u], function (pu, id) { setHead(u, dn, id); }, function (r) { return (r.e['Phòng ban'] || '') === dn ? 'trong phòng' : 'kiêm nhiệm / chuyển phòng'; });
   };
   function orgPerson(o, p, opt) {
     opt = opt || {};
@@ -8261,7 +8453,7 @@ if (typeof module !== 'undefined') module.exports = XW;
     var isR = x === o.root, shVac = S.settings.orgVac !== false; // 1.0.9 (04/12/2026, anh): ô tích ẩn / hiện vị trí còn trống (gồm cả ô trưởng bộ phận đang trống)
     var h = '<div class="od' + (isR ? ' od-root' : '') + (x.vac ? ' has-vac' : '') + (x.notes.some(function (n) { return n[0] === 'warn'; }) ? ' has-warn' : '') + '" data-od="' + esc(o.u.id + '|' + x.name) + '">' +
       '<button type="button" class="od-h" data-act="od-edit" data-u="' + o.u.id + '" data-id="' + esc(x.name) + '" title="Bấm để xem, sửa phòng ban"><span class="od-n">' + esc(x.name) + '</span>' +
-      '<span class="od-c"><b>' + (x.treeCount != null ? x.treeCount : nShow) + '</b>' + (x.plan !== null ? '/' + x.plan : '') + ' người</span>' +
+      '<span class="od-c"><b>' + (x.treeCount != null ? x.treeCount : x.members.length) + '</b>' + (x.plan !== null ? '/' + x.plan : '') + ' người' + (x.kn && x.kn.length ? ' <small style="font-weight:500;opacity:.85">(+' + x.kn.length + ' kiêm)</small>' : '') + '</span>' +
       (x.plan !== null ? '<span class="od-bar"><i style="width:' + fill + '%"></i></span>' : '') + '</button>';
     h += '<div class="od-b">';
     if (x.head && !x.headOut) h += '<div class="od-lead">' + orgPerson(o, x.head, { head: 1, kiem: x.headKiem && !x.isRoot }) + '</div>';
@@ -8272,7 +8464,7 @@ if (typeof module !== 'undefined') module.exports = XW;
       if (f.left) h += x.left.map(function (p) { return orgPerson(o, p); }).join('');
       h += '</div>';
     }
-    if (x.plan === null || x.vac) h += '<div class="od-more"><button type="button" class="od-plus" data-act="kn-pick" data-k="' + esc(o.u.id + '|' + x.name) + '" title="Thêm người kiêm nhiệm – chọn trong toàn hệ thống">+ Thêm người</button></div>'; // 17/11 đợt 2: đủ định biên thì không hiện nút; còn trống / chưa đặt định biên thì nút nhỏ (ô Còn trống đang tuyển dụng thì bấm sang Tuyển dụng)
+    if (knCanEdit()) h += '<div class="od-more"><button type="button" class="od-plus" data-act="kn-pick" data-k="' + esc(o.u.id + '|' + x.name) + '" title="Thêm người kiêm nhiệm – chọn trong toàn hệ thống">+ Thêm kiêm nhiệm</button></div>';
     h += '</div>' + (x.notes.length ? '<div class="od-notes">' + x.notes.map(function (n) { return '<span class="on-' + n[0] + '">' + esc(n[1]) + '</span>'; }).join('') + '</div>' : '') + '</div>';
     return h;
   }
@@ -8390,6 +8582,7 @@ if (typeof module !== 'undefined') module.exports = XW;
           { t: 'Trưởng bộ phận', f: function (r) { return r.x.head ? r.x.head.e['Họ và tên'] : ''; }, h: function (r) { return r.x.head ? personLink(r.u, r.x.head.id, r.x.head.e['Họ và tên']) : '<span class="faint">—</span>'; } },
           { t: 'Định biên', f: function (r) { return r.x.plan; }, r: 1 }, { t: 'Đang làm', f: function (r) { return r.x.members.length; }, r: 1 },
           { t: 'Đang đi làm', f: function (r) { return r.x.working; }, r: 1 }, { t: 'Còn trống', f: function (r) { return r.x.vac || ''; }, r: 1 },
+          { t: 'Kiêm nhiệm', wrap: 1, f: function (r) { return (r.x.kn || []).map(function (p) { return p.e['Họ và tên'] + (knTitle(p.kn) ? ' (' + knTitle(p.kn) + ')' : ''); }).join('; '); }, h: function (r) { return (r.x.kn || []).length ? r.x.kn.map(function (p) { return '<div>' + personLink(p.u || r.u, p.id, p.e['Họ và tên']) + (knTitle(p.kn) ? ' <span class="faint">· ' + esc(knTitle(p.kn)) + '</span>' : '') + '</div>'; }).join('') : '<span class="faint">—</span>'; } },
           { t: 'Lịch làm việc', f: function (r) { return r.x.pb ? r.x.pb['Lịch làm việc'] : ''; } },
           { t: 'Ghi chú', wrap: 1, f: function (r) { return r.x.notes.map(function (n) { return n[1]; }).join('; '); } }
         ]), rows, { title: 'So do to chuc', note: 'Tính đến ' + vn(R), noExport: false });
@@ -8748,6 +8941,7 @@ if (typeof module !== 'undefined') module.exports = XW;
     var age = function (x) { var b = HR.dnum(x.e['Ngày sinh']); return b === null ? '' : Math.floor((HR.dnum(R) - b) / 365.25); };
     return [
       raw('pb', 'work', 'Phòng ban'), raw('cv', 'work', 'Chức vụ'), raw('cd', 'work', 'Chức danh công việc', 'Chức danh'),
+      { id: 'kn', grp: 'work', t: 'Kiêm nhiệm', col: { t: 'Kiêm nhiệm', wrap: 1, f: function (x) { return knTextOfPerson(x.u, x.e['Mã NV']); } } },
       { id: 'vao', grp: 'work', t: 'Ngày vào làm, thâm niên', col: { t: 'Ngày vào làm', f: function (x) { return x.e['Ngày vào làm']; }, h: function (x) { return esc(vn(x.e['Ngày vào làm'])) + '<small class="cell-sub">' + tenure(x.e, R) + '</small>'; } } },
       raw('mcc', 'work', 'Mã chấm công', '', { mono: 1 }),
       { id: 'ld', grp: 'work', t: 'Loại lao động', col: { t: 'Loại lao động', f: function (x) { return ldOf(x.e); }, h: function (x) { var l = ldOf(x.e); return l === 'Toàn thời gian' ? '<span class="faint">Toàn thời gian</span>' : '<span class="tag ' + (l === 'Cộng tác viên' ? 'tag-warn' : 'tag-mute') + '">' + l + '</span>'; } } },
@@ -8791,14 +8985,14 @@ if (typeof module !== 'undefined') module.exports = XW;
         var e = x.e; if (!tabHit(f.tab, x)) return false;
         if (f.kh && ccKhoi(x.u, e['Phòng ban']) !== f.kh) return false; if (f.dept && !pbIs(e['Phòng ban'], f.dept, x.u)) return false; if (f.cv && e['Chức vụ'] !== f.cv) return false;
         if (f.hd) { var t = x.cur && x.curState === 'Đang hiệu lực' ? x.cur['Loại hợp đồng'] : ''; if (f.hd === 'tv' && !HRR.isProb(t)) return false; if (f.hd === 'xd' && !HRR.isFixed(t)) return false; if (f.hd === 'kxd' && !/không xác định/i.test(t)) return false; if (f.hd === 'none' && t) return false; }
-        if (q && norm(e['Mã NV'] + ' ' + e['Họ và tên'] + ' ' + e['Số điện thoại'] + ' ' + e['Email công ty'] + ' ' + e['Chức danh công việc']).indexOf(q) < 0) return false;
+        if (q && norm(e['Mã NV'] + ' ' + e['Họ và tên'] + ' ' + e['Số điện thoại'] + ' ' + e['Email công ty'] + ' ' + e['Chức danh công việc'] + ' ' + knTextOfPerson(x.u, e['Mã NV'])).indexOf(q) < 0) return false;
         return true;
       });
       var pick = nvPick(), DEFS = nvColDefs(R, cfgD), byId = {}; DEFS.forEach(function (d) { byId[d.id] = d; });
       var cols = [{ t: 'Đơn vị', f: function (x) { return x.u.name; }, hide: 1 }].filter(function () { return isMulti(); }).concat([
         { t: 'Nhân sự', f: function (x) { return x.e['Họ và tên']; }, xt: 'Họ và tên', h: function (x) {
-          var src = avatarOf(x.e, x.u.source === 'sample');
-          return '<div class="nv-who"><span class="op-av' + (x.st === 'maternity' ? ' av-mat' : x.prob ? ' av-prob' : x.st === 'left' ? ' av-left' : '') + '">' + (src ? '<img src="' + src + '" alt="">' : esc(givenName(x.e['Họ và tên']).charAt(0))) + '</span><span><span class="nv-nm">' + personLink(x.u, x.e['Mã NV'], x.e['Họ và tên']) + (x.isNew && x.st !== 'left' ? '<em class="op-new">Mới</em>' : '') + (x.added ? '<em class="op-kiem" title="Thêm trong phần mềm, chưa ghi ra Excel">mới thêm</em>' : '') + '</span><small title="' + esc(x.e['Chức danh công việc'] || '') + '"><span class="mono">' + esc(x.e['Mã NV']) + '</span>' + (isMulti() ? ' · <b class="nv-co ub ub-' + x.u.id + '"><i class="u-lg"></i>' + esc(shortUnit(x.u.name)) + '</b>' : '') + ' · ' + esc(x.e['Chức danh công việc'] || x.e['Chức vụ'] || '') + '</small></span></div>'; } },
+          var src = avatarOf(x.e, x.u.source === 'sample'), knTxt = knTextOfPerson(x.u, x.e['Mã NV']);
+          return '<div class="nv-who"><span class="op-av' + (x.st === 'maternity' ? ' av-mat' : x.prob ? ' av-prob' : x.st === 'left' ? ' av-left' : '') + '">' + (src ? '<img src="' + src + '" alt="">' : esc(givenName(x.e['Họ và tên']).charAt(0))) + '</span><span><span class="nv-nm">' + personLink(x.u, x.e['Mã NV'], x.e['Họ và tên']) + (x.isNew && x.st !== 'left' ? '<em class="op-new">Mới</em>' : '') + (knTxt ? '<em class="op-kiem" title="Kiêm nhiệm: ' + esc(knTxt) + '">kiêm nhiệm</em>' : '') + (x.added ? '<em class="op-kiem" title="Thêm trong phần mềm, chưa ghi ra Excel">mới thêm</em>' : '') + '</span><small title="' + esc(x.e['Chức danh công việc'] || '') + '"><span class="mono">' + esc(x.e['Mã NV']) + '</span>' + (isMulti() ? ' · <b class="nv-co ub ub-' + x.u.id + '"><i class="u-lg"></i>' + esc(shortUnit(x.u.name)) + '</b>' : '') + ' · ' + esc(x.e['Chức danh công việc'] || x.e['Chức vụ'] || '') + '</small></span></div>'; } },
         { t: 'Mã NV', f: function (x) { return x.e['Mã NV']; }, hide: 1 }]);
       if (pick.indexOf('cd') < 0) cols.push({ t: 'Chức danh', f: function (x) { return x.e['Chức danh công việc']; }, hide: 1 });
       pick.forEach(function (id) { if (byId[id]) cols.push(byId[id].col); });
@@ -8996,16 +9190,17 @@ if (typeof module !== 'undefined') module.exports = XW;
 
   function nvForm(u, e, isNew) {
     e = e || {};
-    var pbs = pbOpt((u.data.PB || []).map(function (p) { return p['Tên phòng ban']; }), u), cvs = (u.data.CV || []).map(function (c) { return c['Tên chức vụ']; });
+    var pbs = pbOpt((u.data.PB || []).map(function (p) { return p['Tên phòng ban']; }), u), cvs = knUniqList((u.data.CV || []).map(function (c) { return c['Tên chức vụ']; }).concat(uniq(u, 'Chức vụ'), ['Nhân viên']));
     return '<div class="nv-form">' +
       '<div class="dr-sec"><h4>Công việc</h4><div class="form-grid g3">' +
       field('fId', 'Mã NV <i class="req">*</i>', isNew ? (ksbOn() ? '' : nextId(u)) : e['Mã NV'], ksbOn() ? ' readonly placeholder="Tự động cấp khi lưu"' : ' maxlength="20"') +
-      selPb('fPb', 'Phòng ban <i class="req">*</i>', pbs, e['Phòng ban'],u) + sel('fCv', 'Chức vụ', cvs.length ? cvs : ['Nhân viên'], e['Chức vụ'] || (isNew ? 'Nhân viên' : '')) +
+      selPb('fPb', 'Phòng ban <i class="req">*</i>', pbs, e['Phòng ban'],u) + sel('fCv', 'Chức vụ', cvs, e['Chức vụ'] || (isNew ? 'Nhân viên' : ''), 1) +
       field('fCd', 'Chức danh công việc <i class="req">*</i>', e['Chức danh công việc']) + dbox('fVao', e['Ngày vào làm'], 'Ngày vào làm <i class="req">*</i>') +
       field('fCa', 'Tổ/Ca', e['Tổ/Ca']) + field('fMcc', 'Mã chấm công', e['Mã chấm công'], ' title="Mã trên máy chấm công, nếu khác Mã NV"') +
       sel('fLd', 'Loại lao động', LD_T, ldOf(e)) + (isNew ? '' : dbox('fDcNg', HR.isoToday(), 'Ngày hiệu lực nếu đổi phòng ban / chức danh')) +
       dbox('fTvBd', e['Ngày bắt đầu thử việc'], 'Ngày bắt đầu thử việc') + dbox('fTvKt', e['Ngày kết thúc thử việc'], 'Ngày kết thúc thử việc') + dbox('fCtLam', e['Ngày chính thức làm việc'], 'Ngày chính thức làm việc') +
       sel('fDocHai', 'Môi trường độc hại', ['', 'Bình thường (BT)', 'Mức I (M1)', 'Mức II (M2)', 'Mức III (M3)', 'Mức IV (M4)'], e['Môi trường độc hại'] || '') +
+      (!isNew ? '<div class="field" style="grid-column:1/-1"><label>Kiêm nhiệm <span class="faint" style="font-weight:400">(độc lập với chức vụ chính · có thể giữ nhiều chức vụ kiêm nhiệm)</span></label><div id="fKnBox" class="kn-dd" data-u="' + esc(u.id) + '" data-id="' + esc(e['Mã NV']) + '">' + knProfileHtml(u, e['Mã NV']) + '</div></div>' : '') +
       '</div><div class="faint ld-hint" id="fLdH" style="font-size:12px;margin-top:6px">' + ldHint(ldOf(e)) + '</div></div>' +
       ksbNbForm(u, e) + ksbOtherForm(e) + '<div class="dr-sec"><h4>Thông tin cá nhân</h4><div class="form-grid g3">' +
       field('fName', 'Họ và tên <i class="req">*</i>', e['Họ và tên'], ' autocomplete="off"') + sel('fGt', 'Giới tính', ['Nam', 'Nữ'], e['Giới tính']) + dbox('fNs', e['Ngày sinh'], 'Ngày sinh') +
@@ -9848,8 +10043,10 @@ if (typeof module !== 'undefined') module.exports = XW;
       '<header><div class="logo">' + (uLogoOf(u) ? '<img src="' + esc(uLogoOf(u)) + '" alt="Logo công ty">' : esc(u.name)) + '</div><div><div class="company">' + esc(u.name) + '</div><div class="internal">TÀI LIỆU NỘI BỘ · HỒ SƠ CÁN BỘ, NHÂN VIÊN</div></div></header><div class="title"><h1>HỒ SƠ NHÂN SỰ TỔNG HỢP</h1></div>';
     function table(headers, rows) { if (!rows.length) return '<p class="empty">Chưa có dữ liệu.</p>'; return '<table><thead><tr>' + headers.map(function (x) { return '<th>' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function (row) { return '<tr>' + row.map(function (x) { return '<td>' + esc(x == null || x === '' ? '—' : x) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>'; }
     function kv(pairs) { var rows = []; for (var i = 0; i < pairs.length; i += 2) { var a = pairs[i], b = pairs[i + 1] || ['', '']; rows.push('<tr><th>' + esc(a[0]) + '</th><td>' + esc(a[1] == null || a[1] === '' ? '—' : a[1]) + '</td><th>' + esc(b[0]) + '</th><td>' + esc(b[1] == null || b[1] === '' ? '—' : b[1]) + '</td></tr>'); } return '<table class="kv"><tbody>' + rows.join('') + '</tbody></table>'; }
-    var st = HR.staffState(e, today, HR.maternitySet(u.data, today));
-    html += '<h2>I. Thông tin chung</h2>' + kv([['Mã nhân viên', id], ['Họ và tên', e['Họ và tên']], ['Công ty', u.name], ['Phòng ban', e['Phòng ban']], ['Chức vụ', e['Chức vụ']], ['Chức danh', e['Chức danh công việc']], ['Ngày vào làm', vn(e['Ngày vào làm'])], ['Thâm niên', ksbTenure(e, today)], ['Trạng thái làm việc', ST_TXT[st] || e['Trạng thái']], ['Ngày nghỉ việc', vn(e['Ngày nghỉ việc'])], ['Ngày sinh', vn(e['Ngày sinh'])], ['Giới tính', e['Giới tính']], ['Điện thoại', e['Số điện thoại']], ['Email', e['Email công ty']], ['Địa chỉ thường trú', e['Địa chỉ thường trú']], ['Chỗ ở hiện tại', e['Chỗ ở hiện tại']], ['Quê quán', e['Quê quán']], ['Dân tộc', e['Dân tộc']], ['Tình trạng hôn nhân', e['Tình trạng hôn nhân']], ['Số người phụ thuộc', e['Số người phụ thuộc']], ['Số con ≤ 6 tuổi', e['Số con từ 6 tuổi trở xuống']]].filter(function (x) { return ['Địa chỉ thường trú', 'Quê quán', 'Dân tộc', 'Tình trạng hôn nhân'].indexOf(x[0]) < 0 || x[1]; })) + '<h3>Thông tin khác</h3>' + kv(ksbOtherPairs(e));
+    var st = HR.staffState(e, today, HR.maternitySet(u.data, today)), knList = typeof knOfPerson === 'function' ? knOfPerson(u, id) : [];
+    html += '<h2>I. Thông tin chung</h2>' + kv([['Mã nhân viên', id], ['Họ và tên', e['Họ và tên']], ['Công ty', u.name], ['Phòng ban', e['Phòng ban']], ['Chức vụ', e['Chức vụ']], ['Chức danh', e['Chức danh công việc']], ['Kiêm nhiệm', knList.length ? knList.map(function (x) { return knFormatOne(x.hu, x.r); }).join('; ') : 'Không'], ['Ngày vào làm', vn(e['Ngày vào làm'])], ['Thâm niên', ksbTenure(e, today)], ['Trạng thái làm việc', ST_TXT[st] || e['Trạng thái']], ['Ngày nghỉ việc', vn(e['Ngày nghỉ việc'])], ['Ngày sinh', vn(e['Ngày sinh'])], ['Giới tính', e['Giới tính']], ['Điện thoại', e['Số điện thoại']], ['Email', e['Email công ty']], ['Địa chỉ thường trú', e['Địa chỉ thường trú']], ['Chỗ ở hiện tại', e['Chỗ ở hiện tại']], ['Quê quán', e['Quê quán']], ['Dân tộc', e['Dân tộc']], ['Tình trạng hôn nhân', e['Tình trạng hôn nhân']], ['Số người phụ thuộc', e['Số người phụ thuộc']], ['Số con ≤ 6 tuổi', e['Số con từ 6 tuổi trở xuống']]].filter(function (x) { return ['Địa chỉ thường trú', 'Quê quán', 'Dân tộc', 'Tình trạng hôn nhân'].indexOf(x[0]) < 0 || x[1]; })) +
+      (knList.length ? '<h3>Chức vụ kiêm nhiệm</h3>' + table(['Đơn vị kiêm nhiệm', 'Phòng ban', 'Chức vụ / Vị trí kiêm nhiệm', 'Ngày hiệu lực', 'Số quyết định', 'Ghi chú'], knList.map(function (x) { return [x.hu.name, knDeptName(x.hu, x.r.pb), knTitle(x.r), vn(x.r.tu), x.r.so || '', x.r.ghi || '']; })) : '') +
+      '<h3>Thông tin khác</h3>' + kv(ksbOtherPairs(e));
     var family=KSBFamily.familySummary(e,today);
     html += '<h3>Người thân &amp; Người phụ thuộc</h3>' + (family.error ? '<p>Danh sách cần kiểm tra định dạng; giữ nguyên số liệu hiện có.</p>' : !family.entered ? '<p>Chưa nhập danh sách chi tiết – chưa đối chiếu. Giữ nguyên số người phụ thuộc và số con đã lưu ở trên.</p>' : kv([['Người phụ thuộc theo danh sách', family.dependents], ['Số con theo danh sách', family.children], ['Số con ≤6 tuổi theo danh sách', family.underSix], ['Ngày chốt', vn(today)]]) + '<p>Danh sách chưa đối chiếu với số tính lương; không tự xác nhận điều kiện giảm trừ.</p>' + table(['Họ tên', 'Ngày sinh', 'Quan hệ', 'Người phụ thuộc', 'Bắt đầu', 'Kết thúc', 'Ghi chú'], family.people.map(function(p){return [p.name, vn(p.birth), p.relation, p.dependent ? 'Có' : 'Không', vn(p.start), vn(p.end), p.note];})));
     var contracts = (u.data.HD || []).filter(function (x) { return x['Mã NV'] === id; });
@@ -9974,8 +10171,10 @@ if (typeof module !== 'undefined') module.exports = XW;
     var byHd = HRR.contractsOf(d), hds = byHd[id] || [], cur = HRR.currentContract(hds, r), sal = HRR.salaryAt(id, r, byHd, HRR.lsOf(d)), src = avatarOf(e, u.source === 'sample');
     var prob = cur && HRR.isProb(cur['Loại hợp đồng']) && HRR.contractState(cur, r) === 'Đang hiệu lực';
     var tag = '<span class="tag ' + (p.st === 'working' ? 'tag-ok' : p.st === 'maternity' ? 'tag-bad' : p.st === 'future' ? 'tag-info' : 'tag-mute') + '">' + (p.st === 'future' ? 'Sắp vào làm' : ST_TXT[p.st]) + '</span>' + (prob ? ' <span class="tag tag-info">Thử việc</span>' : '');
+    var knHs = knOfPerson(u, id);
     var h = '<div class="card card-pad hp-head"><span class="op-av hp-av' + (p.st === 'maternity' ? ' av-mat' : '') + '">' + (src ? '<img src="' + src + '" alt="">' : esc(givenName(e['Họ và tên']).charAt(0))) + '</span>' +
       '<div class="hp-id"><h2>' + esc(e['Họ và tên']) + ' ' + tag + '</h2><p><span class="mono">' + esc(id) + '</span> · ' + esc(e['Chức danh công việc'] || e['Chức vụ'] || '') + ' · ' + esc(e['Phòng ban'] || '') + (isMulti() ? ' · ' + esc(shortUnit(u.name)) : '') + '</p>' +
+      (knHs.length ? '<p style="margin:3px 0 0;font-size:12.5px"><span class="tag tag-info">Kiêm nhiệm (' + knHs.length + ')</span> ' + esc(knTextOfPerson(u, id)) + '</p>' : '') +
       '<p class="faint">Vào làm ' + vn(e['Ngày vào làm']) + ' (' + tenure(e, R) + ')' + (e['Số điện thoại'] ? ' · ' + esc(e['Số điện thoại']) : '') + (e['Email công ty'] ? ' · ' + esc(e['Email công ty']) : '') + (p.st === 'left' ? ' · nghỉ việc ' + vn(e['Ngày nghỉ việc']) + (e['Lý do nghỉ việc'] ? ' – ' + esc(e['Lý do nghỉ việc']) : '') : '') + '</p></div>' +
       '<div class="hp-act">' + ksbPrintButton(u, id) + '<button class="btn btn-sm" data-act="av-set" data-u="' + u.id + '" data-id="' + esc(id) + '">Ảnh đại diện</button><button class="btn btn-sm btn-primary" data-act="nv-edit" data-u="' + u.id + '" data-id="' + esc(id) + '">Sửa thông tin</button><button class="btn btn-sm" data-act="profile" data-u="' + u.id + '" data-id="' + esc(id) + '">Công, phép, lương</button></div>' +
       '<div class="hp-meter"><span class="nv-fill' + (g.miss ? ' part' : '') + '"><i style="width:' + Math.round((g.tot - g.miss) / g.tot * 100) + '%"></i></span><b>' + (g.tot - g.miss) + '/' + g.tot + '</b><span>' + (g.miss ? 'Còn thiếu ' + g.miss + ' mục: ' + esc(g.info.concat(g.docs).join(', ')) : 'Hồ sơ đủ') + '</span></div></div>';
@@ -9986,7 +10185,7 @@ if (typeof module !== 'undefined') module.exports = XW;
       (gr['Ghi chú hồ sơ'] ? '<p class="hp-note">' + ic('info', 15) + esc(gr['Ghi chú hồ sơ']) + '</p>' : '') + '<button class="btn btn-sm" data-act="gt-note" data-u="' + u.id + '" data-id="' + esc(id) + '" style="margin-top:10px">' + (gr['Ghi chú hồ sơ'] ? 'Sửa ghi chú' : '+ Ghi chú hồ sơ') + '</button></div>';
     // thông tin cơ bản
     h += '<div class="card card-pad"><div class="card-head"><div><h3>Thông tin cơ bản</h3><p>' + (g.info.length ? 'Còn trống ' + g.info.length + '/' + NEED.length : 'Đủ ' + NEED.length + ' thông tin cần cho hợp đồng, BHXH, trả lương') + '</p></div><button class="btn btn-sm" data-sens-hs>' + (S.showSens ? 'Ẩn số' : 'Hiện số') + '</button></div><dl class="kv2">' +
-      kvRows(e, [['Giới tính'], ['Ngày sinh'], ['Số CCCD/Mã số thuế', 'Số CCCD / MST', 1], ['Ngày cấp CCCD'], ['Dân tộc'], ['Quê quán'], ['Địa chỉ thường trú'], ['Chỗ ở hiện tại'], ['Tình trạng hôn nhân'], ['Số người phụ thuộc'], ['Số sổ BHXH', 'Số sổ BHXH', 1], ['Diện BHXH'], ['Ngân hàng'], ['Số tài khoản', 'Số tài khoản', 1], ['Chức vụ'], ['Tổ/Ca'], ['Mã chấm công']]) + ksbEducationInfo(u, e) + khProfile(u, e) + '</dl></div></div>';
+      kvRows(e, [['Giới tính'], ['Ngày sinh'], ['Số CCCD/Mã số thuế', 'Số CCCD / MST', 1], ['Ngày cấp CCCD'], ['Dân tộc'], ['Quê quán'], ['Địa chỉ thường trú'], ['Chỗ ở hiện tại'], ['Tình trạng hôn nhân'], ['Số người phụ thuộc'], ['Số sổ BHXH', 'Số sổ BHXH', 1], ['Diện BHXH'], ['Ngân hàng'], ['Số tài khoản', 'Số tài khoản', 1], ['Chức vụ']]) + '<dt>Kiêm nhiệm</dt><dd class="kn-dd">' + knProfileHtml(u, id) + '</dd>' + kvRows(e, [['Tổ/Ca'], ['Mã chấm công']]) + ksbEducationInfo(u, e) + khProfile(u, e) + '</dl></div></div>';
     h += ksbOtherHtml(e);
     var ev = ksbMilestones(u, id);
     var nH = khoCount(u, id, 'hoso'), nD = khoCount(u, id, 'hd');

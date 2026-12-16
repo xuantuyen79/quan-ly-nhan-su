@@ -15,6 +15,7 @@ const fields = [
 ];
 const writeFields = fields.concat([
   [['data','QT'],['nv','hoso','dtlop']], [['base','QT'],['nv','hoso','dtlop']], [['ovr','QT'],['nv','hoso','dtlop']], [['profileCatalog'],['nv','hoso','dtlop']],
+  [['kn'], ['nv', 'hoso', 'tochuc']],
   [['data','PL'], ['hd']], [['base','PL'], ['hd']], [['ovr','PL'], ['hd']],
   [['data','LS'], ['hd','cocau']], [['base','LS'], ['hd','cocau']], [['ovr','LS'], ['hd','cocau']],
   [['lgcc'], ['cocau']], [['hdDoc'], ['hd']]

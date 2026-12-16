@@ -65,7 +65,13 @@ function currentContract(rows,asof){
  const d=s=>date(s)?Date.parse(s+'T00:00:00Z')/86400000:null,r=d(asof),k=h=>d(h['Ngày hiệu lực'])??d(h['Ngày ký'])??0;
  return [...rows].sort((a,b)=>k(a)-k(b)).filter(h=>{const signed=d(h['Ngày ký'])??d(h['Ngày hiệu lực']);return signed===null||signed<=r;}).at(-1);
 }
-export function personnelWorkbook(units,selections,{asof,mask=true,scope}){
+const knNorm=v=>String(v||'').trim().replace(/\s+/g,' ');
+const knTitle=r=>{const cv=knNorm(r?.cv),cd=knNorm(r?.cd);if(cv&&cd&&fold(cv)!==fold(cd))return cv+' – '+cd;return cv||cd||'';};
+const knDeptName=(hu,pb)=>{if(knNorm(pb))return knNorm(pb);const names=list(hu?.data?.PB).map(p=>p['Tên phòng ban']);const exec=hu?.id==='umwlvah146e7w'?names.find(n=>/^ban\s+điều\s+hành$/i.test(String(n||'').trim())):'';return exec||'Ban Giám đốc';};
+const knFormat=(hu,r,multi)=>{const t=knTitle(r),d=knDeptName(hu,r?.pb),loc=d+(multi&&hu?.name?' · '+hu.name:'');return t?t+' – '+loc:loc;};
+export function personnelWorkbook(units,selections,{asof,mask=true,scope,allUnits}){
+ const knUnits=Array.isArray(allUnits)&&allUnits.length?allUnits:units;
+ const multiKn=knUnits.length>1;
  const canHD=allowed(scope,'hd'),canMoney=allowed(scope,'bl'),canNB=canMoney||allowed(scope,'ngachbac')||allowed(scope,'cocau'),summary=[],groups=new Map(),seen=new Set();
  const add=(name,row)=>{const kind=[name,row['Loại quá trình'],row['Loại quyết định'],row['Mục thay đổi'],row['Nhóm'],row['Loại']].filter(Boolean).join(' ');if(!canMoney&&money(kind)||!canHD&&contract(kind))return;if(!groups.has(name))groups.set(name,[]);groups.get(name).push(row);};
  for(const selected of selections){
@@ -87,6 +93,18 @@ export function personnelWorkbook(units,selections,{asof,mask=true,scope}){
    const ev=nbEvaluate(e,asof,u.ngachBac,nbHistEmp);
    if(ev.applies){row['Ngày đến hạn nâng bậc']=ev.ngayDenHan||'';row['Trạng thái xét nâng bậc']=ev.trangThai||'';}
    for(const r of nbHistEmp)add('Lịch sử nâng bậc lương',{...identity,'Số quyết định':r.so||'','Ngày hiệu lực':r.ngayHieuLuc||r.ngay||'','Ngạch cũ':r.ngachCu||'','Bậc cũ':r.bacCu||'','Ngạch mới':r.ngachMoi||'','Bậc mới':r.bacMoi||'','Hệ số mới':r.heSoMoi??'','Lý do':r.lyDo||'','Ghi chú':r.ghi||''});
+  }
+  const knList=[];
+  for(const hu of knUnits){
+   for(const r of list(hu?.kn)){
+    if(r&&r.u===u.id&&String(r.id)===selected.code)knList.push({hu,r});
+   }
+  }
+  if(knList.length){
+   row['Kiêm nhiệm']=knList.map(({hu,r})=>knFormat(hu,r,multiKn)).join('; ');
+   for(const {hu,r} of knList){
+    add('Kiêm nhiệm',{...identity,'Đơn vị kiêm nhiệm':hu.name||hu.id,'Phòng ban kiêm nhiệm':knDeptName(hu,r.pb),'Chức vụ kiêm nhiệm':knNorm(r.cv),'Chức danh kiêm nhiệm':knNorm(r.cd),'Ngày hiệu lực':r.tu||'','Số quyết định':knNorm(r.so),'Ghi chú':knNorm(r.ghi)});
+   }
   }
   summary.push(row);
   collectDetails(e,'',identity,add);
@@ -116,6 +134,17 @@ export async function personnelExportAPI(db,scope,body,today){
   if(body.versions?.[id]!=null&&parseInt(body.versions[id],10)!==meta.ver)fail('Dữ liệu vừa thay đổi; tải lại danh sách trước khi xuất.',409);
   const u=await readReportValue(db,key),after=await db.prepare('SELECT ver FROM qt_kv WHERE k=?').bind(key).first();if(after?.ver!==meta.ver)fail('Dữ liệu đang thay đổi; thử xuất lại.',409);if(!u||u.id!==id||!u.data)fail('Dữ liệu công ty chưa hợp lệ; tải lại trước khi xuất.',409);units.push(u);
  }
+ const allUnits=[...units];
+ try{
+  const unitIdx=await readReportValue(db,'units');
+  const seenU=new Set(units.map(u=>u.id));
+  for(const meta of list(unitIdx)){
+   const uid=meta?.id;
+   if(!uid||seenU.has(uid)||!scope.unitOk(uid))continue;
+   const extra=await readReportValue(db,'unit:'+uid);
+   if(extra&&extra.id===uid){allUnits.push(extra);seenU.add(uid);}
+  }
+ }catch{}
  const settings=await readReportValue(db,'settings');
- return {ok:true,file:'KSB_Danh_sach_nhan_su_'+today+'.xlsx',sheets:personnelWorkbook(units,selections,{asof,mask:settings?.maskExport!==false,scope})};
+ return {ok:true,file:'KSB_Danh_sach_nhan_su_'+today+'.xlsx',sheets:personnelWorkbook(units,selections,{asof,mask:settings?.maskExport!==false,scope,allUnits})};
 }
