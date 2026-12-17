@@ -13834,6 +13834,14 @@ if (typeof module !== 'undefined') module.exports = XW;
      và 5 phút một lần khi đang mở phần mềm. Chỉ chạy với tài khoản có quyền sửa Bảng Chấm công; lỗi mạng thì tự thử lại lần sau.
      Nút "Đồng bộ ngay" vẫn giữ khi cần lấy dữ liệu tức thì. ----- */
   var WF_BUSY = 0, WF_AUTO = { dirty: 0, err: {} }, WF_PENDING = new WeakMap();
+  function wfSyncSig(u) {
+    var c = typeof svClean === 'function' ? svClean('unit:' + u.id, u) : Object.assign({}, u);
+    if (c && c.wf) { c.wf = Object.assign({}, c.wf); delete c.wf.at; delete c.wf.atTs; delete c.wf.log; delete c.wf.xmAt; }
+    if (c && c.ccx) { c.ccx = Object.assign({}, c.ccx); delete c.ccx.v; }
+    if (c && c.bcd) { c.bcd = Object.assign({}, c.bcd); delete c.bcd.at; }
+    var js = JSON.stringify(c);
+    return typeof svHash === 'function' ? svHash(js) : js;
+  }
   function wfSync(u) {
     if (WF_PENDING.has(u)) return WF_PENDING.get(u);
     WF_BUSY++; var end = function () { WF_BUSY--; WF_PENDING.delete(u); u._wfAuto = Date.now(); };
@@ -13851,13 +13859,14 @@ if (typeof module !== 'undefined') module.exports = XW;
     if (!S || !S.units || !S.units.length || !wfAutoOk()) return;
     if (typeof svFirstConnect === 'function') svFirstConnect();
     var now = Date.now(), vis = document.visibilityState === 'visible', dirty = WF_AUTO.dirty && now - WF_AUTO.dirty > 15000;
-    var us = S.units.filter(function (u) { if (!wfOn(u) || WF_PENDING.has(u)) return false; var last = u._wfAuto || 0; return first || !last || (dirty && now - last > 60000) || (vis && now - last > 300000); });
+    var us = S.units.filter(function (u) { if (!wfOn(u) || WF_PENDING.has(u) || (typeof SV !== 'undefined' && SV && SV.assetFly && SV.assetFly['unit:' + u.id])) return false; var last = u._wfAuto || 0; return first || !last || (dirty && now - last > 60000) || (vis && now - last > 300000); });
     if (!us.length) return; if (dirty) WF_AUTO.dirty = 0;
     us.reduce(function (p, u) { return p.then(function () { return wfSync(u).then(function () { delete WF_AUTO.err[u.id]; if (curPage === 'ccwifi' && !document.querySelector('.modal-bg')) render(); }, function (er) { if (!WF_AUTO.err[u.id]) toast('Chưa tự đồng bộ được với máy chủ – ' + shortUnit(u.name), 'err', er.message + ' Phần mềm tự thử lại sau ít phút.'); WF_AUTO.err[u.id] = 1; }); }); }, Promise.resolve());
   }
   setTimeout(function () { wfAutoTick(true); setInterval(function () { wfAutoTick(false); }, 20000); }, 5000);
   function wfSync0(u) {
     function maySync(mods) { return u.wf.key !== 'phien' || mods.some(function (m) { return pqLvl(m) === 's'; }); }
+    var beforeSig = wfSyncSig(u);
     var w = u.wf, today = HR.isoToday(), ymNow = today.slice(0, 7), y = +ymNow.slice(0, 4), m = +ymNow.slice(5, 7) - 1; if (m < 1) { m = 12; y--; }
     var from = y + '-' + p2(m) + '-01', res = { nv: 0, pin: 0, cham: 0, don: 0, kq: 0, cong: 0 };
     return wfCall(u, 'ping').then(function (j) { w.ten = j.ten_cty; w.ver = j.ver; w.cheDo = j.che_do; return maySync(['nv', 'appnv']) ? wfCall(u, 'nhan-vien', { list: wfPeople(u) }) : { them: 0, sua: 0, chua_pin: w.noPin || [] }; })
@@ -13892,10 +13901,12 @@ if (typeof module !== 'undefined') module.exports = XW;
       .then(function () { return typeof bcdAppSync === 'function' ? bcdAppSync(u) : null; }) // 16/11 13:29: gửi báo cáo định kỳ (ảnh chụp số liệu)
       .then(function () { return maySync(['nv', 'hoso', 'hd', 'appnv']) && typeof hsAppSync === 'function' ? hsAppSync(u, function (p, b) { return wfCall(u, p, b); }, maySync(['nv', 'hoso', 'hd'])).then(function (r) { if (r) { res.hs = r.hs; res.file = r.file; } }, function () { }) : null; })
       .then(function () {
-        w.at = nowVn(); bcX(u).v++; u._bc = {}; u._ccd = null;
+        w.at = nowVn();
         var t = 'Đồng bộ xong: ' + res.nv + ' nhân viên · ' + res.cham + ' lượt chấm · ' + res.don + ' đơn mới' + (res.xm ? ' · ' + res.xm + ' đơn đi muộn/về sớm mới hoặc đổi trạng thái' : '') + (res.kq ? ' · báo ' + res.kq + ' kết quả duyệt' : '') + ' · gửi công ' + res.cong + ' người'; if (res.lich) t += ' · gửi lịch ' + res.lich + ' ô'; if (res.hs) t += ' · gửi hồ sơ ' + res.hs + ' người'; if (res.file) t += ' · gửi ' + res.file + ' file kho'; if (res.dk) t += ' · nhận ' + res.dk + ' ô đăng ký ca'; if (res.bs) t += ' · ' + res.bs + ' ngày công nhân viên báo sai';
-        wfLog(u, t); saveUnits(); return { res: res, txt: t };
-      }, function (er) { wfLog(u, 'Đồng bộ lỗi: ' + er.message, false); saveUnits(); throw er; });
+        wfLog(u, t);
+        if (wfSyncSig(u) !== beforeSig) { bcX(u).v++; u._bc = {}; u._ccd = null; saveUnits(); }
+        return { res: res, txt: t };
+      }, function (er) { wfLog(u, 'Đồng bộ lỗi: ' + er.message, false); throw er; });
   }
 
   /* ----- 07/11 17:42: BẢN THỬ – dữ liệu mẫu lấy lượt chấm, đơn nghỉ từ máy chủ bản thử (API công khai /api/demo/*, không cần mã kết nối) ----- */
@@ -24046,7 +24057,7 @@ function tsShrinkTemplateLogo(tep) {
         todo.forEach(function (it) { chain = chain.then(it.get).then(function (b) { if (!b) return; return vbB64(b).then(function (s) { var P = 700000, parts = Math.ceil(s.length / P) || 1, c2 = Promise.resolve();
           for (var i = 0; i < parts; i++) (function (i) { c2 = c2.then(function () { return call('vb-file', { id: it.id, cty: cty, i: i, n: parts, ten: it.ten, loai: it.loai, size: b.size, data: s.slice(i * P, (i + 1) * P) }); }); })(i);
           return c2.then(function () { n++; }); }); }); });
-        return chain.then(function () { saveUnits(); return n; });
+        return chain.then(function () { if (!quiet) saveUnits(); return n; });
       }).catch(function (er) { if (!quiet) throw er; });
   }
   window.vbAppSync = function (u, quiet) { return vbPush(u, quiet !== false); };
@@ -24378,7 +24389,7 @@ function tsShrinkTemplateLogo(tep) {
   function bcdPush(u, quiet) {
     var call = bcdCall(u); if (!call) return quiet ? Promise.resolve() : Promise.reject(new Error('Công ty chưa kết nối máy chủ chấm công – kết nối ở Bảng Chấm công.'));
     var B = bcdOf(u), ds = B.ds.map(function (d) { var o = JSON.parse(JSON.stringify(d)); o.nhan = bcdNhan(u, d); return o; });
-    return call('bc', { cty: bcdCty(u), ds: ds, snap: bcdSnap(u) }).then(function () { B.at = nowVn(); saveUnits(); }).catch(function (er) { if (!quiet) throw er; });
+    return call('bc', { cty: bcdCty(u), ds: ds, snap: bcdSnap(u) }).then(function () { B.at = nowVn(); if (!quiet) saveUnits(); }).catch(function (er) { if (!quiet) throw er; });
   }
   window.bcdAppSync = function (u) { return bcdPush(u, true); };
 
@@ -30296,8 +30307,9 @@ function reportPrintOverlay(){if(!state.reportPrint)return'';const d=reportData(
       delete SV.mrg[k];
       if (!cf.length) {
         svApply(k, merged, srv, r);
-        log('Máy chủ: tự gộp ' + k + ' với thay đổi của ' + (r.nguoi || '') + ' (không trùng chỗ)');
-        toast('Đã gộp với thay đổi của ' + (r.nguoi || 'người khác'), 'ok', 'Hai người sửa ở hai phần khác nhau của ' + svLabel(k).toLowerCase() + ' – phần mềm đã giữ cả hai.');
+        var whoM = svWhoName(r.nguoi);
+        log('Máy chủ: tự gộp ' + k + ' với thay đổi của ' + whoM + ' (không trùng chỗ)');
+        toast('Đã gộp với thay đổi của ' + (whoM || 'người khác'), 'ok', 'Hai người sửa ở hai phần khác nhau của ' + svLabel(k).toLowerCase() + ' – phần mềm đã giữ cả hai.');
         if (SV.pend[k]) { clearTimeout(SV.tm[k]); return svFlush(k); }
         svState(Object.keys(SV.pend).length ? 'busy' : 'ok');
         return;
@@ -30310,9 +30322,11 @@ function reportPrintOverlay(){if(!state.reportPrint)return'';const d=reportData(
     SV.mrg[k] = pr;
     return pr;
   }
+  function svWhoName(s) { return String(s || '').replace(/\s*·\s*QLTS\s+[0-9a-f-]{8,}$/i, '').trim(); }
   // ghi bản đã gộp: máy chủ là nền mới (base), bản gộp lưu xuống trình duyệt rồi tự gửi lên lại
   function svApply(k, val, srv, r) {
     SV.kv[k] = r.ver; SV.base[k] = JSON.stringify(svClean(k, srv)); SV.hash[k] = svHash(SV.base[k]); delete SV.pend[k]; svKvSave(); SV.conflict = false;
+    var tsChanged = false;
     if (k === 'settings') { var keep = {}; PQ_UI.forEach(function (x) { if (x in S.settings) keep[x] = S.settings[x]; }); S.settings = Object.assign({}, DEF, val, keep); S.settings.cfg = Object.assign({}, HRR.DEF, val.cfg || {}); dbSet('settings', S.settings); }
     else if (k === 'done') { S.done = val; dbSet('done', val); }
     else if (k === 'ndhist') { dbSet('ndhist', val); }
@@ -30320,20 +30334,26 @@ function reportPrintOverlay(){if(!state.reportPrint)return'';const d=reportData(
     else if (k.indexOf('unit:') === 0) {
       var all = S._pqFull || S.units, u = all.filter(function (x) { return 'unit:' + x.id === k; })[0];
       var rb = val && val._rb; if (val) delete val._rb;
+      tsChanged = JSON.stringify(u ? u.ts || null : null) !== JSON.stringify(val ? val.ts || null : null);
       if (u) { Object.keys(u).forEach(function (x) { if (x.charAt(0) !== '_' && x !== 'handle' && !(x in val)) delete u[x]; }); Object.keys(val).forEach(function (x) { u[x] = val[x]; }); if (rb && u.base && typeof rebuildUnit === 'function') rebuildUnit(u); }
       dbSet('units', all.map(function (x) { var o = {}; Object.keys(x).forEach(function (y) { if (y.charAt(0) !== '_') o[y] = x[y]; }); return o; }));
     }
-    render();
+    if ($('#qlts-source-port')) {
+      renderNav(); renderTop(); pqAfterRender();
+      if (k.indexOf('unit:') === 0 && tsChanged) { SV.newer = { nguoi: r.nguoi, at: r.at }; svChip(); }
+    } else {
+      render();
+    }
   }
   function svConflict(k, j, cf, pick) {
     if (SV.conflict) return; SV.conflict = true;
-    var who = esc(j.nguoi || 'Một người khác'), parts = {}; (cf || []).forEach(function (pth) { parts[svPartName(k, pth)] = 1; }); var pl = Object.keys(parts);
+    var whoRaw = svWhoName(j.nguoi), who = esc(whoRaw || 'Một người khác'), parts = {}; (cf || []).forEach(function (pth) { parts[svPartName(k, pth)] = 1; }); var pl = Object.keys(parts);
     var m = modal('Hai người cùng sửa một chỗ', svLabel(k), '<p><b>' + who + '</b> vừa lưu thay đổi lên máy chủ lúc <b>' + svWhen(j.at) + '</b>. Phần mềm đã tự gộp các phần hai người sửa khác nhau' + (pl.length ? ', riêng chỗ sau đây cả hai cùng sửa:' : '.') + '</p>' +
       (pl.length ? '<ul style="margin:0 0 10px 18px;line-height:1.7;font-size:13.5px">' + pl.map(function (x) { return '<li><b>' + esc(x) + '</b></li>'; }).join('') + '</ul>' : '') +
       '<p style="margin-bottom:6px">Ở ' + (pl.length ? 'chỗ trùng' : 'mục này') + ', anh/chị muốn giữ bản của ai?</p>' +
       '<div class="link-row" style="justify-content:flex-end"><button class="btn" id="svTheirs">Lấy bản của ' + who + '</button><button class="btn btn-primary" id="svMine">Giữ bản của tôi</button></div>', true);
     m.guard = function () { return false; }; m.classList.add('pq-own'); var xb = $('.x-btn', m); if (xb) xb.remove(); // phải chọn 1 trong 2 cách, không đóng ngang
-    function done(pref) { m.guard = null; m.close(); SV.conflict = false; log('Máy chủ: trùng chỗ ở ' + k + ' (' + pl.join(', ') + ') – ' + (pref === 's' ? 'lấy bản của ' + (j.nguoi || '') : 'giữ bản của tôi')); if (pick) pick(pref); else if (pref === 's') { delete SV.pend[k]; SV.kv[k] = -1; svKvSave(); svReload(); } else svFlush(k, true); }
+    function done(pref) { m.guard = null; m.close(); SV.conflict = false; log('Máy chủ: trùng chỗ ở ' + k + ' (' + pl.join(', ') + ') – ' + (pref === 's' ? 'lấy bản của ' + whoRaw : 'giữ bản của tôi')); if (pick) pick(pref); else if (pref === 's') { delete SV.pend[k]; SV.kv[k] = -1; svKvSave(); svReload(); } else svFlush(k, true); }
     $('#svTheirs', m).addEventListener('click', function () { done('s'); });
     $('#svMine', m).addEventListener('click', function () { done('m'); });
   }
@@ -30348,7 +30368,7 @@ function reportPrintOverlay(){if(!state.reportPrint)return'';const d=reportData(
     var t = SV.st === 'busy' ? ['busy', 'Đang lưu lên máy chủ…'] : SV.st === 'err' ? ['err', 'Chưa lưu được – bấm để thử lại'] : SV.st === 'conflict' ? ['err', 'Có xung đột dữ liệu'] : ['ok', SV.at ? 'Đã lưu lên máy chủ ' + svWhen(SV.at).slice(0, 5) : 'Dữ liệu trên máy chủ'];
     el.className = cls + ' ' + t[0]; el.title = SV.err && t[0] === 'err' ? SV.err : 'Dữ liệu của phần mềm lưu trên máy chủ của đơn vị'; el.innerHTML = '<i></i><span>' + esc(t[1]) + '</span>';
     var bar = $('#svNew');
-    if (SV.newer && !Object.keys(SV.pend).length) { if (!bar) { bar = document.createElement('div'); bar.id = 'svNew'; bar.className = 'sv-new'; document.body.appendChild(bar); } bar.innerHTML = ic('info', 16) + '<span><b>' + esc(SV.newer.nguoi || 'Người khác') + '</b> vừa cập nhật dữ liệu lúc ' + svWhen(SV.newer.at).slice(0, 5) + '.</span><button class="btn btn-sm btn-primary" data-act="sv-reload">Tải dữ liệu mới</button>'; }
+    if (SV.newer && !Object.keys(SV.pend).length) { if (!bar) { bar = document.createElement('div'); bar.id = 'svNew'; bar.className = 'sv-new'; document.body.appendChild(bar); } bar.innerHTML = ic('info', 16) + '<span><b>' + esc(svWhoName(SV.newer.nguoi) || 'Người khác') + '</b> vừa cập nhật dữ liệu lúc ' + svWhen(SV.newer.at).slice(0, 5) + '.</span><button class="btn btn-sm btn-primary" data-act="sv-reload">Tải dữ liệu mới</button>'; }
     else if (bar) bar.remove();
   }
   ACTS['sv-st'] = function () { if (SV.st === 'err') { svFlushAll(); return; } toast(SV.at ? 'Mọi thay đổi đã lưu lên máy chủ lúc ' + svWhen(SV.at) : 'Dữ liệu đang dùng là bản trên máy chủ', 'ok', 'Máy chủ của đơn vị lưu toàn bộ dữ liệu. Mở phần mềm ở máy khác bằng tài khoản của mình sẽ thấy cùng dữ liệu.'); };
@@ -30358,7 +30378,7 @@ function reportPrintOverlay(){if(!state.reportPrint)return'';const d=reportData(
     if (!SV || !SV.me || document.visibilityState !== 'visible' || SV.mute) return;
     svApi('du-lieu').then(function (j) {
       if (!j.ok) { if (j._st === 401) svGate('login', 'Phiên đăng nhập đã hết. Đăng nhập lại để làm việc tiếp.'); return; }
-      var nw = null; j.list.forEach(function (x) { if (x.k.indexOf('kho:') === 0) return; var mine = SV.kv[x.k]; if (mine !== x.ver && !SV.pend[x.k] && !SV.fly[x.k] && x.nguoi !== (SV.me && SV.me.ten) && (!nw || x.at > nw.at)) nw = x; });
+      var nw = null; j.list.forEach(function (x) { if (x.k.indexOf('kho:') === 0) return; var mine = SV.kv[x.k]; if (mine !== x.ver && !SV.pend[x.k] && !SV.fly[x.k] && svWhoName(x.nguoi) !== (SV.me && SV.me.ten) && (!nw || x.at > nw.at)) nw = x; });
       SV.newer = nw; svChip();
     });
   }, 60000);
