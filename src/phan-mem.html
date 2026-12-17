@@ -6289,8 +6289,22 @@ if (typeof module !== 'undefined') module.exports = XW;
         if (/svg/.test(f.type)) { if (url.length > 150000) { toast('File SVG lớn quá', 'warn', 'Chọn file SVG dưới 100 KB hoặc dùng ảnh PNG'); return; } return brDone(url); }
         var im = new Image();
         im.onload = function () {
-          var k = Math.min(1, 256 / Math.max(im.width, im.height)), w = Math.max(1, Math.round(im.width * k)), h = Math.max(1, Math.round(im.height * k));
-          var cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(im, 0, 0, w, h);
+          var sw = im.naturalWidth || im.width, sh = im.naturalHeight || im.height;
+          var tmp = document.createElement('canvas'); tmp.width = sw; tmp.height = sh;
+          var tg = tmp.getContext('2d'); tg.drawImage(im, 0, 0);
+          var sx = 0, sy = 0, cw = sw, ch = sh;
+          try {
+            var px = tg.getImageData(0, 0, sw, sh).data, x0 = sw, x1 = -1, y0 = sh, y1 = -1;
+            for (var y = 0; y < sh; y++) for (var x = 0; x < sw; x++) {
+              var idx = (y * sw + x) * 4;
+              if (px[idx + 3] > 20 && !(px[idx] > 246 && px[idx + 1] > 246 && px[idx + 2] > 246)) {
+                if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+              }
+            }
+            if (x1 >= x0 && y1 >= y0) { sx = x0; sy = y0; cw = x1 - x0 + 1; ch = y1 - y0 + 1; }
+          } catch (e) {}
+          var k = Math.min(1, 256 / Math.max(cw, ch)), w = Math.max(1, Math.round(cw * k)), h = Math.max(1, Math.round(ch * k));
+          var cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(tmp, sx, sy, cw, ch, 0, 0, w, h);
           var out = cv.toDataURL('image/png'); if (out.length > 160000) out = cv.toDataURL('image/webp', 0.9);
           brDone(out);
         };

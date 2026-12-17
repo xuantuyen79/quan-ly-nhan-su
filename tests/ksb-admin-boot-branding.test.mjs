@@ -55,8 +55,9 @@ test('sync notice moves into top-right #svSt, admin login logo keeps aspect rati
   assert.match(srcHrm, /vừa cập nhật ' \+ svWhen\(SV\.newer\.at\)\.slice\(0, 5\) \+ ' · Tải mới'/);
   assert.doesNotMatch(srcHrm, /bar\.className = 'sv-new'/);
   assert.match(srcHrm, /sy = H0 > W0 \? Math\.round\(\(H0 - S0\) \* 0\.2\) : 0/);
-  assert.match(appHtml, /\.nvx-logo-pill\{[^}]*padding:0 7px/);
-  assert.match(appHtml, /\.nvx-logo-pill img\{[^}]*height:32px/);
+  assert.match(appHtml, /\.nvx-logo-pill\{[^}]*padding:4px 8px/);
+  assert.match(appHtml, /\.nvx-logo-pill img\{[^}]*height:22px/);
+  assert.match(appHtml, /function brTrimLogo\(img\)/);
   assert.match(appHtml, /\.nvx-avi img\{width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block\}/);
   assert.match(appHtml, /sy = h > w \? Math\.round\(\(h - s\) \* 0\.2\) : 0/);
 });
