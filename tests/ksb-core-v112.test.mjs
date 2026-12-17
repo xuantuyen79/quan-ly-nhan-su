@@ -17,7 +17,7 @@ function extractScript(html, needle) {
 
 test('v1.0.12 version markers and strict exclusion compliance', () => {
   assert.match(workerJs, /const VER = '1\.0\.12';/);
-  assert.match(pmHtml, /id="brSub">Quản trị tử tế · bản 1\.0\.12</);
+  assert.match(pmHtml, /id="brSub">KSB System · bản 1\.0\.12</);
   assert.match(pmHtml, /APP_VER="1\.0\.12-ksb\.dev"/);
   assert.match(pmHtml, /var meta = \{\}, mm = \/\^§\(\[\^§\]\*\)§\\s\?\/\.exec\(ln\);/);
 

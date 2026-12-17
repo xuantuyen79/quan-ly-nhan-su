@@ -37,46 +37,37 @@ import { DEMO_DT } from './demo-daotao.js'; // 12/11 16:30: khóa đào tạo n�
 import { TAY_LATIN, TAY_VI } from './font-tay.js'; // 12/11: phông viết tay cho phần chào mừng hội nhập // 12/11: hành trình hội nhập mẫu (0.6.1 bản thử)
 import { OG_QL_B64, OG_NV_B64 } from './og-anh.js'; // 08/11: ảnh chia sẻ Facebook/Zalo cho bản chạy thử
 
-let _hrmHeadInject = null, _hrmHeadEnd = -1, _hrmBodyStart = -1, _hrmHeadBytes = null;
-async function hrmResponse(env, sv, headers) {
+let _hrmHeadInject = null, _hrmStyleIdx = -1, _hrmHeadClose = -1, _hrmBodyStart = -1;
+async function hrmResponse(env, sv, headers, req) {
   if (env && env.ASSETS) {
-    if (!_hrmHeadBytes) {
-      const hr = await env.ASSETS.fetch(new Request('https://assets.local/_ksb_hrm_head.html'));
-      if (hr.ok) _hrmHeadBytes = new Uint8Array(await hr.arrayBuffer());
+    const reqHdrs = new Headers();
+    const inm = req && req.headers && req.headers.get('if-none-match');
+    if (inm) reqHdrs.set('if-none-match', inm);
+    const r = await env.ASSETS.fetch(new Request('https://assets.local/_ksb_hrm.html', { headers: reqHdrs }));
+    if (r.status === 304) {
+      const h = new Headers(headers);
+      const etag = r.headers.get('etag');
+      if (etag) h.set('etag', etag);
+      return new Response(null, { status: 304, headers: h });
     }
-    const br = await env.ASSETS.fetch(new Request('https://assets.local/_ksb_hrm_body.html'));
-    if (_hrmHeadBytes && br.ok && br.body) {
-      const enc = new TextEncoder();
-      const svBytes = sv ? enc.encode(sv) : null;
-      const headBytes = _hrmHeadBytes;
-      const reader = br.body.getReader();
-      let stage = 0;
-      const stream = new ReadableStream({
-        async pull(controller) {
-          if (stage === 0) {
-            controller.enqueue(headBytes);
-            if (svBytes && svBytes.length) controller.enqueue(svBytes);
-            stage = 1;
-            return;
-          }
-          const { done, value } = await reader.read();
-          if (done) controller.close();
-          else controller.enqueue(value);
-        },
-        cancel(reason) { return reader.cancel(reason); }
-      });
-      return new Response(stream, { headers });
+    if (r.ok && r.body) {
+      const h = new Headers(headers);
+      const etag = r.headers.get('etag');
+      if (etag) h.set('etag', etag);
+      return new Response(r.body, { status: r.status, headers: h });
     }
   }
-  if (_hrmHeadEnd < 0) {
-    const hm = /<head([^>]*)>/i.exec(HRM_SOURCE);
-    _hrmHeadEnd = hm ? hm.index + hm[0].length : 0;
+  if (_hrmHeadClose < 0) {
+    _hrmStyleIdx = HRM_SOURCE.indexOf('<style>');
+    _hrmHeadClose = HRM_SOURCE.indexOf('</head>');
     _hrmBodyStart = HRM_SOURCE.lastIndexOf('</body>');
     _hrmHeadInject = '<script>' + FAMILY_RUNTIME + '\n' + ASSET_ENGINE + QLTS_ADAPTER + '\nwindow.KSBQLTSSource=' + JSON.stringify(withTableUI(QLTS_PORT, TABLE_UI_SCRIPT)).replace(/</g, '\\u003c') + ';</script>';
   }
-  const parts = _hrmBodyStart >= 0
-    ? [HRM_SOURCE.slice(0, _hrmHeadEnd), sv || '', _hrmHeadInject, HRM_SOURCE.slice(_hrmHeadEnd, _hrmBodyStart), '<script>', TABLE_UI_SCRIPT, '</script>', HRM_SOURCE.slice(_hrmBodyStart)]
-    : [HRM_SOURCE.slice(0, _hrmHeadEnd), sv || '', _hrmHeadInject, HRM_SOURCE.slice(_hrmHeadEnd)];
+  const sIdx = _hrmStyleIdx >= 0 ? _hrmStyleIdx : 0;
+  const hIdx = _hrmHeadClose >= sIdx ? _hrmHeadClose : sIdx;
+  const parts = _hrmBodyStart >= hIdx
+    ? [HRM_SOURCE.slice(0, sIdx), sv || '', HRM_SOURCE.slice(sIdx, hIdx), _hrmHeadInject, HRM_SOURCE.slice(hIdx, _hrmBodyStart), '<script>', TABLE_UI_SCRIPT, '</script>', HRM_SOURCE.slice(_hrmBodyStart)]
+    : [HRM_SOURCE.slice(0, sIdx), sv || '', HRM_SOURCE.slice(sIdx, hIdx), _hrmHeadInject, HRM_SOURCE.slice(hIdx)];
   return new Response(new Blob(parts), { headers });
 }
 
@@ -2385,12 +2376,19 @@ export default {
       if (url.pathname === '/qr-app.svg') return new Response(qrSvg(url.origin + '/'), { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'max-age=3600', 'access-control-allow-origin': '*' } }); // 12/11: mã QR mở app nhân viên (phần mềm hiện ở trang Ứng dụng nhân viên)
       if (url.pathname === '/icon.svg') return new Response(ICON_SVG, { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'max-age=86400' } });
       if (url.pathname.startsWith('/_ksb_')) return new Response('Không có trang này', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
-      if (/^\/phan-mem\/?$/.test(url.pathname) && isDemo(env, url)) return await hrmResponse(env, '', { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });
+      if (url.pathname === '/quan-tri-boot.js') {
+        const js = isDemo(env, url)
+          ? '// demo\n'
+          : 'window.QTT_SV=' + JSON.stringify({ v: VER, api: '/api/qt/', ksbCodes: true }) + ';window.QTT_BR=' + brJs(await brCfg(env)) + ';\n';
+        return withMay(new Response(js, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-store', ...SEC } }));
+      }
+      if (/^\/phan-mem\/?$/.test(url.pathname) && isDemo(env, url)) return await hrmResponse(env, '', { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' }, req);
       // 13/11/2026: trang quản trị của đơn vị = Phần mềm quản lý nhân sự toàn diện chạy ngay trên máy chủ này, dữ liệu lưu trên máy chủ (bản thử: chuyển sang /phan-mem dùng dữ liệu mẫu)
       if (/^\/quan-tri\/?$/.test(url.pathname)) {
         if (isDemo(env, url)) return Response.redirect(url.origin + '/phan-mem' + url.search, 302);
-        const sv = '<script>window.QTT_SV=' + JSON.stringify({ v: VER, api: '/api/qt/', ksbCodes: true }) + ';window.QTT_BR=' + brJs(await brCfg(env)) + ';</script>';
-        return withMay(await hrmResponse(env, sv, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...SEC }));
+        const hasAssets = !!(env && env.ASSETS);
+        const sv = hasAssets ? '' : '<script>window.QTT_SV=' + JSON.stringify({ v: VER, api: '/api/qt/', ksbCodes: true }) + ';window.QTT_BR=' + brJs(await brCfg(env)) + ';</script>';
+        return withMay(await hrmResponse(env, sv, { 'content-type': 'text/html; charset=utf-8', 'cache-control': hasAssets ? 'no-cache, private' : 'no-store', ...SEC }, req));
       }
       if (/^\/og-(ql|nv)\.jpg$/.test(url.pathname) && isDemo(env, url)) return new Response(b64ToBytes(url.pathname === '/og-ql.jpg' ? OG_QL_B64 : OG_NV_B64), { headers: { 'content-type': 'image/jpeg', 'cache-control': 'max-age=86400' } });
       if (/^\/tuyen-dung(\/|$)/.test(url.pathname) && !isDemo(env, url)) { await ensureSchema(env.DB); const r = await tdTrang(env.DB, url); if (r) return r; } // 17/11: cổng tuyển dụng của công ty
