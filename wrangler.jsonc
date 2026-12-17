@@ -21,6 +21,9 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "quan-ly-nhan-su-db", "database_id": "9c151f92-b477-490a-9ec6-f7f159d38e4e" }
   ],
+  "r2_buckets": [
+    { "binding": "KHO_R2", "bucket_name": "qlns-ksb-kho" }
+  ],
   // Gửi báo cáo định kỳ: máy chủ tự kiểm tra 15 phút/lần, đến giờ thì gửi
   "triggers": { "crons": ["*/15 * * * *"] },
   "observability": { "enabled": true }

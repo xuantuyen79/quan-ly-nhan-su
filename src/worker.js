@@ -727,7 +727,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS dt_kq (ma TEXT NOT NULL, kh TEXT NOT NULL, du_lieu TEXT, at INTEGER, PRIMARY KEY (ma, kh))`, // 12/11 16:30: tiến độ học, bài làm khóa đào tạo nội bộ trên app
   /* 0.5.1 (13/11/2026): dữ liệu Phần mềm quản lý nhân sự toàn diện lưu trên máy chủ của đơn vị. Mỗi khóa (settings, units = danh sách công ty, unit:<id> = dữ liệu từng công ty, done, ndhist, kho:<id> = file kho) có số phiên bản để không ghi đè lẫn nhau;
      nội dung chia thành nhiều phần ≤ 400.000 ký tự (≤ 1,2 MB – dưới giới hạn kích thước 1 dòng của D1). */
-  `CREATE TABLE IF NOT EXISTS qt_kv (k TEXT PRIMARY KEY, ver INTEGER NOT NULL, at INTEGER, nguoi TEXT, n INTEGER, z INTEGER DEFAULT 0, meta TEXT, size INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS qt_kv (k TEXT PRIMARY KEY, ver INTEGER NOT NULL, at INTEGER, nguoi TEXT, n INTEGER, z INTEGER DEFAULT 0, meta TEXT, size INTEGER, owner_r TEXT)`,
   `CREATE TABLE IF NOT EXISTS qt_part (k TEXT NOT NULL, i INTEGER NOT NULL, v TEXT, PRIMARY KEY (k, i))`,
   // 16/11/2026 (góp ý người dùng): đơn xin đi muộn / về sớm – đơn vị bật/tắt ở Phần mềm quản lý nhân sự toàn diện; thông báo đẩy trên điện thoại
   `CREATE TABLE IF NOT EXISTS xin_muon (so TEXT PRIMARY KEY, ma TEXT NOT NULL, ngay TEXT NOT NULL, kieu TEXT NOT NULL, gio TEXT, phut INTEGER, ly_do TEXT, tao INTEGER, trang_thai TEXT, nguoi_duyet TEXT, duyet_ma TEXT, ngay_duyet TEXT, ly_do_tc TEXT, cap_nhat INTEGER)`,
@@ -756,6 +756,7 @@ const MIGRATE_V5 = ['ALTER TABLE nv ADD COLUMN login_at INTEGER', 'ALTER TABLE n
 const MIGRATE_V4 = ['ALTER TABLE don ADD COLUMN duyet_ma TEXT', 'ALTER TABLE don ADD COLUMN ban_giao TEXT']; // 11/11 15:32: đơn – quản lý trực tiếp duyệt trên app, người nhận bàn giao
 const MIGRATE_V6 = ['ALTER TABLE nv ADD COLUMN qt TEXT', 'ALTER TABLE nv ADD COLUMN mk TEXT', 'ALTER TABLE nv ADD COLUMN mk_salt TEXT', 'ALTER TABLE nv ADD COLUMN mk_doi INTEGER']; // 13/11/2026: một tài khoản – quyền quản trị (qt = {r, t, sys}), mật khẩu, bắt đổi mật khẩu lần đầu
 const MIGRATE_V7 = ['ALTER TABLE nv ADD COLUMN cty TEXT']; // 17/11/2026: nhiều công ty dùng chung một máy chủ – mỗi nhân viên thuộc công ty nào (trang quản lý lọc theo công ty)
+const MIGRATE_KSB_R2 = ['ALTER TABLE qt_kv ADD COLUMN owner_r TEXT']; // 17/12/2026: R2 storage for kho:* documents with server-verified ownership metadata
 let schemaOk = false;
 async function ensureSchema(db) {
   if (schemaOk) return;
@@ -766,9 +767,14 @@ async function ensureSchema(db) {
     for (const sql of (sv < 2 ? MIGRATE_V2 : []).concat(sv < 3 ? MIGRATE_V3 : [], sv < 4 ? MIGRATE_V4 : [], sv < 5 ? MIGRATE_V5 : [], MIGRATE_V6)) { try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; } }
     await db.prepare("INSERT INTO cfg (k, v) VALUES ('schema_v', '6') ON CONFLICT(k) DO UPDATE SET v = '6'").run();
   }
-  if ((v ? Number(v.v) : 0) < 7) {
+  if (sv < 7) {
     for (const sql of MIGRATE_V7) { try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; } }
     await db.prepare("INSERT INTO cfg (k, v) VALUES ('schema_v', '7') ON CONFLICT(k) DO UPDATE SET v = '7'").run();
+  }
+  const r2s = await db.prepare("SELECT v FROM cfg WHERE k = 'ksb_r2_schema'").first();
+  if (!r2s || Number(r2s.v) < 1) {
+    for (const sql of MIGRATE_KSB_R2) { try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; } }
+    await db.prepare("INSERT INTO cfg (k, v) VALUES ('ksb_r2_schema', '1') ON CONFLICT(k) DO UPDATE SET v = '1'").run();
   }
   schemaOk = true;
 }
@@ -978,7 +984,24 @@ async function qtScope(db, U) {
     can: mods => !pb.length && mods.some(m => q[m] === 's'),
     unitOk: id => dv === 'all' || dv.includes(String(id)) };
 }
-async function qtKvText(db, k) { return (await db.prepare('SELECT v FROM qt_part WHERE k = ? ORDER BY i').bind(k).all()).results.map(x => x.v).join(''); }
+async function qtKvText(db, k, r2) {
+  if (r2 && k.startsWith('kho:')) {
+    const meta = await db.prepare('SELECT n FROM qt_kv WHERE k = ?').bind(k).first();
+    if (meta && meta.n === 0) {
+      const obj = await r2.get('kv/' + k);
+      return obj ? await obj.text() : '';
+    }
+  }
+  return (await db.prepare('SELECT v FROM qt_part WHERE k = ? ORDER BY i').bind(k).all()).results.map(x => x.v).join('');
+}
+async function qtKhoExtractOwnerR(v, z) {
+  try {
+    const raw = z ? await gunzipB64(v) : v;
+    const obj = JSON.parse(raw);
+    if (obj && obj.r && typeof obj.r === 'object' && !Array.isArray(obj.r)) return JSON.stringify(obj.r).slice(0, 4000);
+  } catch (e) { }
+  return null;
+}
 async function gunzipB64(b64) {
   let bin;
   if (typeof Uint8Array.fromBase64 === 'function') bin = Uint8Array.fromBase64(b64);
@@ -1021,9 +1044,8 @@ const QT_SYNC_MODS = {
 // Project ownership from the actual stored JSON; client-supplied qt_kv.meta is never authorization evidence.
 // Compressed/legacy records keep the existing full-payload verification path.
 async function qtKvList(db, scope) {
-  // Correlated projection reads each plain document once inside SQLite. Only its owner leaves D1.
-  // One document at a time (max 1 MB); gzip, oversized and duplicate-key records use full verification.
-  const projection = scope.sys ? 'NULL' : `CASE WHEN q.k LIKE 'kho:%' AND q.z = 0 AND q.size > 0 AND q.size <= 1000000 THEN (
+  // Correlated projection reads each plain D1 document once inside SQLite; R2-backed rows use server-verified owner_r.
+  const projection = scope.sys ? 'NULL' : `CASE WHEN q.k LIKE 'kho:%' AND q.owner_r IS NULL AND q.n > 0 AND q.z = 0 AND q.size > 0 AND q.size <= 1000000 THEN (
     WITH doc AS MATERIALIZED (
       SELECT group_concat(v, '') AS text FROM (SELECT v FROM qt_part WHERE k = q.k ORDER BY i)
     ) SELECT CASE WHEN json_valid(text) THEN
@@ -1031,11 +1053,17 @@ async function qtKvList(db, scope) {
         ELSE json_object('kind', json_type(text, '$.r'), 'value', json_extract(text, '$.r')) END
       END FROM doc
   ) END`;
-  const rows = (await db.prepare(`SELECT k, ver, at, nguoi, z, meta, size, ${projection} AS _owner FROM qt_kv q ORDER BY k`).all()).results;
+  const rows = (await db.prepare(`SELECT k, ver, at, nguoi, z, meta, size, owner_r, ${projection} AS _owner FROM qt_kv q ORDER BY k`).all()).results;
   const owners = new Map();
   for (const row of rows) {
-    const raw = row._owner; delete row._owner;
-    if (scope.sys || !row.k.startsWith('kho:') || row.z || !(row.size > 0) || row.size > 1e6 || raw === 'fallback') continue;
+    const raw = row._owner, ownerR = row.owner_r; delete row._owner; delete row.owner_r;
+    if (scope.sys || !row.k.startsWith('kho:')) continue;
+    if (ownerR) {
+      let rec = null; try { rec = JSON.parse(ownerR); } catch (e) { }
+      owners.set(row.k, { ver: row.ver, at: row.at, z: row.z, rec });
+      continue;
+    }
+    if (row.z || !(row.size > 0) || row.size > 1e6 || raw === 'fallback') continue;
     let rec = null;
     try { const owner = JSON.parse(raw); if (owner && owner.kind === 'object') rec = typeof owner.value === 'string' ? JSON.parse(owner.value) : owner.value; } catch (e) { }
     owners.set(row.k, { ver: row.ver, at: row.at, z: row.z, rec });
@@ -1043,7 +1071,7 @@ async function qtKvList(db, scope) {
   return { rows, owners };
 }
 function qtAssetRead(scope) { return !!scope && (scope.sys || !scope.pb.length && ['x','s'].includes(scope.q.taisan)); }
-async function qtKvReadable(db, scope, row, context) {
+async function qtKvReadable(db, scope, row, context, r2) {
   if (scope.sys) return true;
   const k = row.k;
   if (k.startsWith('unit:')) return scope.unitOk(k.slice(5));
@@ -1054,7 +1082,8 @@ async function qtKvReadable(db, scope, row, context) {
     const cached = context && context.owners.get(k);
     let rec;
     if (cached && cached.ver === row.ver && cached.at === row.at && cached.z === row.z) rec = cached.rec;
-    else { const text = await qtKvText(db, k); rec = JSON.parse(row.z ? await gunzipB64(text) : text).r; }
+    else if (row.owner_r) rec = JSON.parse(row.owner_r);
+    else { const text = await qtKvText(db, k, r2); rec = JSON.parse(row.z ? await gunzipB64(text) : text).r; }
     if (!rec || !rec.u || !scope.unitOk(rec.u)) return false;
     if (!coreDocumentAllowed(scope, rec, false)) return false;
     if (isAssetOnlyScope(scope) && rec.kho !== 'ts') return false;
@@ -1159,7 +1188,7 @@ async function ksbNextCodes(db, count = 1) {
 }
 
 async function api(req, env, url) {
-  const db = env.DB; await ensureSchema(db);
+  const db = env.DB, r2 = env.KHO_R2 || null; await ensureSchema(db);
   const p = url.pathname, now = Date.now(), ip = clientIP(req, env);
   // A temporary password may only open status, password change and logout/login APIs.
   // Enforce this on the server as well as the existing first-login screen.
@@ -1408,11 +1437,12 @@ async function api(req, env, url) {
     if (r === 'hn-xong') return jc({ ok: true, list: (await db.prepare('SELECT ma, sid, x, at FROM hn_xong').all()).results }); // 12/11: việc hội nhập người mới xác nhận trên app
     if (r === 'dt-kq') return jc({ ok: true, list: (await db.prepare('SELECT ma, kh, du_lieu, at FROM dt_kq').all()).results }); // 12/11 16:30: kết quả học trên app
     if (r === 'kho-ids') return jc({ ok: true, ids: (await db.prepare('SELECT id FROM kho_file').all()).results.map(x => x.id) });
-    if (r === 'kho-xoa' && req.method === 'POST') { const ids = (Array.isArray(body.ids) ? body.ids : []).slice(0, 500).map(String); for (let i = 0; i < ids.length; i += 50) await db.batch(ids.slice(i, i + 50).map(id => db.prepare('DELETE FROM kho_file WHERE id = ?').bind(id))); return jc({ ok: true, n: ids.length }); }
+    if (r === 'kho-xoa' && req.method === 'POST') { const ids = (Array.isArray(body.ids) ? body.ids : []).slice(0, 500).map(String); if (r2 && ids.length) await Promise.all(ids.map(id => r2.delete('kho_file/' + id))); for (let i = 0; i < ids.length; i += 50) await db.batch(ids.slice(i, i + 50).map(id => db.prepare('DELETE FROM kho_file WHERE id = ?').bind(id))); return jc({ ok: true, n: ids.length }); }
     if (r === 'kho-file' && req.method === 'POST') {
       const id = String(body.id || '').slice(0, 80), ma = String(body.ma || '').toUpperCase(), data = String(body.data || ''); if (!id || !MA_RE.test(ma) || !data) return jc({ ok: false, loi: 'Thiếu dữ liệu file' }, 400);
-      if (data.length > 1700000) return jc({ ok: false, loi: 'File quá lớn (tối đa 1,2 MB)' }, 413);
-      await db.prepare('INSERT INTO kho_file (id, ma, kho, ref, ten, loai, size, at, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data, ten = excluded.ten, ref = excluded.ref, at = excluded.at').bind(id, ma, String(body.kho || '').slice(0, 10), String(body.ref || '').slice(0, 120), String(body.ten || 'file').slice(0, 160), String(body.loai || '').slice(0, 80), Math.round(data.length * 3 / 4), Date.now(), data).run();
+      if (data.length > (r2 ? 20000000 : 1700000)) return jc({ ok: false, loi: r2 ? 'File quá lớn (tối đa 15 MB)' : 'File quá lớn (tối đa 1,2 MB)' }, 413);
+      if (r2) await r2.put('kho_file/' + id, data);
+      await db.prepare('INSERT INTO kho_file (id, ma, kho, ref, ten, loai, size, at, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data, ten = excluded.ten, ref = excluded.ref, at = excluded.at').bind(id, ma, String(body.kho || '').slice(0, 10), String(body.ref || '').slice(0, 120), String(body.ten || 'file').slice(0, 160), String(body.loai || '').slice(0, 80), Math.round(data.length * 3 / 4), Date.now(), r2 ? '' : data).run();
       return jc({ ok: true });
     }
     if (r === 'dk-ca') return jc({ ok: true, list: await dkList(db, String(url.searchParams.get('tu') || isoVN(now - 7 * 864e5)), null) });
@@ -1579,17 +1609,22 @@ async function api(req, env, url) {
       const { rows, owners } = await qtKvList(db, QS);
       const list = [], context = { owners, units: new Map() };
       for (const x of rows) {
-        if (!await qtKvReadable(db, QS, x, context)) continue;
+        if (!await qtKvReadable(db, QS, x, context, r2)) continue;
         list.push({ ...x, ver: QS.pb.length && x.k.startsWith('unit:') ? x.ver + '~' + QS.pb.slice().sort().join('|') : x.ver, meta: x.meta ? JSON.parse(x.meta) : null });
       }
       return json({ ok: true, now, list });
     } // giới hạn phòng ban: số phiên bản kèm phòng ban – đổi phòng ban thì phần mềm tự tải lại
     if (r === 'kv' && req.method === 'GET') {
-      const k = String(url.searchParams.get('k') || ''); const row = await db.prepare('SELECT k, ver, at, nguoi, n, z FROM qt_kv WHERE k = ?').bind(k).first(); if (!row) return bad('Chưa có dữ liệu này trên máy chủ.', 404);
-      if (!await qtKvReadable(db, QS, row)) return bad('Tài khoản không được đọc dữ liệu ngoài phạm vi được giao.', 403);
-      if(k==='done'&&!QS.sys){try{const raw=await qtKvText(db,k),all=JSON.parse(row.z?await gunzipB64(raw):raw),selected=Object.fromEntries(Object.entries(all||{}).filter(([key])=>QS.unitOk(key.split('|')[0])));return json({ok:true,k,ver:row.ver,at:row.at,z:0,v:JSON.stringify(selected)});}catch{return bad('Không đọc được trạng thái cảnh báo.',400);}}
+      const k = String(url.searchParams.get('k') || ''); const row = await db.prepare('SELECT k, ver, at, nguoi, n, z, owner_r FROM qt_kv WHERE k = ?').bind(k).first(); if (!row) return bad('Chưa có dữ liệu này trên máy chủ.', 404);
+      if (!await qtKvReadable(db, QS, row, null, r2)) return bad('Tài khoản không được đọc dữ liệu ngoài phạm vi được giao.', 403);
+      if(k==='done'&&!QS.sys){try{const raw=await qtKvText(db,k,r2),all=JSON.parse(row.z?await gunzipB64(raw):raw),selected=Object.fromEntries(Object.entries(all||{}).filter(([key])=>QS.unitOk(key.split('|')[0])));return json({ok:true,k,ver:row.ver,at:row.at,z:0,v:JSON.stringify(selected)});}catch{return bad('Không đọc được trạng thái cảnh báo.',400);}}
       if (k.indexOf('unit:') === 0 && (!QS.sys) && (QS.pb.length || !qtAssetRead(QS) || !kskCan(QS) || !coreUnitAllReadable(QS))) { // giới hạn phòng ban / phân quyền: máy chủ chỉ gửi phần được xem
-        let raw = await qtKvText(db, k); try { raw = row.z ? await gunzipB64(raw) : raw; return json({ ok: true, k, ver: QS.pb.length ? row.ver + '~' + QS.pb.slice().sort().join('|') : row.ver, at: row.at, nguoi: row.nguoi, z: 0, v: JSON.stringify((() => { const unit = QS.pb.length ? qtDeptClone(JSON.parse(raw), QS.pb) : JSON.parse(raw); if (!qtAssetRead(QS)) delete unit.ts; return kskUnitView(QS, coreUnitView(QS, unit)); })()) }); } catch (e) { return bad('Không đọc được dữ liệu công ty trên máy chủ.', 500); }
+        let raw = await qtKvText(db, k, r2); try { raw = row.z ? await gunzipB64(raw) : raw; return json({ ok: true, k, ver: QS.pb.length ? row.ver + '~' + QS.pb.slice().sort().join('|') : row.ver, at: row.at, nguoi: row.nguoi, z: 0, v: JSON.stringify((() => { const unit = QS.pb.length ? qtDeptClone(JSON.parse(raw), QS.pb) : JSON.parse(raw); if (!qtAssetRead(QS)) delete unit.ts; return kskUnitView(QS, coreUnitView(QS, unit)); })()) }); } catch (e) { return bad('Không đọc được dữ liệu công ty trên máy chủ.', 500); }
+      }
+      if (row.n === 0 && k.startsWith('kho:') && r2) {
+        const obj = await r2.get('kv/' + k);
+        if (!obj) return bad('Không tìm thấy file trong kho lưu trữ R2.', 404);
+        return json({ ok: true, k, ver: row.ver, at: row.at, nguoi: row.nguoi, z: row.z, v: await obj.text() });
       }
       const parts = (await db.prepare('SELECT v FROM qt_part WHERE k = ? ORDER BY i').bind(k).all()).results.map(x => x.v);
       return json({ ok: true, k, ver: row.ver, at: row.at, nguoi: row.nguoi, z: row.z, v: parts.join('') });
@@ -1614,9 +1649,9 @@ async function api(req, env, url) {
         try {
           const rec = JSON.parse(z ? await gunzipB64(v) : v).r;
           if (!rec?.u || !QS.unitOk(rec.u) || !coreDocumentAllowed(QS,rec,true) || rec.kho === 'ts' && !QS.can(['taisan'])) return bad('Không có quyền lưu tài liệu trong đơn vị này.',403);
-          const prior = await db.prepare('SELECT k,ver,at,z FROM qt_kv WHERE k = ?').bind(k).first();
-          if (prior && !await qtKvReadable(db,QS,prior)) return bad('Không có quyền thay tài liệu này.',403);
-          if (prior) { const text=await qtKvText(db,k), r=JSON.parse(prior.z?await gunzipB64(text):text).r; if(!coreDocumentAllowed(QS,r,true))return bad('Không có quyền sửa tài liệu này.',403); if(r?.kho==='ts'&&!QS.can(['taisan']))return bad('Không có quyền sửa tài liệu tài sản.',403); }
+          const prior = await db.prepare('SELECT k,ver,at,z,owner_r FROM qt_kv WHERE k = ?').bind(k).first();
+          if (prior && !await qtKvReadable(db,QS,prior,null,r2)) return bad('Không có quyền thay tài liệu này.',403);
+          if (prior) { const text=await qtKvText(db,k,r2), r=prior.owner_r?JSON.parse(prior.owner_r):JSON.parse(prior.z?await gunzipB64(text):text).r; if(!coreDocumentAllowed(QS,r,true))return bad('Không có quyền sửa tài liệu này.',403); if(r?.kho==='ts'&&!QS.can(['taisan']))return bad('Không có quyền sửa tài liệu tài sản.',403); }
         } catch(e) { return bad('Tài liệu không hợp lệ.',400); }
       }
       if (k === 'units' && !QS.sys) { // chỉ Quản trị hệ thống bớt công ty; công ty ngoài phạm vi của tài khoản luôn được giữ lại
@@ -1672,9 +1707,19 @@ async function api(req, env, url) {
           if(guarded)return json({ok:true,ver:guarded.version,at:now,nguoi:U.ten});
         }catch(e){return bad(e.message,e.status||400);}
       }
-      const ver = (old ? old.ver : 0) + 1, CH = 400000, st = [db.prepare('DELETE FROM qt_part WHERE k = ?').bind(k)]; let n = 0;
-      for (let i = 0; i < v.length || i === 0; i += CH) { st.push(db.prepare('INSERT INTO qt_part (k, i, v) VALUES (?, ?, ?)').bind(k, n++, v.slice(i, i + CH))); if (!v.length) break; }
+      const ver = (old ? old.ver : 0) + 1;
       const meta = body.meta ? JSON.stringify(body.meta).slice(0, 4000) : null;
+      if (k.startsWith('kho:') && r2) {
+        const ownerR = await qtKhoExtractOwnerR(v, z);
+        await r2.put('kv/' + k, v);
+        await db.batch([
+          db.prepare('DELETE FROM qt_part WHERE k = ?').bind(k),
+          db.prepare('INSERT INTO qt_kv (k, ver, at, nguoi, n, z, meta, size, owner_r) VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?) ON CONFLICT(k) DO UPDATE SET ver = excluded.ver, at = excluded.at, nguoi = excluded.nguoi, n = 0, z = excluded.z, meta = excluded.meta, size = excluded.size, owner_r = excluded.owner_r').bind(k, ver, now, U.ten, z, meta, v.length, ownerR)
+        ]);
+        return json({ ok: true, ver, at: now, nguoi: U.ten });
+      }
+      const CH = 400000, st = [db.prepare('DELETE FROM qt_part WHERE k = ?').bind(k)]; let n = 0;
+      for (let i = 0; i < v.length || i === 0; i += CH) { st.push(db.prepare('INSERT INTO qt_part (k, i, v) VALUES (?, ?, ?)').bind(k, n++, v.slice(i, i + CH))); if (!v.length) break; }
       st.push(db.prepare('INSERT INTO qt_kv (k, ver, at, nguoi, n, z, meta, size) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(k) DO UPDATE SET ver = excluded.ver, at = excluded.at, nguoi = excluded.nguoi, n = excluded.n, z = excluded.z, meta = excluded.meta, size = excluded.size').bind(k, ver, now, U.ten, n, z, meta, v.length));
       for (let i = 0; i < st.length; i += 4) await db.batch(st.slice(i, i + 4));
       if (k === 'settings' && !z) { try { const ah = JSON.parse(v).appHide || {}; await setCfg(db, { app_an: ['lich', 'cong', 'don', 'luong', 'hoc'].filter(x => ah[x]).join(',') }); } catch (e) { } } // 1.0.8 (03/12/2026): ẩn mục trên app nhân viên
@@ -1682,7 +1727,52 @@ async function api(req, env, url) {
       if (k === 'settings' && !z) { try { const br = JSON.parse(v).brand || {}, lg = String(br.logo || ''); await setCfg(db, { br_ten: String(br.name || '').slice(0, 40), br_logo: /^data:image\/(png|webp|jpeg|svg\+xml);base64,/.test(lg) && lg.length < 250000 ? lg : '' }); } catch (e) { } } // 16/11/2026: thương hiệu riêng → app nhân viên, trang đăng nhập
       return json({ ok: true, ver, at: now, nguoi: U.ten });
     }
-    if (r === 'kv-xoa' && req.method === 'POST') { if (!QS.w || (String(body.k || '').startsWith('unit:') && !QS.sys)) return bad('Không có quyền xóa dữ liệu này.', 403); const k = String(body.k || ''); if (k.startsWith('kho:') && !QS.sys) { const row=await db.prepare('SELECT k,ver,at,z FROM qt_kv WHERE k = ?').bind(k).first(); if(row) { if(!await qtKvReadable(db,QS,row))return bad('Không có quyền xóa tài liệu này.',403); const text=await qtKvText(db,k), rec=JSON.parse(row.z?await gunzipB64(text):text).r; if(!coreDocumentAllowed(QS,rec,true))return bad('Không có quyền xóa tài liệu báo cáo này.',403); if(rec?.kho==='ts'&&!QS.can(['taisan']))return bad('Không có quyền xóa tài liệu tài sản.',403); } } if (!/^(kho|unit):[A-Za-z0-9._-]{1,80}$/.test(k)) return bad('Chỉ xóa được file kho hoặc dữ liệu một công ty.'); await db.batch([db.prepare('DELETE FROM qt_part WHERE k = ?').bind(k), db.prepare('DELETE FROM qt_kv WHERE k = ?').bind(k)]); return json({ ok: true }); }
+    if (r === 'kv-xoa' && req.method === 'POST') { if (!QS.w || (String(body.k || '').startsWith('unit:') && !QS.sys)) return bad('Không có quyền xóa dữ liệu này.', 403); const k = String(body.k || ''); if (k.startsWith('kho:') && !QS.sys) { const row=await db.prepare('SELECT k,ver,at,z,owner_r FROM qt_kv WHERE k = ?').bind(k).first(); if(row) { if(!await qtKvReadable(db,QS,row,null,r2))return bad('Không có quyền xóa tài liệu này.',403); const text=row.owner_r?null:await qtKvText(db,k,r2), rec=row.owner_r?JSON.parse(row.owner_r):JSON.parse(row.z?await gunzipB64(text):text).r; if(!coreDocumentAllowed(QS,rec,true))return bad('Không có quyền xóa tài liệu báo cáo này.',403); if(rec?.kho==='ts'&&!QS.can(['taisan']))return bad('Không có quyền xóa tài liệu tài sản.',403); } } if (!/^(kho|unit):[A-Za-z0-9._-]{1,80}$/.test(k)) return bad('Chỉ xóa được file kho hoặc dữ liệu một công ty.'); if (k.startsWith('kho:') && r2) await r2.delete('kv/' + k); await db.batch([db.prepare('DELETE FROM qt_part WHERE k = ?').bind(k), db.prepare('DELETE FROM qt_kv WHERE k = ?').bind(k)]); return json({ ok: true }); }
+    if (r === 'r2-migrate' && req.method === 'POST') {
+      if (!U.sys) return bad('Chỉ quản trị viên mới được chạy chuyển đổi R2.', 403);
+      if (!r2) return bad('Chưa cấu hình bucket R2 (KHO_R2).', 500);
+      const kind = String(body.kind || 'status'), lim = Math.min(20, Math.max(1, Number(body.limit || 8)));
+      if (kind === 'status') {
+        const kvD1 = (await db.prepare("SELECT COUNT(*) AS n FROM qt_kv WHERE k LIKE 'kho:%' AND n > 0").first()).n;
+        const kvR2 = (await db.prepare("SELECT COUNT(*) AS n FROM qt_kv WHERE k LIKE 'kho:%' AND n = 0").first()).n;
+        const kfD1 = (await db.prepare("SELECT COUNT(*) AS n FROM kho_file WHERE data IS NOT NULL AND data <> ''").first()).n;
+        const kfR2 = (await db.prepare("SELECT COUNT(*) AS n FROM kho_file WHERE data IS NULL OR data = ''").first()).n;
+        return json({ ok: true, kv_in_d1: kvD1, kv_in_r2: kvR2, kho_file_in_d1: kfD1, kho_file_in_r2: kfR2 });
+      }
+      if (kind === 'kv') {
+        const rows = (await db.prepare("SELECT k, z FROM qt_kv WHERE k LIKE 'kho:%' AND n > 0 ORDER BY k LIMIT ?").bind(lim).all()).results;
+        const done = [];
+        for (const row of rows) {
+          const v = (await db.prepare('SELECT v FROM qt_part WHERE k = ? ORDER BY i').bind(row.k).all()).results.map(x => x.v).join('');
+          const h1 = await sha256(v), ownerR = await qtKhoExtractOwnerR(v, row.z);
+          await r2.put('kv/' + row.k, v);
+          const rb = await r2.get('kv/' + row.k);
+          if (!rb || await sha256(await rb.text()) !== h1) return bad('Kiểm chứng SHA-256 R2 không khớp cho ' + row.k, 500);
+          await db.batch([
+            db.prepare('UPDATE qt_kv SET n = 0, owner_r = ? WHERE k = ?').bind(ownerR, row.k),
+            db.prepare('DELETE FROM qt_part WHERE k = ?').bind(row.k)
+          ]);
+          done.push({ k: row.k, size: v.length, sha256: h1 });
+        }
+        const rem = (await db.prepare("SELECT COUNT(*) AS n FROM qt_kv WHERE k LIKE 'kho:%' AND n > 0").first()).n;
+        return json({ ok: true, kind: 'kv', migrated: done.length, remaining: rem, items: done });
+      }
+      if (kind === 'kho_file') {
+        const rows = (await db.prepare("SELECT id, data FROM kho_file WHERE data IS NOT NULL AND data <> '' ORDER BY id LIMIT ?").bind(lim).all()).results;
+        const done = [];
+        for (const row of rows) {
+          const h1 = await sha256(row.data);
+          await r2.put('kho_file/' + row.id, row.data);
+          const rb = await r2.get('kho_file/' + row.id);
+          if (!rb || await sha256(await rb.text()) !== h1) return bad('Kiểm chứng SHA-256 R2 không khớp cho kho_file ' + row.id, 500);
+          await db.prepare("UPDATE kho_file SET data = '' WHERE id = ?").bind(row.id).run();
+          done.push({ id: row.id, size: row.data.length, sha256: h1 });
+        }
+        const rem = (await db.prepare("SELECT COUNT(*) AS n FROM kho_file WHERE data IS NOT NULL AND data <> ''").first()).n;
+        return json({ ok: true, kind: 'kho_file', migrated: done.length, remaining: rem, items: done });
+      }
+      return bad('Tham số kind không hợp lệ (status | kv | kho_file).');
+    }
     // ----- tài khoản: chỉ quản trị viên -----
     if (r === 'tai-khoan' && req.method === 'GET') return json({ ok: true, now, list: (await db.prepare('SELECT ma, ten, active, qt, mk IS NOT NULL AS co_mk, mk_doi, login_at, lock_until FROM nv WHERE qt IS NOT NULL').all()).results.map(x => ({ ...x, qt: qtOf(x) })) });
     if (r === 'tai-khoan' && req.method === 'POST') {
@@ -2165,7 +2255,17 @@ async function api(req, env, url) {
     if (demo && fid.startsWith('mau-' + s.nv.ma + '-')) { const e = demoFind(s.nv.ma), HS = await hsOf(db, s.nv.ma, demo), x = HS && demoScans(s.nv.ma, HS).find(z => z.id === fid); if (!x) return new Response('Không tìm thấy file', { status: 404 });
       return new Response(demoScanSvg(x, HS.ten || s.nv.ten, e ? e.cty : ''), { headers: { 'content-type': 'image/svg+xml; charset=utf-8', 'content-disposition': (dl ? 'attachment' : 'inline') + "; filename*=UTF-8''" + encodeURIComponent(x.ten), 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox" } }); }
     const f = await db.prepare('SELECT ten, loai, data FROM kho_file WHERE id = ? AND ma = ?').bind(fid, s.nv.ma).first(); if (!f) return new Response('Không tìm thấy file', { status: 404 });
-    const bin = Uint8Array.from(atob(f.data), c => c.charCodeAt(0)), safe = /^(application\/pdf|image\/(png|jpeg|webp|gif))$/.test(f.loai || '') ? f.loai : 'application/octet-stream';
+    let rawData = f.data || '';
+    if (!rawData && r2) {
+      const obj = await r2.get('kho_file/' + fid);
+      if (obj) rawData = await obj.text();
+      else {
+        const obj2 = await r2.get('kv/kho:' + fid);
+        if (obj2) { try { rawData = JSON.parse(await obj2.text()).b || ''; } catch (e) { } }
+      }
+    }
+    if (!rawData) return new Response('Không tìm thấy nội dung file', { status: 404 });
+    const bin = Uint8Array.from(atob(rawData), c => c.charCodeAt(0)), safe = /^(application\/pdf|image\/(png|jpeg|webp|gif))$/.test(f.loai || '') ? f.loai : 'application/octet-stream';
     return new Response(bin, { headers: { 'content-type': safe, 'content-disposition': (safe === 'application/octet-stream' || dl ? 'attachment' : 'inline') + "; filename*=UTF-8''" + encodeURIComponent(f.ten || 'file'), 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox" } });
   }
   /* ----- 0.4.2: nhân viên khối sản xuất đăng ký ca trong kỳ đang mở (trước hạn đăng ký) ----- */
