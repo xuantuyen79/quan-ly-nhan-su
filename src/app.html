@@ -148,8 +148,8 @@ button{cursor:pointer}
 .ksb-login-card{position:relative;overflow:hidden;padding-top:24px}
 .ksb-login-card::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,#0A4E9B 0%,#0A4E9B 74%,#ED1C24 74%,#ED1C24 100%)}
 .ksb-login-brand{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border)}
-.ksb-logo-box{display:inline-flex;align-items:center;justify-content:center;padding:8px 16px;border-radius:14px;background:#fff;border:1px solid rgba(10,78,155,.14);box-shadow:0 4px 14px -8px rgba(10,78,155,.28)}
-.ksb-logo-box img{display:block;height:42px;max-width:168px;width:auto;object-fit:contain}
+.ksb-logo-box{display:inline-flex;align-items:center;justify-content:center;padding:4px 12px;border-radius:12px;background:#fff;border:1px solid rgba(10,78,155,.14);box-shadow:0 4px 14px -8px rgba(10,78,155,.28)}
+.ksb-logo-box img{display:block;height:46px;max-width:176px;width:auto;object-fit:contain}
 .ksb-login-co{font-size:12.5px;font-weight:600;color:var(--accent-strong);letter-spacing:.01em;line-height:1.35;max-width:300px}
 .top .t1{font-weight:650;font-size:16px;line-height:1.2}
 .top .t2{font-size:12.5px;color:var(--text-muted)}
@@ -312,8 +312,8 @@ td.ipbox,td.num{white-space:nowrap;word-break:normal}
 .nvx-scene{position:absolute;inset:0;width:100%;height:100%}
 .nvx-hero .in{position:relative;max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
 .nvx-brand{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.nvx-logo-pill{display:inline-flex;align-items:center;gap:8px;padding:4px 10px;border-radius:11px;background:rgba(255,255,255,.96);box-shadow:0 4px 12px -6px rgba(5,25,60,.45);border:1px solid rgba(255,255,255,.6);min-height:30px;box-sizing:border-box}
-.nvx-logo-pill img{display:block;height:24px;max-width:108px;width:auto;object-fit:contain}
+.nvx-logo-pill{display:inline-flex;align-items:center;gap:6px;padding:0 7px;border-radius:9px;background:rgba(255,255,255,.95);box-shadow:0 3px 10px -5px rgba(5,25,60,.4);border:1px solid rgba(255,255,255,.55);line-height:0;box-sizing:border-box}
+.nvx-logo-pill img{display:block;height:32px;max-width:124px;width:auto;object-fit:contain}
 .nvx-hero .r1{display:flex;align-items:center;gap:12px}.nvx-hero .g{flex:1;min-width:0;display:flex;flex-direction:column}
 .nvx-hero .d{font-size:13px;opacity:.85}.nvx-hero h1{margin:1px 0 0;font-size:20px;font-weight:700;line-height:1.25}
 .nvx-hero .r2{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.nvx-hero .r2 b{font-size:46px;font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
@@ -322,7 +322,7 @@ td.ipbox,td.num{white-space:nowrap;word-break:normal}
 .nvx-help{width:40px;height:40px;flex:none;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;cursor:pointer}
 .nvx-avb{flex:none;padding:0;border:0;background:none;cursor:pointer;border-radius:50%}
 .nvx-avi{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;overflow:hidden;font-weight:700;font-size:15px;background:var(--m);color:#fff}
-.nvx-avi img{width:100%;height:100%;object-fit:cover}
+.nvx-avi img{width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block}
 .nvx-hero .nvx-avi{background:rgba(255,255,255,.22);border:2px solid rgba(255,255,255,.55)}
 .nvx-avi.sm{width:36px;height:36px;font-size:13px}.nvx-avi.lg{width:72px;height:72px;font-size:24px}
 .nvx-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:520px;margin:0 auto;padding:16px 18px 8px;padding-top:calc(16px + var(--sat))}
@@ -2361,9 +2361,9 @@ function nvBind(st, X) {
     this.disabled = true; api('/api/doi-pin', { cu: a, moi: b }).then(function (j) { $('#pn-go').disabled = false; r.innerHTML = j.ok ? '<div class="msg ok">Đã đổi mã PIN. Lần đăng nhập sau dùng mã mới.</div>' : '<div class="msg err">' + esc(j.loi) + '</div>'; if (j.ok) { $('#pn-cu').value = $('#pn-moi').value = $('#pn-lai').value = ''; } }); };
   if ($('#out-btn')) $('#out-btn').onclick = function () { if (DEMO || confirmBox('Đăng xuất khỏi điện thoại này?')) api('/api/dang-xuat', { vai: 'nv' }).then(function () { NVT.tab = 'home'; NVT.sub = ''; ORG = null; try { sessionStorage.removeItem('nv-tab'); } catch (e) { } boot(); }); };
 }
-// thu nhỏ ảnh đại diện 256×256 (cắt vuông giữa ảnh) → JPEG
+// thu nhỏ ảnh đại diện 256×256 (cắt vuông đúng tỉ lệ, căn vùng mặt cho ảnh dọc) → JPEG
 function avResize(file, cb) {
-  var rd = new FileReader(); rd.onload = function () { var im = new Image(); im.onload = function () { var s = Math.min(im.width, im.height), c = document.createElement('canvas'); c.width = c.height = 256; var g = c.getContext('2d'); g.drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 0, 0, 256, 256); cb(c.toDataURL('image/jpeg', 0.82)); }; im.onerror = function () { cb(''); }; im.src = rd.result; }; rd.onerror = function () { cb(''); }; rd.readAsDataURL(file);
+  var rd = new FileReader(); rd.onload = function () { var im = new Image(); im.onload = function () { var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, s = Math.min(w, h); if (!s) { cb(''); return; } var sx = Math.round((w - s) / 2), sy = h > w ? Math.round((h - s) * 0.2) : 0, c = document.createElement('canvas'); c.width = c.height = 256; var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256); g.drawImage(im, sx, sy, s, s, 0, 0, 256, 256); cb(c.toDataURL('image/jpeg', 0.84)); }; im.onerror = function () { cb(''); }; im.src = rd.result; }; rd.onerror = function () { cb(''); }; rd.readAsDataURL(file);
 }
 // xem nội dung hợp đồng (HTML do Phần mềm nhân sự tạo từ mẫu – hiển thị trong khung cách ly, không chạy mã)
 function nvDoc(title, html) {

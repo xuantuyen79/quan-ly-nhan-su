@@ -47,6 +47,20 @@ test('built _ksb_hrm.html puts KSB metadata and /quan-tri-boot.js at top of head
   }
 });
 
+test('sync notice moves into top-right #svSt, admin login logo keeps aspect ratio, and avatars enforce cover crop', async () => {
+  const appHtml = await readFile(new URL('../src/app.html', import.meta.url), 'utf8');
+  assert.match(srcHrm, /\.pq-box img\{width:auto;max-width:176px;height:48px;object-fit:contain/);
+  assert.match(srcHrm, /\.op-av img\{width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block\}/);
+  assert.match(srcHrm, /\.sv-note\.new\{color:#0A4E9B\}/);
+  assert.match(srcHrm, /vừa cập nhật ' \+ svWhen\(SV\.newer\.at\)\.slice\(0, 5\) \+ ' · Tải mới'/);
+  assert.doesNotMatch(srcHrm, /bar\.className = 'sv-new'/);
+  assert.match(srcHrm, /sy = H0 > W0 \? Math\.round\(\(H0 - S0\) \* 0\.2\) : 0/);
+  assert.match(appHtml, /\.nvx-logo-pill\{[^}]*padding:0 7px/);
+  assert.match(appHtml, /\.nvx-logo-pill img\{[^}]*height:32px/);
+  assert.match(appHtml, /\.nvx-avi img\{width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block\}/);
+  assert.match(appHtml, /sy = h > w \? Math\.round\(\(h - s\) \* 0\.2\) : 0/);
+});
+
 test('worker serves /quan-tri-boot.js dynamically and passes through /quan-tri static asset with ETag/304', async (t) => {
   const mf = new Miniflare(convertV4MiniflareOptions({
     modules: true,

@@ -598,7 +598,8 @@ th.sortable:hover{color:var(--ink)}
 .dr-head{display:flex;gap:14px;align-items:center;padding:22px 26px 14px;background:var(--surface)}
 .dr-head h2{font-size:21px;letter-spacing:-.015em}
 .dr-head .x-btn{margin-left:auto}
-.avatar{width:52px;height:52px;border-radius:99px;background:var(--pri-soft);color:var(--pri-ink);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;flex-shrink:0}
+.avatar{width:52px;height:52px;border-radius:99px;background:var(--pri-soft);color:var(--pri-ink);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;flex-shrink:0;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block}
 .dr-tabs{display:grid;grid-template-columns:repeat(var(--profile-cols,5),minmax(0,1fr));gap:4px;padding:6px 20px;background:var(--surface);border-bottom:1px solid var(--line);flex-shrink:0}
 .ksb-education-pairs{margin:0;padding-left:18px}
 @media(max-width:767px){.dr-tabs{grid-template-columns:repeat(2,minmax(0,1fr));padding:6px 10px}}
@@ -1531,7 +1532,7 @@ button.seat{background:none;border:0;padding:0;font:inherit;color:inherit;cursor
 button.op:hover{background:var(--surface-2);border-color:var(--line)}
 .op.dragging{opacity:.4}
 .op-av{flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:var(--pri-soft);color:var(--pri-ink);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;overflow:hidden;border:2px solid var(--surface);box-shadow:0 0 0 1px var(--line)}
-.op-av img{width:100%;height:100%;display:block}
+.op-av img{width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block}
 .op.head .op-av{width:40px;height:40px;box-shadow:0 0 0 2px var(--dom)}
 .op.mat .op-av{box-shadow:0 0 0 2.5px var(--dom)}.op.mat .op-av img{opacity:.85}
 .op.prob .op-av{box-shadow:none;border:2px dashed var(--pri)}
@@ -2418,7 +2419,7 @@ body.no-mascot .cmd-in img{display:none}
 .tb-r3{display:flex;justify-content:flex-end;font-size:12px;line-height:1.3;min-height:0}.tb-r3:empty{display:none}
 .sv-note{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:0;font:inherit;font-weight:600;color:var(--pri-ink);cursor:pointer}
 .sv-note i{width:7px;height:7px;border-radius:50%;background:var(--ok,#3F8F4A)}
-.sv-note.busy{color:var(--muted)}.sv-note.busy i{background:var(--warn)}.sv-note.err{color:var(--danger)}.sv-note.err i{background:var(--danger)}
+.sv-note.busy{color:var(--muted)}.sv-note.busy i{background:var(--warn)}.sv-note.err{color:var(--danger)}.sv-note.err i{background:var(--danger)}.sv-note.new{color:#0A4E9B}.sv-note.new i{background:#0A4E9B;animation:svp 1.4s infinite}
 .sv-note:hover span{text-decoration:underline}
 @media (max-width:760px){.tb-r1 .top-status{margin-left:0;width:100%}.tb-r2{justify-content:flex-start}.tb-r3{justify-content:flex-start}}
 @media print{.tb-r2,.tb-r3{display:none!important}}
@@ -3319,7 +3320,7 @@ html.sv-booting .shell,html.sv-booting .mbar,html.sv-booting .dom-fab,body.pq-lo
 #svSplash{position:fixed;inset:0;z-index:8500;display:none;align-items:center;justify-content:center;padding:24px;background:#F2F6FC;color:#16212B;font-family:Lexend,system-ui,-apple-system,sans-serif}
 html.sv-booting #svSplash{display:flex}
 #svSplash .sv-sp-box{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;max-width:360px;background:#fff;border:1px solid #D9E2EC;border-radius:18px;padding:28px 26px;box-shadow:0 16px 40px rgba(10,78,155,.10)}
-#svSplash img{width:64px;height:64px;object-fit:contain;border-radius:12px}
+#svSplash img{width:auto;max-width:176px;height:48px;object-fit:contain;border-radius:10px}
 #svSplash b{font-size:17px;color:#0A4E9B;letter-spacing:.01em}
 #svSplash small{font-size:13px;color:#52606D;line-height:1.5}
 #svSplash .sv-sp-spin{width:26px;height:26px;border-radius:50%;border:3px solid rgba(10,78,155,.18);border-top-color:#0A4E9B;animation:svsp .8s linear infinite}
@@ -9858,9 +9859,10 @@ if (typeof module !== 'undefined') module.exports = XW;
       if (file.size > 15e6) { no(new Error('Ảnh lớn hơn 15 MB')); return; }
       var url = URL.createObjectURL(file), img = new Image();
       img.onload = function () {
-        var S0 = Math.min(img.naturalWidth, img.naturalHeight); if (!S0) { URL.revokeObjectURL(url); no(new Error('Ảnh không đọc được')); return; }
+        var W0 = img.naturalWidth || img.width, H0 = img.naturalHeight || img.height, S0 = Math.min(W0, H0); if (!S0) { URL.revokeObjectURL(url); no(new Error('Ảnh không đọc được')); return; }
+        var sx = Math.round((W0 - S0) / 2), sy = H0 > W0 ? Math.round((H0 - S0) * 0.2) : 0;
         var c = document.createElement('canvas'); c.width = c.height = 256; var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256);
-        g.drawImage(img, (img.naturalWidth - S0) / 2, (img.naturalHeight - S0) / 2, S0, S0, 0, 0, 256, 256); URL.revokeObjectURL(url);
+        g.drawImage(img, sx, sy, S0, S0, 0, 0, 256, 256); URL.revokeObjectURL(url);
         var d = c.toDataURL('image/jpeg', 0.84); if (d.length > 120000) d = c.toDataURL('image/jpeg', 0.7); ok(d);
       };
       img.onerror = function () { URL.revokeObjectURL(url); no(new Error('Trình duyệt không đọc được ảnh này (ảnh HEIC của iPhone: chuyển sang JPG trước)')); };
@@ -24634,7 +24636,7 @@ function tsShrinkTemplateLogo(tep) {
     var css = '.pq-gate{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--paper);overflow:auto}' +
       'body.pq-locked>*:not(#pqGate):not(#toasts){display:none!important}' +
       '.pq-box{width:100%;max-width:400px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:28px 26px;box-shadow:0 18px 50px rgba(22,33,43,.12)}' +
-      '.pq-box img{width:64px;height:64px;display:block;margin:0 auto 10px}.pq-box h1{font-size:19px;text-align:center;margin:0 0 4px}.pq-box>p{font-size:13px;color:var(--muted);text-align:center;margin:0 0 18px}' +
+      '.pq-box img{width:auto;max-width:176px;height:48px;object-fit:contain;display:block;margin:0 auto 12px}.pq-box h1{font-size:19px;text-align:center;margin:0 0 4px}.pq-box>p{font-size:13px;color:var(--muted);text-align:center;margin:0 0 18px}' +
       '.pq-box .field{margin-bottom:12px}.pq-box .btn-primary{width:100%;justify-content:center;height:42px;margin-top:4px}.pq-msg{min-height:18px;font-size:12.5px;color:var(--bad,#C0392B);margin:6px 0 0;text-align:center}' +
       '.pq-lnk{display:block;margin:12px auto 0;border:none;background:none;color:var(--pri);font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer}' +
       '.pq-mau{margin-top:16px;padding:10px 12px;border-radius:10px;background:var(--surface-2);font-size:12.5px;line-height:1.6;color:var(--ink-2)}.pq-mau b{white-space:nowrap}' +
@@ -30398,13 +30400,20 @@ function reportPrintOverlay(){if(!state.reportPrint)return'';const d=reportData(
   function svChip() {
     var tools = $('.top-tools'), slot = $('#tbNote'); if (!SV || !SV.me || !tools) return; var el = $('#svSt'), cls = slot ? 'sv-note' : 'chip sv-st'; // 17/11 đợt 2: thành dòng ghi chú nhỏ dưới thanh công cụ, không khung
     if (!el) { el = document.createElement('button'); el.id = 'svSt'; el.type = 'button'; el.className = cls; el.setAttribute('data-act', 'sv-st'); if (slot) slot.appendChild(el); else tools.parentNode.insertBefore(el, tools); }
-    var t = SV.st === 'busy' ? ['busy', 'Đang lưu lên máy chủ…'] : SV.st === 'err' ? ['err', 'Chưa lưu được – bấm để thử lại'] : SV.st === 'conflict' ? ['err', 'Có xung đột dữ liệu'] : ['ok', SV.at ? 'Đã lưu lên máy chủ ' + svWhen(SV.at).slice(0, 5) : 'Dữ liệu trên máy chủ'];
-    el.className = cls + ' ' + t[0]; el.title = SV.err && t[0] === 'err' ? SV.err : 'Dữ liệu của phần mềm lưu trên máy chủ của đơn vị'; el.innerHTML = '<i></i><span>' + esc(t[1]) + '</span>';
-    var bar = $('#svNew');
-    if (SV.newer && !Object.keys(SV.pend).length) { if (!bar) { bar = document.createElement('div'); bar.id = 'svNew'; bar.className = 'sv-new'; document.body.appendChild(bar); } bar.innerHTML = ic('info', 16) + '<span><b>' + esc(svWhoName(SV.newer.nguoi) || 'Người khác') + '</b> vừa cập nhật dữ liệu lúc ' + svWhen(SV.newer.at).slice(0, 5) + '.</span><button class="btn btn-sm btn-primary" data-act="sv-reload">Tải dữ liệu mới</button>'; }
-    else if (bar) bar.remove();
+    var hasNew = !!(SV.newer && !Object.keys(SV.pend).length);
+    if (hasNew) {
+      var nwKey = (SV.newer.nguoi || '') + '@' + (SV.newer.at || 0);
+      if (SV._lastNewLog !== nwKey) { SV._lastNewLog = nwKey; log('Máy chủ: ' + (svWhoName(SV.newer.nguoi) || 'Người khác') + ' vừa cập nhật dữ liệu lúc ' + svWhen(SV.newer.at)); }
+    }
+    var t = SV.st === 'busy' ? ['busy', 'Đang lưu lên máy chủ…']
+      : SV.st === 'err' ? ['err', 'Chưa lưu được – bấm để thử lại']
+      : SV.st === 'conflict' ? ['err', 'Có xung đột dữ liệu']
+      : hasNew ? ['new', (svWhoName(SV.newer.nguoi) || 'Người khác') + ' vừa cập nhật ' + svWhen(SV.newer.at).slice(0, 5) + ' · Tải mới']
+      : ['ok', SV.at ? 'Đã lưu lên máy chủ ' + svWhen(SV.at).slice(0, 5) : 'Dữ liệu trên máy chủ'];
+    el.className = cls + ' ' + t[0]; el.title = SV.err && t[0] === 'err' ? SV.err : hasNew ? 'Bấm để tải dữ liệu mới nhất từ máy chủ' : 'Dữ liệu của phần mềm lưu trên máy chủ của đơn vị'; el.innerHTML = '<i></i><span>' + esc(t[1]) + '</span>';
+    var bar = $('#svNew'); if (bar) bar.remove();
   }
-  ACTS['sv-st'] = function () { if (SV.st === 'err') { svFlushAll(); return; } toast(SV.at ? 'Mọi thay đổi đã lưu lên máy chủ lúc ' + svWhen(SV.at) : 'Dữ liệu đang dùng là bản trên máy chủ', 'ok', 'Máy chủ của đơn vị lưu toàn bộ dữ liệu. Mở phần mềm ở máy khác bằng tài khoản của mình sẽ thấy cùng dữ liệu.'); };
+  ACTS['sv-st'] = function () { if (SV.st === 'err') { svFlushAll(); return; } if (SV.newer && !Object.keys(SV.pend).length) { svReload(); return; } toast(SV.at ? 'Mọi thay đổi đã lưu lên máy chủ lúc ' + svWhen(SV.at) : 'Dữ liệu đang dùng là bản trên máy chủ', 'ok', 'Máy chủ của đơn vị lưu toàn bộ dữ liệu. Mở phần mềm ở máy khác bằng tài khoản của mình sẽ thấy cùng dữ liệu.'); };
   ACTS['sv-reload'] = function () { svReload(); };
   // 60 giây kiểm tra một lần: có ai vừa lưu dữ liệu mới không
   setInterval(function () {
