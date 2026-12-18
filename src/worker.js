@@ -1518,7 +1518,7 @@ async function api(req, env, url) {
     }
     const QS = /^(du-lieu|kv|kv-xoa)$/.test(r) ? await qtScope(db, U) : null;
     if (QS && QS.none) return bad('Tài khoản chưa được gán vai trò trong Phân quyền tài khoản.', 403);
-    if (r === 'anh-ho-so') { try { return json(await avatarAPI(db,await qtScope(db,U),url.searchParams,body,req.method,now)); } catch(e) { return bad(e.message,e.status||400); } }
+    if (r === 'anh-ho-so') { try { return json(await avatarAPI(db,await qtScope(db,U),url.searchParams,body,req.method,now,r2)); } catch(e) { return bad(e.message,e.status||400); } }
     if (r === 'doi-mk' && req.method === 'POST') {
       const cu = String(body.cu || ''), moi = String(body.moi || ''), e = pwBad(moi); if (e) return bad(e);
       if (!U.ma) { if (!await checkPw(cu, cfg.ql_salt, cfg.ql_pin)) return bad('Mật khẩu hiện tại chưa đúng.'); const salt = randHex(16); await setCfg(db, { ql_pin: await hashPw(moi, salt), ql_salt: salt }); return json({ ok: true }); }
@@ -1737,7 +1737,9 @@ async function api(req, env, url) {
         const kvR2 = (await db.prepare("SELECT COUNT(*) AS n FROM qt_kv WHERE k LIKE 'kho:%' AND n = 0").first()).n;
         const kfD1 = (await db.prepare("SELECT COUNT(*) AS n FROM kho_file WHERE data IS NOT NULL AND data <> ''").first()).n;
         const kfR2 = (await db.prepare("SELECT COUNT(*) AS n FROM kho_file WHERE data IS NULL OR data = ''").first()).n;
-        return json({ ok: true, kv_in_d1: kvD1, kv_in_r2: kvR2, kho_file_in_d1: kfD1, kho_file_in_r2: kfR2 });
+        const anhD1 = (await db.prepare("SELECT COUNT(*) AS n FROM anh WHERE data IS NOT NULL AND data <> '' AND data <> 'r2'").first()).n;
+        const anhR2 = (await db.prepare("SELECT COUNT(*) AS n FROM anh WHERE data = 'r2'").first()).n;
+        return json({ ok: true, kv_in_d1: kvD1, kv_in_r2: kvR2, kho_file_in_d1: kfD1, kho_file_in_r2: kfR2, anh_in_d1: anhD1, anh_in_r2: anhR2 });
       }
       if (kind === 'kv') {
         const rows = (await db.prepare("SELECT k, z FROM qt_kv WHERE k LIKE 'kho:%' AND n > 0 ORDER BY k LIMIT ?").bind(lim).all()).results;
@@ -1771,7 +1773,40 @@ async function api(req, env, url) {
         const rem = (await db.prepare("SELECT COUNT(*) AS n FROM kho_file WHERE data IS NOT NULL AND data <> ''").first()).n;
         return json({ ok: true, kind: 'kho_file', migrated: done.length, remaining: rem, items: done });
       }
-      return bad('Tham số kind không hợp lệ (status | kv | kho_file).');
+      if (kind === 'anh') {
+        const rows = (await db.prepare("SELECT ma, data, at FROM anh WHERE data IS NOT NULL AND data <> '' AND data <> 'r2' ORDER BY ma LIMIT ?").bind(lim).all()).results;
+        const done = [];
+        for (const row of rows) {
+          const bytes = b64ToBytes(row.data);
+          const h1 = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(x => x.toString(16).padStart(2, '0')).join('');
+          await r2.put('avatar/' + row.ma, bytes, { httpMetadata: { contentType: 'image/jpeg' }, customMetadata: { ma: row.ma, at: String(row.at || now) } });
+          const rb = await r2.get('avatar/' + row.ma);
+          if (!rb) return bad('Không đọc lại được avatar từ R2 cho ' + row.ma, 500);
+          const h2 = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await rb.arrayBuffer()))].map(x => x.toString(16).padStart(2, '0')).join('');
+          if (h2 !== h1) return bad('Kiểm chứng SHA-256 R2 không khớp cho avatar ' + row.ma, 500);
+          await db.prepare("UPDATE anh SET data = 'r2' WHERE ma = ?").bind(row.ma).run();
+          done.push({ ma: row.ma, at: row.at, size: bytes.length, sha256: h1, url: '/api/anh?ma=' + encodeURIComponent(row.ma) + '&t=' + (row.at || now) });
+        }
+        const rem = (await db.prepare("SELECT COUNT(*) AS n FROM anh WHERE data IS NOT NULL AND data <> '' AND data <> 'r2'").first()).n;
+        return json({ ok: true, kind: 'anh', migrated: done.length, remaining: rem, items: done });
+      }
+      if (kind === 'anh-put') {
+        const ma = String(body.ma || '').trim().toUpperCase();
+        if (!MA_RE.test(ma)) return bad('Mã nhân viên không hợp lệ.');
+        let parsed;
+        try { parsed = imageBytes(body.data); } catch (e) { return bad(e.message, 400); }
+        const h1 = [...new Uint8Array(await crypto.subtle.digest('SHA-256', parsed.bytes))].map(x => x.toString(16).padStart(2, '0')).join('');
+        const old = await db.prepare('SELECT at FROM anh WHERE ma = ?').bind(ma).first();
+        const at = Math.max(now, (old?.at || 0) + 1);
+        await r2.put('avatar/' + ma, parsed.bytes, { httpMetadata: { contentType: 'image/jpeg' }, customMetadata: { ma, at: String(at) } });
+        const rb = await r2.get('avatar/' + ma);
+        if (!rb) return bad('Không đọc lại được avatar từ R2 cho ' + ma, 500);
+        const h2 = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await rb.arrayBuffer()))].map(x => x.toString(16).padStart(2, '0')).join('');
+        if (h2 !== h1) return bad('Kiểm chứng SHA-256 R2 không khớp cho avatar ' + ma, 500);
+        await db.prepare("INSERT INTO anh(ma,data,at)VALUES(?,'r2',?) ON CONFLICT(ma) DO UPDATE SET data='r2',at=excluded.at").bind(ma, at).run();
+        return json({ ok: true, kind: 'anh-put', ma, at, size: parsed.bytes.length, sha256: h1, url: '/api/anh?ma=' + encodeURIComponent(ma) + '&t=' + at });
+      }
+      return bad('Tham số kind không hợp lệ (status | kv | kho_file | anh | anh-put).');
     }
     // ----- tài khoản: chỉ quản trị viên -----
     if (r === 'tai-khoan' && req.method === 'GET') return json({ ok: true, now, list: (await db.prepare('SELECT ma, ten, active, qt, mk IS NOT NULL AS co_mk, mk_doi, login_at, lock_until FROM nv WHERE qt IS NOT NULL').all()).results.map(x => ({ ...x, qt: qtOf(x) })) });
@@ -2215,20 +2250,39 @@ async function api(req, env, url) {
     for (const r of (await db.prepare('SELECT ma, du_lieu FROM ho_so').all()).results) { try { const d = JSON.parse(r.du_lieu); by[r.ma] = d; } catch (e) { } }
     if (demo) for (const c of DEMO.cty) for (const e of c.ds) if (!by[e.ma] && e.hs) by[e.ma] = e.hs;
     const act = {}; (await db.prepare('SELECT ma FROM nv WHERE active = 1').all()).results.forEach(x => { act[x.ma] = 1; });
-    const av = {}; (await db.prepare('SELECT ma, at FROM anh').all()).results.forEach(x => { av[x.ma] = x.at; });
+    const av = {}; (await db.prepare("SELECT ma, at FROM anh WHERE length(coalesce(data,'')) > 0").all()).results.forEach(x => { av[x.ma] = x.at; });
     const list = Object.keys(by).filter(ma => act[ma] && (!cty || by[ma].cty === cty)).map(ma => { const d = by[ma]; return { ma, ten: d.ten, pb: d.pb, cd: d.cd, cv: d.cv || '', ql: d.ql || '', truong: d.truong ? 1 : 0, anh: av[ma] || 0 }; });
     return json({ ok: true, cty: cty || cfg.ten_cty, list });
   }
   if (p === '/api/anh') {
-    const s = await session(db, req, 'nv'); if (!s) return new Response('Phiên đăng nhập đã hết', { status: 401 });
-    const r = await db.prepare('SELECT data FROM anh WHERE ma = ?').bind(String(url.searchParams.get('ma') || '').toUpperCase()).first(); if (!r?.data) return new Response('', { status: 404 });
-    return new Response(Uint8Array.from(atob(r.data), c => c.charCodeAt(0)), { headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=86400', 'x-content-type-options': 'nosniff' } });
+    const s = await session(db, req, 'nv');
+    const U = s ? null : await qtUser(db, req);
+    if (!s && !U) return new Response('Phiên đăng nhập đã hết', { status: 401 });
+    const ma = String(url.searchParams.get('ma') || '').trim().toUpperCase();
+    if (!ma) return new Response('', { status: 404 });
+    const r = await db.prepare('SELECT data, at FROM anh WHERE ma = ?').bind(ma).first(); if (!r?.data) return new Response('', { status: 404 });
+    const cc = url.searchParams.get('t') ? 'private, max-age=31536000, immutable' : 'private, max-age=86400';
+    const hdrs = { 'content-type': 'image/jpeg', 'cache-control': cc, 'x-content-type-options': 'nosniff' };
+    if (r.data === 'r2') {
+      if (!r2) return new Response('', { status: 404 });
+      const obj = await r2.get('avatar/' + ma);
+      if (!obj) return new Response('', { status: 404 });
+      return new Response(obj.body, { headers: hdrs });
+    }
+    return new Response(Uint8Array.from(atob(r.data), c => c.charCodeAt(0)), { headers: hdrs });
   }
   if (p === '/api/anh-dai-dien' && req.method === 'POST') {
     const s = await session(db, req, 'nv'); if (!s) return bad('Phiên đăng nhập đã hết. Đăng nhập lại.', 401);
     if (demo) return bad(DEMO_NO);
-    let data='';try{if(!body.xoa)data=imageBytes(body.data).base64;}catch(e){return bad(e.message,400);}
-    await db.prepare('INSERT INTO anh(ma,data,at)VALUES(?,?,?) ON CONFLICT(ma) DO UPDATE SET data=excluded.data,at=max(anh.at+1,excluded.at)').bind(s.nv.ma,data,now).run();const av=await db.prepare('SELECT at FROM anh WHERE ma=?').bind(s.nv.ma).first();return json({ok:true,at:av.at});
+    let parsed = null; try { if (!body.xoa) parsed = imageBytes(body.data); } catch (e) { return bad(e.message, 400); }
+    const stored = parsed ? (r2 ? 'r2' : parsed.base64) : '';
+    await db.prepare('INSERT INTO anh(ma,data,at)VALUES(?,?,?) ON CONFLICT(ma) DO UPDATE SET data=excluded.data,at=max(anh.at+1,excluded.at)').bind(s.nv.ma, stored, now).run();
+    const av = await db.prepare('SELECT at FROM anh WHERE ma=?').bind(s.nv.ma).first();
+    if (r2) {
+      if (parsed) await r2.put('avatar/' + s.nv.ma, parsed.bytes, { httpMetadata: { contentType: 'image/jpeg' }, customMetadata: { ma: s.nv.ma, at: String(av.at) } });
+      else await r2.delete('avatar/' + s.nv.ma);
+    }
+    return json({ ok: true, at: av.at, url: stored ? '/api/anh?ma=' + encodeURIComponent(s.nv.ma) + '&t=' + av.at : '' });
   }
   if (p === '/api/doi-pin' && req.method === 'POST') {
     const s = await session(db, req, 'nv'); if (!s) return bad('Phiên đăng nhập đã hết. Đăng nhập lại.', 401);

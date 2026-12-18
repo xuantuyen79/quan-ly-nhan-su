@@ -5681,7 +5681,7 @@ if (typeof module !== 'undefined') module.exports = XW;
     s += '<path d="M28.6 35.3Q32 38 35.4 35.3" stroke="#9A5A45" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>';
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
   }
-  function avatarOf(e, isSample) { var a = e['Ảnh đại diện']; if (a && /^(data:image|https?:)/.test(String(a))) return String(a); return isSample ? sampleAvatar(e) : null; }
+  function avatarOf(e, isSample) { var a = e['Ảnh đại diện']; if (a && (/^(data:image|https?:)/.test(String(a)) || /^\/api\/anh\?ma=[A-Za-z0-9._%-]+(?:&t=\d+)?$/.test(String(a)))) return String(a); return isSample ? sampleAvatar(e) : null; }
   function shortName(n) { var p = String(n || '').trim().split(/\s+/); return p.length >= 3 ? p.slice(-2).join(' ') : p.join(' '); }
   // ĐỘI NGŨ – mỗi người 1 "chỗ ngồi" theo bộ phận; chỗ trống theo định biên; >48 người thì thu thành chấm nhỏ
   function teamCard(d, us, R) {
@@ -9853,7 +9853,7 @@ if (typeof module !== 'undefined') module.exports = XW;
     return tools + html + '<div class="org-leg"><span><i class="dc dc-ok sm">✓</i>Đã nộp</span><span><i class="dc dc-miss sm">✕</i>Còn thiếu</span><span><i class="dc dc-na sm">–</i>Không áp dụng</span><span><i class="dc dc-ok dc-nofile sm">✓</i>Đã nộp, chưa có file scan</span><span class="faint">Danh mục giấy tờ là ví dụ thường gặp – mỗi đơn vị tự thêm, bỏ theo quy chế của mình</span></div>';
   }
   ACTS['hs-view'] = function (a, id) { PS.hoso.view = id; render(); };
-  ACTS['hs-open'] = function (a, id, ev) { var uid=a.getAttribute('data-u'); if(SV&&SV.me)svApi('anh-ho-so?unit='+encodeURIComponent(uid)+'&ma='+encodeURIComponent(id)).then(function(j){if(!j.ok||!j.at)return;var u=unitById(uid),e=u&&nvIndex(u)[id];if(!e||e['Ảnh đại diện']===j.data)return;e['Ảnh đại diện']=j.data;if(curPage==='hoso'&&PS.hoso.sel===uid+'|'+id)render();}); if (ev) ev.preventDefault(); ps('hoso', {}); PS.hoso.view = 'nguoi'; PS.hoso.sel = a.getAttribute('data-u') + '|' + id; if (curPage !== 'hoso') go('hoso'); else render(); };
+  ACTS['hs-open'] = function (a, id, ev) { var uid=a.getAttribute('data-u'); if(SV&&SV.me)svApi('anh-ho-so?meta=1&unit='+encodeURIComponent(uid)+'&ma='+encodeURIComponent(id)).then(function(j){if(!j.ok||!j.at)return;var nextAv=j.url||j.data||'';var u=unitById(uid),e=u&&nvIndex(u)[id];if(!e||e['Ảnh đại diện']===nextAv)return;e['Ảnh đại diện']=nextAv;if(curPage==='hoso'&&PS.hoso.sel===uid+'|'+id)render();}); if (ev) ev.preventDefault(); ps('hoso', {}); PS.hoso.view = 'nguoi'; PS.hoso.sel = a.getAttribute('data-u') + '|' + id; if (curPage !== 'hoso') go('hoso'); else render(); };
   // ô Hồ sơ ở Danh sách nhân sự → hồ sơ của người đó (anh yêu cầu 06/11 23:53)
   ACTS['nv-hoso'] = function (a, id) { ACTS['hs-open'](a, id); };
   BINDS.hoso = function () {
@@ -9877,7 +9877,7 @@ if (typeof module !== 'undefined') module.exports = XW;
       return ksbEducationRank(b['Trình độ'] || b['Nội dung']) - ksbEducationRank(a['Trình độ'] || a['Nội dung']) || cmp(b['Đến ngày'] || ymKey(b['Đến tháng'] || '') || b['Ngày cấp'] || b['Năm tốt nghiệp'] || '', a['Đến ngày'] || ymKey(a['Đến tháng'] || '') || a['Ngày cấp'] || a['Năm tốt nghiệp'] || '');
     });
   }
-  function avOwn(e) { var a = e && e['Ảnh đại diện']; return a && /^data:image\/jpeg;base64,/.test(String(a)) ? String(a) : ''; }
+  function avOwn(e) { var a = e && e['Ảnh đại diện']; return a && (/^data:image\/jpeg;base64,/.test(String(a)) || /^\/api\/anh\?ma=[A-Za-z0-9._%-]+(?:&t=\d+)?$/.test(String(a))) ? String(a) : ''; }
   function avMark(u, id) { var w = u.wf = u.wf || {}; (w.anhSua = w.anhSua || {})[String(id).toUpperCase()] = 1; }
   async function avMake(file) {
     if (!file || file.size > 15e6 || !/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('Chỉ nhận JPEG, PNG, WebP tối đa 15 MB');
@@ -9902,8 +9902,8 @@ if (typeof module !== 'undefined') module.exports = XW;
   ACTS['av-set'] = async function (a) {
     var u = unitById(a.getAttribute('data-u')), id = a.getAttribute('data-id'), e = u && nvIndex(u)[id]; if (!e) return;
     if (pqRoNow() || (pqLvl('hoso') !== 's' && pqLvl('nv') !== 's')) return;
-    var server; try { server = await svApi('anh-ho-so?unit=' + encodeURIComponent(u.id) + '&ma=' + encodeURIComponent(id)); if(!server.ok) throw new Error(server.loi); } catch(er) { toast('Không đọc được ảnh hiện tại','err',er.message); return; }
-    var cur = server.data || avOwn(e), nd = null, full = typeof SV !== 'undefined' && !!SV;
+    var server; try { server = await svApi('anh-ho-so?meta=1&unit=' + encodeURIComponent(u.id) + '&ma=' + encodeURIComponent(id)); if(!server.ok) throw new Error(server.loi); } catch(er) { toast('Không đọc được ảnh hiện tại','err',er.message); return; }
+    var cur = server.url || server.data || avOwn(e), nd = null, full = typeof SV !== 'undefined' && !!SV;
     var m = modal('Ảnh đại diện', e['Họ và tên'] + ' · ' + id, '<div class="av-ed"><span class="op-av av-big" id="avP">' + (cur ? '<img src="' + cur + '" alt="">' : esc(givenName(e['Họ và tên']).charAt(0))) + '</span><div class="av-tx">' +
       '<p>Ảnh tự cắt vuông giữa khung, thu nhỏ còn khoảng 20 KB. Ảnh hiện ở hồ sơ, danh sách, sơ đồ tổ chức' + (full ? ' và app nhân viên (đưa lên ở lần đồng bộ tới). Ảnh trên máy chủ được kiểm tra phiên bản để tránh ghi đè cập nhật mới.' : '.') + '</p>' +
       '<p class="faint" style="font-size:12.5px">Ảnh chân dung là dữ liệu cá nhân – chỉ dùng cho công việc nội bộ' + (full ? ', lưu trên máy chủ riêng của đơn vị.' : ', lưu trên máy này.') + '</p>' +
@@ -9917,13 +9917,13 @@ if (typeof module !== 'undefined') module.exports = XW;
     });
     var del = $('#avDel', m); if (del) del.addEventListener('click', function () { nd = ''; setP(''); });
     $('#avOk', m).addEventListener('click', async function () {
-      if (nd === null) return; this.disabled = true; try { var j = await svApi('anh-ho-so',{ unit:u.id, ma:id, base:server.at, data:nd, xoa:nd ? 0 : 1 }); if(!j.ok) throw new Error(j.loi); } catch(er) { this.disabled=false; toast('Chưa lưu ảnh','err',er.message); return; } editRow(u, 'NV', id, { 'Ảnh đại diện': nd }, e['Họ và tên'] + ' – ' + (nd ? 'đổi' : 'xóa') + ' ảnh đại diện');
-      saveUnits(); m.close(); render(); toast(nd ? 'Đã lưu ảnh đại diện' : 'Đã xóa ảnh đại diện', 'ok', full ? 'App nhân viên sử dụng ngay ảnh trên máy chủ.' : '');
+      if (nd === null) return; this.disabled = true; try { var j = await svApi('anh-ho-so',{ unit:u.id, ma:id, base:server.at, data:nd, xoa:nd ? 0 : 1 }); if(!j.ok) throw new Error(j.loi); } catch(er) { this.disabled=false; toast('Chưa lưu ảnh','err',er.message); return; } var avVal = nd ? (j.url || nd) : ''; editRow(u, 'NV', id, { 'Ảnh đại diện': avVal }, e['Họ và tên'] + ' – ' + (nd ? 'đổi' : 'xóa') + ' ảnh đại diện');
+      saveUnits(); m.close(); render(); toast(nd ? 'Đã lưu ảnh đại diện' : 'Đã xóa ảnh đại diện', 'ok', full ? 'Ảnh lưu trên Cloudflare R2, dùng ngay trên quản trị & app nhân viên.' : '');
     });
   };
 
   function avSync(u) {
-    return svApi('anh-ho-so?list=1&unit=' + encodeURIComponent(u.id)).then(function(j){ if(!j.ok) return 0; var w=u.wf=u.wf||{},seen=w.anh=w.anh||{},n=0,chain=Promise.resolve(); (j.list||[]).filter(function(x){return seen[x.ma]!==x.at;}).slice(0,20).forEach(function(x){chain=chain.then(function(){return svApi('anh-ho-so?unit='+encodeURIComponent(u.id)+'&ma='+encodeURIComponent(x.ma)).then(function(a){if(!a.ok)return;var es=(u.data.NV||[]).filter(function(e){return String(e['Mã NV']).toUpperCase()===x.ma.toUpperCase();});if(es.length!==1)return;editRow(u,'NV',es[0]['Mã NV'],{'Ảnh đại diện':a.data},'Cập nhật ảnh hồ sơ từ máy chủ');seen[x.ma]=a.at;n++;});});});return chain.then(function(){if(n)saveUnits();return n;}); });
+    return svApi('anh-ho-so?list=1&unit=' + encodeURIComponent(u.id)).then(function(j){ if(!j.ok) return 0; var w=u.wf=u.wf||{},seen=w.anh=w.anh||{},n=0; (j.list||[]).forEach(function(x){ if(seen[x.ma]===x.at) return; var es=(u.data.NV||[]).filter(function(e){return String(e['Mã NV']).toUpperCase()===String(x.ma).toUpperCase();}); if(es.length!==1) return; var nextAv=x.url||(x.has?'/api/anh?ma='+encodeURIComponent(x.ma)+'&t='+x.at:''); if(es[0]['Ảnh đại diện']!==nextAv){ editRow(u,'NV',es[0]['Mã NV'],{'Ảnh đại diện':nextAv},'Đồng bộ liên kết ảnh hồ sơ từ máy chủ'); n++; } seen[x.ma]=x.at; }); if(n) saveUnits(); return n; });
   }
   function ksbCatalog(u) {
     var c = u.profileCatalog || {};

@@ -152,4 +152,85 @@ test('R2 kho storage: direct write/read/RBAC/delete + employee kho-file + verifi
   });
   assert.equal(delRes.status, 200);
   assert.equal(await r2.get('kv/kho:f1'), null);
+
+  // 6. R2 Avatar storage: admin anh-ho-so + employee anh-dai-dien + /api/anh for both cookies + r2-migrate anh & anh-put
+  const jpgBytes = Buffer.from([255, 216, 255, 224, 0, 16, 74, 70, 73, 70, 0, 1]);
+  const jpgB64 = jpgBytes.toString('base64');
+  const jpgDataUrl = 'data:image/jpeg;base64,' + jpgB64;
+
+  // Admin saves avatar via /api/qt/anh-ho-so -> stored in R2 (avatar/NV01), D1 has tiny 'r2' sentinel
+  const avSave = await (await mf.dispatchFetch('https://dev.test/api/qt/anh-ho-so', {
+    method: 'POST',
+    headers: { cookie: `qtt_qt=${tokSys}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ unit: 'U1', ma: 'NV01', base: 0, data: jpgDataUrl, xoa: 0 }),
+  })).json();
+  assert.equal(avSave.ok, true);
+  assert.match(avSave.url, /^\/api\/anh\?ma=NV01&t=\d+$/);
+  const anhRow = await db.prepare("SELECT data, at FROM anh WHERE ma = 'NV01'").first();
+  assert.equal(anhRow.data, 'r2', 'D1 anh.data must hold r2 sentinel when R2 is enabled');
+  assert.ok(await r2.get('avatar/NV01'), 'R2 object avatar/NV01 must exist');
+
+  // Lightweight meta=1 & list=1 return URL without base64 bloat
+  const avMeta = await (await mf.dispatchFetch('https://dev.test/api/qt/anh-ho-so?meta=1&unit=U1&ma=NV01', {
+    headers: { cookie: `qtt_qt=${tokHr}` },
+  })).json();
+  assert.equal(avMeta.ok, true);
+  assert.equal(avMeta.url, avSave.url);
+  assert.equal(avMeta.data, undefined);
+
+  const avList = await (await mf.dispatchFetch('https://dev.test/api/qt/anh-ho-so?list=1&unit=U1', {
+    headers: { cookie: `qtt_qt=${tokHr}` },
+  })).json();
+  assert.equal(avList.ok, true);
+  assert.equal(avList.list.length, 1);
+  assert.equal(avList.list[0].url, avSave.url);
+
+  // Legacy full GET still returns base64 data from R2
+  const avFull = await (await mf.dispatchFetch('https://dev.test/api/qt/anh-ho-so?unit=U1&ma=NV01', {
+    headers: { cookie: `qtt_qt=${tokHr}` },
+  })).json();
+  assert.equal(avFull.data, jpgDataUrl);
+
+  // GET /api/anh serves binary JPEG from R2 to BOTH admin cookie (qtt_qt) AND employee cookie (qtt_nv), rejects unauth
+  assert.equal((await mf.dispatchFetch('https://dev.test' + avSave.url)).status, 401);
+  for (const ck of [`qtt_qt=${tokHr}`, `qtt_nv=${tokNv}`]) {
+    const imgRes = await mf.dispatchFetch('https://dev.test' + avSave.url, { headers: { cookie: ck } });
+    assert.equal(imgRes.status, 200);
+    assert.equal(imgRes.headers.get('content-type'), 'image/jpeg');
+    assert.match(imgRes.headers.get('cache-control'), /immutable/);
+    assert.deepEqual(Buffer.from(await imgRes.arrayBuffer()), jpgBytes);
+  }
+
+  // Delete via employee app removes R2 object and preserves tombstone in D1
+  const avDel = await (await mf.dispatchFetch('https://dev.test/api/anh-dai-dien', {
+    method: 'POST',
+    headers: { cookie: `qtt_nv=${tokNv}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ xoa: 1 }),
+  })).json();
+  assert.equal(avDel.ok, true);
+  assert.equal(await r2.get('avatar/NV01'), null);
+  assert.equal((await db.prepare("SELECT data FROM anh WHERE ma = 'NV01'").first()).data, '');
+  assert.equal((await mf.dispatchFetch('https://dev.test/api/anh?ma=NV01', { headers: { cookie: `qtt_qt=${tokHr}` } })).status, 404);
+
+  // Legacy D1 anh row -> migrate via kind: 'anh' AND unit-only avatar via kind: 'anh-put'
+  await db.prepare("UPDATE anh SET data = ?, at = ? WHERE ma = 'NV01'").bind(jpgB64, now + 5000).run();
+  const migAnh = await (await mf.dispatchFetch('https://dev.test/api/qt/r2-migrate', {
+    method: 'POST', headers: { cookie: `qtt_qt=${tokSys}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ kind: 'anh', limit: 10 }),
+  })).json();
+  assert.equal(migAnh.ok, true);
+  assert.equal(migAnh.migrated, 1);
+  assert.equal(migAnh.remaining, 0);
+  assert.equal((await db.prepare("SELECT data FROM anh WHERE ma = 'NV01'").first()).data, 'r2');
+
+  const migPut = await (await mf.dispatchFetch('https://dev.test/api/qt/r2-migrate', {
+    method: 'POST', headers: { cookie: `qtt_qt=${tokSys}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ kind: 'anh-put', ma: 'NV02', data: jpgDataUrl }),
+  })).json();
+  assert.equal(migPut.ok, true);
+  assert.match(migPut.url, /^\/api\/anh\?ma=NV02&t=\d+$/);
+  assert.equal(migPut.sha256, sha(jpgBytes));
+  const nv2Img = await mf.dispatchFetch('https://dev.test' + migPut.url, { headers: { cookie: `qtt_qt=${tokSys}` } });
+  assert.equal(nv2Img.status, 200);
+  assert.deepEqual(Buffer.from(await nv2Img.arrayBuffer()), jpgBytes);
 });
