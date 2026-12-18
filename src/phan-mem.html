@@ -7362,11 +7362,26 @@ if (typeof module !== 'undefined') module.exports = XW;
     if (!ia || !ib) return null;
     return Math.round((Date.parse(ib + 'T00:00:00Z') - Date.parse(ia + 'T00:00:00Z')) / 86400000);
   }
-  function ksbNbNextStep(bac) {
-    var s = String(bac || '').trim().toUpperCase(), idx = KSB_NB_STEPS.indexOf(s);
-    if (idx >= 0 && idx < KSB_NB_STEPS.length - 1) return KSB_NB_STEPS[idx + 1];
-    var m = /^BL0?(\d+)$/.exec(s);
-    if (m && +m[1] >= 1 && +m[1] < 7) return 'BL' + String(+m[1] + 1).padStart(2, '0');
+  function ksbNbStepNum(bac) {
+    var s = String(bac || '').trim().toUpperCase(), m = /^BL0?(\d+)$/.exec(s) || /^(\d+)$/.exec(s);
+    return m ? +m[1] : 0;
+  }
+  function ksbNbMaxStep(u, ngach) {
+    var n = String(ngach || '').trim().toUpperCase();
+    if (!n || !u || !u.ngachBac || !Array.isArray(u.ngachBac.rows)) return 7;
+    var maxN = 0, cnt = 0;
+    for (var i = 0; i < u.ngachBac.rows.length; i++) {
+      var r = u.ngachBac.rows[i];
+      if ((r.he || 'HienHanh') !== 'HienHanh') continue;
+      if (String(r.ngach || '').trim().toUpperCase() !== n) continue;
+      var sn = ksbNbStepNum(r.bac);
+      if (sn > 0) { cnt++; if (sn > maxN) maxN = sn; }
+    }
+    return cnt >= 2 && maxN > 0 ? maxN : 7;
+  }
+  function ksbNbNextStep(bac, maxStep) {
+    var n = ksbNbStepNum(bac), lim = isFinite(+maxStep) && +maxStep > 0 ? Math.round(+maxStep) : 7;
+    if (n >= 1 && n < lim) return 'BL' + String(n + 1).padStart(2, '0');
     return '';
   }
   function ksbNbLookupHeSo(u, ngach, bac) {
@@ -7403,8 +7418,9 @@ if (typeof module !== 'undefined') module.exports = XW;
     var nguonMoc = direct ? 'Hồ sơ nhân sự' : (histDate ? 'QĐ nâng bậc gần nhất' : (joinDate ? 'Ngày chính thức / vào làm' : ''));
     if (!applies) return { applies: false, ngach: ngach, bac: bac, heSo: heSo, vuotKhung: vk, ngayHuong: ngayHuong, nguonMoc: nguonMoc, months: 0, ngayDenHan: '', bacKeTiep: '', conNgay: null, code: 'na', label: 'Không áp dụng lương hệ số', tag: 'tag-mute', hist: hist };
     if (!ngach || !bac) return { applies: true, ngach: ngach, bac: bac, heSo: heSo, vuotKhung: vk, ngayHuong: ngayHuong, nguonMoc: nguonMoc, months: months, ngayDenHan: '', bacKeTiep: '', conNgay: null, code: 'missing', label: 'Thiếu ngạch/bậc trên hồ sơ', tag: 'tag-warn', hist: hist };
-    if (bac === 'BL07' || bac === 'BL7' || bac === '7') return { applies: true, ngach: ngach, bac: bac, heSo: heSo, vuotKhung: vk, ngayHuong: ngayHuong, nguonMoc: nguonMoc, months: months, ngayDenHan: '', bacKeTiep: '', conNgay: null, code: 'max', label: 'Đã kịch bậc (' + bac + ')', tag: 'tag-info', hist: hist };
-    var nextB = ksbNbNextStep(bac);
+    var maxStep = ksbNbMaxStep(u, ngach), curStep = ksbNbStepNum(bac);
+    if (curStep > 0 && curStep >= maxStep) return { applies: true, ngach: ngach, bac: bac, heSo: heSo, vuotKhung: vk, ngayHuong: ngayHuong, nguonMoc: nguonMoc, months: months, ngayDenHan: '', bacKeTiep: '', conNgay: null, code: 'max', label: 'Đã kịch bậc (' + bac + ')', tag: 'tag-info', hist: hist };
+    var nextB = ksbNbNextStep(bac, maxStep);
     if (!ngayHuong) return { applies: true, ngach: ngach, bac: bac, heSo: heSo, vuotKhung: vk, ngayHuong: '', nguonMoc: '', months: months, ngayDenHan: '', bacKeTiep: nextB, conNgay: null, code: 'missing', label: 'Chưa có ngày mốc hưởng bậc', tag: 'tag-warn', hist: hist };
     var due = ksbNbAddMonths(ngayHuong, months), left = ksbNbDays(today, due);
     var code = 'ok', label = 'Chưa đến hạn', tag = 'tag-ok';
@@ -7591,7 +7607,7 @@ if (typeof module !== 'undefined') module.exports = XW;
         ['applies', 'Hưởng lương hệ số', cnt.applies, 'var(--pri-ink)'],
         ['due', 'Đến / quá hạn nâng bậc', cnt.due, cnt.due ? '#b91c1c' : 'var(--ink)'],
         ['soon', 'Sắp đến hạn (≤ 60 ngày)', cnt.soon, cnt.soon ? '#b45309' : 'var(--ink)'],
-        ['max', 'Đã kịch bậc (BL07)', cnt.max, '#0369a1'],
+        ['max', 'Đã kịch bậc', cnt.max, '#0369a1'],
         ['ok', 'Chưa đến hạn', cnt.ok, '#15803d']
       ];
       h += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin-bottom:12px">' + kpis.map(function (k) {

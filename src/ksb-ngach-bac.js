@@ -61,21 +61,37 @@ export function daysBetweenIso(a, b) {
   return Math.round((Date.parse(ib + 'T00:00:00Z') - Date.parse(ia + 'T00:00:00Z')) / 86400000);
 }
 
-export function nbNextStep(bac) {
+export function nbStepNum(bac) {
   const s = String(bac || '').trim().toUpperCase();
-  const idx = STEP_CODES.indexOf(s);
-  if (idx >= 0 && idx < STEP_CODES.length - 1) return STEP_CODES[idx + 1];
-  const m = /^BL0?(\d+)$/.exec(s);
-  if (m) {
-    const n = +m[1];
-    if (n >= 1 && n < 7) return 'BL' + String(n + 1).padStart(2, '0');
+  const m = /^BL0?(\d+)$/.exec(s) || /^(\d+)$/.exec(s);
+  return m ? +m[1] : 0;
+}
+
+export function nbMaxStepNum(catalog, ngach) {
+  const n = String(ngach || '').trim().toUpperCase();
+  if (!n || !catalog) return 7;
+  const rows = Array.isArray(catalog) ? catalog : (Array.isArray(catalog.rows) ? catalog.rows : []);
+  let maxN = 0, cnt = 0;
+  for (const r of rows) {
+    if ((r.he || 'HienHanh') !== 'HienHanh') continue;
+    if (String(r.ngach || '').trim().toUpperCase() !== n) continue;
+    const sn = nbStepNum(r.bac);
+    if (sn > 0) { cnt++; if (sn > maxN) maxN = sn; }
   }
+  return cnt >= 2 && maxN > 0 ? maxN : 7;
+}
+
+export function nbNextStep(bac, maxStep = 7) {
+  const n = nbStepNum(bac);
+  const lim = Number.isFinite(Number(maxStep)) && Number(maxStep) > 0 ? Math.round(Number(maxStep)) : 7;
+  if (n >= 1 && n < lim) return 'BL' + String(n + 1).padStart(2, '0');
   return '';
 }
 
-export function nbIsMaxStep(bac) {
-  const s = String(bac || '').trim().toUpperCase();
-  return s === 'BL07' || s === 'BL7' || s === '7';
+export function nbIsMaxStep(bac, maxStep = 7) {
+  const n = nbStepNum(bac);
+  const lim = Number.isFinite(Number(maxStep)) && Number(maxStep) > 0 ? Math.round(Number(maxStep)) : 7;
+  return n > 0 && n >= lim;
 }
 
 export function nbTruthy(v) {
@@ -146,14 +162,15 @@ export function nbEvaluate(employee, asof, catalog = null, histRows = []) {
       code: 'missing', trangThai: 'Thiếu ngạch/bậc trên hồ sơ', tagClass: 'tag-warn',
     };
   }
-  if (nbIsMaxStep(bac)) {
+  const maxStep = nbMaxStepNum(catalog, ngach);
+  if (nbIsMaxStep(bac, maxStep)) {
     return {
       applies: true, ngach, bac, heSo: parsedHs, vuotKhung, ngayHuong, nguonMoc,
       thoiHanThang, ngayDenHan: '', bacKeTiep: '', conNgay: null,
       code: 'max', trangThai: 'Đã kịch bậc (' + bac + ')', tagClass: 'tag-info',
     };
   }
-  const bacKeTiep = nbNextStep(bac);
+  const bacKeTiep = nbNextStep(bac, maxStep);
   if (!ngayHuong) {
     return {
       applies: true, ngach, bac, heSo: parsedHs, vuotKhung, ngayHuong: '', nguonMoc: '',

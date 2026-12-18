@@ -53,6 +53,35 @@ test('nbEvaluate computes 36-month due, soon, ok, max step, and ignores unapprov
   assert.equal(evHist.ngayHuong, '2024-06-01');
   assert.equal(evHist.ngayDenHan, '2027-06-01');
   assert.equal(evHist.code, 'ok');
+
+  // Dynamic max step per HienHanh catalog (2-step Group A, 4-step Group C, 7-step Group D)
+  const cat2026 = {
+    rows: [
+      { he: 'HienHanh', ngach: 'A 05', bac: 'BL01', heSo: 6.30 },
+      { he: 'HienHanh', ngach: 'A 05', bac: 'BL02', heSo: 6.74 },
+      { he: 'HienHanh', ngach: 'C.02', bac: 'BL01', heSo: 1.07 },
+      { he: 'HienHanh', ngach: 'C.02', bac: 'BL02', heSo: 1.14 },
+      { he: 'HienHanh', ngach: 'C.02', bac: 'BL03', heSo: 1.22 },
+      { he: 'HienHanh', ngach: 'C.02', bac: 'BL04', heSo: 1.31 },
+      { he: 'HienHanh', ngach: 'D.03', bac: 'BL01', heSo: 1.14 },
+      { he: 'HienHanh', ngach: 'D.03', bac: 'BL07', heSo: 1.72 },
+    ]
+  };
+  const evA1 = nbEvaluate({ 'Mã NV': 'NV1', 'Hưởng lương hệ số': true, 'Mã ngạch lương': 'A 05', 'Bậc lương': 'BL01', 'Ngày hưởng bậc': '2026-04-24' }, '2026-12-18', cat2026, []);
+  assert.equal(evA1.code, 'ok');
+  assert.equal(evA1.bacKeTiep, 'BL02');
+  const evA2 = nbEvaluate({ 'Mã NV': 'NV2', 'Hưởng lương hệ số': true, 'Mã ngạch lương': 'A 05', 'Bậc lương': 'BL02', 'Ngày hưởng bậc': '2020-01-01' }, '2026-12-18', cat2026, []);
+  assert.equal(evA2.code, 'max');
+  assert.equal(evA2.trangThai, 'Đã kịch bậc (BL02)');
+  assert.equal(evA2.bacKeTiep, '');
+
+  const evC4 = nbEvaluate({ 'Mã NV': 'NV3', 'Hưởng lương hệ số': true, 'Mã ngạch lương': 'C.02', 'Bậc lương': 'BL04', 'Ngày hưởng bậc': '2020-01-01' }, '2026-12-18', cat2026, []);
+  assert.equal(evC4.code, 'max');
+  assert.equal(evC4.trangThai, 'Đã kịch bậc (BL04)');
+
+  const evD4 = nbEvaluate({ 'Mã NV': 'NV4', 'Hưởng lương hệ số': true, 'Mã ngạch lương': 'D.03', 'Bậc lương': 'BL04', 'Ngày hưởng bậc': '2026-04-24' }, '2026-12-18', cat2026, []);
+  assert.equal(evD4.code, 'ok');
+  assert.equal(evD4.bacKeTiep, 'BL05');
 });
 
 test('coreUnitView and coreUnitGuard protect ngachBac, nbHist, and NV grade fields by permission', () => {
