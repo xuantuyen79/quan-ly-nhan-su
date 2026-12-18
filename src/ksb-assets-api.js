@@ -15,8 +15,10 @@ export async function authorizeAssetWriter(db,user,unitId){
   const m=await db.prepare("SELECT * FROM qt_kv WHERE k='settings'").first();if(!m)fail('Không có quyền tài sản',403);
   const chunks=await db.prepare("SELECT v FROM qt_part WHERE k='settings' ORDER BY i").all();
   const settings=await decodeUnit(chunks.results.map(x=>x.v).join(''),m.z),pq=settings.pq;
-  const person=pq?.users?.find(x=>x.nv===user.ma&&!x.off),eff=person?resolveEffectiveRoles(pq,person,null):null;
-  if(!pq?.on||!person||!eff||!(eff.sys||eff.q?.taisan==='s')||person.pb?.length||person.dv&&person.dv!=='all'&&!(Array.isArray(person.dv)?person.dv.some(d=>(typeof d==='string'?d:d?.id)===unitId):person.dv===unitId))fail('Không có quyền sửa tài sản trong đơn vị này',403);
+  const ma=String(user.ma||'').trim().toUpperCase();
+  const person=pq?.users?.find(x=>x&&x.nv&&String(x.nv).trim().toUpperCase()===ma&&!x.off);
+  const eff=person?resolveEffectiveRoles(pq,person,user.r||null):null;
+  if(!person||!eff||!(eff.sys||eff.q?.taisan==='s')||person.pb?.length||person.dv&&person.dv!=='all'&&!(Array.isArray(person.dv)?person.dv.some(d=>(typeof d==='string'?d:d?.id)===unitId):person.dv===unitId))fail('Không có quyền sửa tài sản trong đơn vị này',403);
  }
 }
 export async function assetsTransactionAPI(db,user,body,context={}){
