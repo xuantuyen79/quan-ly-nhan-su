@@ -7598,7 +7598,7 @@ if (typeof module !== 'undefined') module.exports = XW;
         var on = f.st === k[0];
         return '<button type="button" data-nb-st="' + k[0] + '" style="display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:10px;background:var(--card,#fff);border:1.5px solid ' + (on ? 'var(--pri)' : 'var(--line)') + ';box-shadow:' + (on ? '0 0 0 2px color-mix(in srgb,var(--pri) 18%,transparent)' : '0 1px 2px rgba(0,0,0,.03)') + ';text-align:left;cursor:pointer"><span class="faint" style="font-size:12px">' + k[1] + '</span><span style="font-size:22px;font-weight:700;line-height:1.15;color:' + k[3] + '">' + k[2] + '</span></button>';
       }).join('') + '</div>';
-      h += '<div class="card"><div class="bar">' +
+      h += '<div class="card"><div class="nb-bar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)">' +
         '<select class="input" id="nbDept" style="max-width:220px"><option value="">Tất cả phòng ban</option>' + Object.keys(depts).sort().map(function (d) { return opt(d, d, f.dept); }).join('') + '</select>' +
         '<select class="input" id="nbSt" style="max-width:240px">' + [
           ['all', 'Tất cả trạng thái'], ['applies', 'Hưởng lương hệ số'], ['due', 'Đã đến / quá hạn'], ['soon', 'Sắp đến hạn (≤ 60 ngày)'], ['ok', 'Chưa đến hạn'], ['max', 'Đã kịch bậc'], ['missing', 'Thiếu ngạch/bậc hoặc ngày mốc'], ['na', 'Không áp dụng lương hệ số']
@@ -7629,7 +7629,7 @@ if (typeof module !== 'undefined') module.exports = XW;
             (canEdit ? ' <button type="button" class="btn btn-sm" data-act="nb-raise" data-u="' + esc(x.u.id) + '" data-id="' + esc(e['Mã NV']) + '">Nâng bậc</button>' : '') + '</td></tr>';
         }).join('') : '<tr><td colspan="13" class="empty">Không có nhân sự phù hợp bộ lọc.</td></tr>') + '</tbody></table></div>';
       if (maxP > 1) {
-        h += '<div class="bar" style="justify-content:space-between;margin-top:8px"><span class="faint">Hiển thị ' + ((f.p - 1) * pp + 1) + '–' + Math.min(rows.length, f.p * pp) + ' / ' + rows.length + ' nhân sự</span>' +
+        h += '<div class="nb-bar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 14px;border-top:1px solid var(--line)"><span class="faint">Hiển thị ' + ((f.p - 1) * pp + 1) + '–' + Math.min(rows.length, f.p * pp) + ' / ' + rows.length + ' nhân sự</span>' +
           '<div class="link-row" style="margin:0"><button class="btn btn-sm" id="nbPrev"' + (f.p <= 1 ? ' disabled' : '') + '>← Trước</button><span class="faint">Trang ' + f.p + '/' + maxP + '</span><button class="btn btn-sm" id="nbNext"' + (f.p >= maxP ? ' disabled' : '') + '>Sau →</button></div></div>';
       }
       h += '</div>';
@@ -7646,7 +7646,7 @@ if (typeof module !== 'undefined') module.exports = XW;
         if (!qn2) return true;
         return fold([x.r.nv, x.r.hoTen || (x.e && x.e['Họ và tên']), x.r.so, x.r.ngachCu, x.r.ngachMoi, x.r.lyDo].join(' ')).indexOf(qn2) >= 0;
       }).sort(function (a, b) { return cmp(b.r.ngayHieuLuc || b.r.ngay || '', a.r.ngayHieuLuc || a.r.ngay || ''); });
-      h += '<div class="card"><div class="bar"><input class="input" id="nbQ" placeholder="Tìm mã NV, họ tên, số QĐ, ngạch…" value="' + esc(f.q) + '" style="max-width:280px"><span class="faint">Chỉ hiển thị quyết định nâng bậc chính thức đã duyệt (' + histAll.length + ' bản ghi). Không bao gồm phiếu tự động lỗi từ HR cũ.</span></div>' +
+      h += '<div class="card"><div class="nb-bar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)"><input class="input" id="nbQ" placeholder="Tìm mã NV, họ tên, số QĐ, ngạch…" value="' + esc(f.q) + '" style="max-width:280px"><span class="faint">Chỉ hiển thị quyết định nâng bậc chính thức đã duyệt (' + histAll.length + ' bản ghi). Không bao gồm phiếu tự động lỗi từ HR cũ.</span></div>' +
         '<div class="tw"><table class="tbl"><thead><tr><th>STT</th><th>Ngày hiệu lực</th><th>Số QĐ</th><th>Mã NV</th><th>Họ và tên</th><th>Ngạch/Bậc cũ</th><th>Ngạch/Bậc mới</th><th class="r">Hệ số mới</th><th>Lý do / Ghi chú</th></tr></thead><tbody>' +
         (histAll.length ? histAll.map(function (x, i) {
           var r = x.r, cu = [r.ngachCu, r.bacCu].filter(Boolean).join(' / '), moi = [r.ngachMoi, r.bacMoi].filter(Boolean).join(' / ');
@@ -7661,7 +7661,7 @@ if (typeof module !== 'undefined') module.exports = XW;
         if (qn3 && fold([x.r.ngach, x.r.tenNgach, x.r.bac, x.r.ghi].join(' ')).indexOf(qn3) < 0) return false;
         return true;
       });
-      h += '<div class="card"><div class="bar">' +
+      h += '<div class="card"><div class="nb-bar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)">' +
         '<select class="input" id="nbHe" style="max-width:240px">' + [['all', 'Tất cả hệ thang lương'], ['HienHanh', 'Thang mới hiện hành (A–D)'], ['ThamChieuCu', 'Tham chiếu ngạch cũ (I–III)']].map(function (o) { return opt(o[0], o[1], f.he); }).join('') + '</select>' +
         '<input class="input" id="nbQ" placeholder="Tìm mã ngạch, tên ngạch, bậc…" value="' + esc(f.q) + '" style="max-width:260px">' +
         (canEdit ? '<button class="btn btn-primary btn-sm" id="nbAddCat">+ Thêm dòng danh mục</button>' : '') +
