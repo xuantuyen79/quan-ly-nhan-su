@@ -30890,7 +30890,8 @@ function reportPrintOverlay(){if(!state.reportPrint)return'';const d=reportData(
     }));
     var flt = '<div class="filters">' +
       '<div class="field"><label for="bhldY">Năm</label><select class="input" id="bhldY">' + ys.map(function (y) { return opt(y, 'Năm ' + y, Y); }).join('') + '</select></div>' +
-      '<div class="field"><label for="bhldDot">Đợt cấp phát</label><select class="input" id="bhldDot">' + opt('', 'Tất cả đợt năm ' + Y, BH.dot) + allDots.map(function (d) { return opt(d.id, d.t, BH.dot); }).join('') + '</select></div></div>';
+      '<div class="field"><label for="bhldDot">Đợt cấp phát</label><select class="input" id="bhldDot">' + opt('', 'Tất cả đợt năm ' + Y, BH.dot) + allDots.map(function (d) { return opt(d.id, d.t, BH.dot); }).join('') + '</select></div>' +
+      '<div class="field" style="margin-left:auto;align-self:flex-end"><button type="button" class="btn btn-primary" data-act="bhld-bc-exp">' + ic('xuat', 15) + 'Xuất bảng tổng hợp BHLĐ chuẩn KSB (.xlsx)</button></div></div>';
     var kpi2 = '<div class="org-kpi">' +
       '<div><b>' + fmtInt(sumItem.tt) + '</b><span>tổng SL thực tế</span></div>' +
       '<div><b>' + fmtInt(sumItem.dt) + '</b><span>tổng dự toán năm ' + esc(Y) + '</span></div>' +
@@ -31154,36 +31155,157 @@ function reportPrintOverlay(){if(!state.reportPrint)return'';const d=reportData(
     });
   };
 
-  /* ---- Xuất Excel ma trận BHLĐ của 1 đợt (đúng mẫu KSB) ---- */
+  /* ---- Xuất Excel ma trận BHLĐ chuẩn KSB (phân nhóm I, II, III... + Dự phòng + Tổng thực tế / Dự toán / Chênh lệch) ---- */
+  function bhldRoman(n) {
+    var map = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']], out = '';
+    map.forEach(function (p) { while (n >= p[0]) { out += p[1]; n -= p[0]; } });
+    return out || String(n);
+  }
+  function bhldGroupOf(pbName) {
+    var k = norm(pbName || '');
+    if (/phuoc vinh/.test(k)) return { ord: 2, key: 'xn_pv', name: 'Xí nghiệp Phước Vĩnh' };
+    if (/tan my/.test(k)) return { ord: 3, key: 'xn_tm', name: 'Xí nghiệp Tân Mỹ' };
+    if (/tan thanh/.test(k)) return { ord: 4, key: 'xn_tt', name: 'Xí nghiệp Tân Thành' };
+    if (/phuoc hoa/.test(k)) return { ord: 5, key: 'xn_ph', name: 'Xí nghiệp SGN Phước Hòa' };
+    if (/^(xn\b|xi nghiep)/.test(k)) return { ord: 6, key: 'xn_' + k, name: String(pbName || '').trim() };
+    return { ord: 1, key: 'vp', name: 'Văn phòng công ty' };
+  }
+  function bhldBuildKsbReportSheets(us, Y, dotId) {
+    var u0 = us[0], c = u0 && typeof coInfo === 'function' ? coInfo(u0) : { ten: 'CÔNG TY CỔ PHẦN KHOÁNG SẢN VÀ XÂY DỰNG BÌNH DƯƠNG' };
+    var coUpper = typeof ksbCoUpper === 'function' ? ksbCoUpper(c.ten) : String(c.ten || '').toUpperCase();
+    var cat = [], catMap = {}, dotNames = [];
+    us.forEach(function (u) {
+      bhldCat(u, Y, false).forEach(function (it) {
+        if (!catMap[it.id]) {
+          var copy = Object.assign({}, it, { dt: +it.dt || 0 });
+          catMap[it.id] = copy; cat.push(copy);
+        } else {
+          catMap[it.id].dt += +it.dt || 0;
+        }
+      });
+    });
+    // Gom cấp phát theo nhân sự + dự phòng trong năm/đợt
+    var groups = {}, ensureGrp = function (g) {
+      if (!groups[g.key]) groups[g.key] = { ord: g.ord, key: g.key, name: g.name, people: [], dp: [] };
+      return groups[g.key];
+    };
+    us.forEach(function (u) {
+      var B = bhldOf(u), nv = nvIndex(u);
+      var dots = B.dot.filter(function (d) { return String(d.nam || (d.ngay || '').slice(0, 4)) === String(Y) && (!dotId || d.id === dotId); });
+      dots.forEach(function (d) { if (d.ten) dotNames.push(d.ten); });
+      var byEmp = {};
+      dots.forEach(function (d) {
+        Object.keys(d.cp || {}).forEach(function (ma) {
+          var rec = d.cp[ma]; if (!rec || !bhldSumItems(rec.items)) return;
+          var cur = byEmp[ma] = byEmp[ma] || { ma: ma, items: {}, ghi: [] };
+          Object.keys(rec.items || {}).forEach(function (k) { var n = +rec.items[k] || 0; if (n > 0) cur.items[k] = (cur.items[k] || 0) + n; });
+          if (rec.ghi && cur.ghi.indexOf(rec.ghi) < 0) cur.ghi.push(rec.ghi);
+        });
+        (d.dp || []).forEach(function (dp) {
+          if (!bhldSumItems(dp.items)) return;
+          var g = bhldGroupOf(dp.ten || '');
+          ensureGrp(g).dp.push({ ten: 'Dự phòng', items: dp.items || {}, ghi: dp.ghi || '' });
+        });
+      });
+      Object.keys(byEmp).forEach(function (ma) {
+        var e = nv[ma] || {}, pb = e['Phòng ban'] || '', cd = e['Chức danh công việc'] || e['Chức vụ'] || '';
+        var g = bhldGroupOf(pb);
+        ensureGrp(g).people.push({ ma: ma, ten: e['Họ và tên'] || ma, cd: cd, pb: pb, items: byEmp[ma].items, ghi: byEmp[ma].ghi.join('; ') });
+      });
+    });
+    var grpList = Object.keys(groups).map(function (k) { return groups[k]; }).sort(function (a, b) { return a.ord - b.ord || cmp(a.name, b.name); });
+    var cols = [
+      { t: 'STT', w: 6 }, { t: 'STT', w: 6 }, { t: 'Nội dung', w: 28 }, { t: 'Chức danh', w: 20 }, { t: 'Đơn vị', w: 22 }
+    ].concat(cat.map(function (it) { return { t: it.ten, w: 12 }; })).concat([{ t: 'Ghi chú', w: 18 }]);
+    var rows = [], bold = [], grandTot = {}, nvCountByItem = {}, nvQtyByItem = {}, dpQtyByItem = {};
+    grpList.forEach(function (g, gi) {
+      g.people.sort(function (a, b) { return cmp(a.pb, b.pb) || cmp(a.ma, b.ma); });
+      var gTot = {};
+      g.people.forEach(function (p) {
+        Object.keys(p.items).forEach(function (k) {
+          var q = +p.items[k] || 0; if (!q) return;
+          gTot[k] = (gTot[k] || 0) + q;
+          grandTot[k] = (grandTot[k] || 0) + q;
+          nvQtyByItem[k] = (nvQtyByItem[k] || 0) + q;
+          nvCountByItem[k] = (nvCountByItem[k] || 0) + 1;
+        });
+      });
+      // Gộp các dòng dự phòng trong cùng nhóm
+      var dpAgg = {}, dpGhi = [];
+      g.dp.forEach(function (d) {
+        Object.keys(d.items).forEach(function (k) {
+          var q = +d.items[k] || 0; if (!q) return;
+          dpAgg[k] = (dpAgg[k] || 0) + q;
+          gTot[k] = (gTot[k] || 0) + q;
+          grandTot[k] = (grandTot[k] || 0) + q;
+          dpQtyByItem[k] = (dpQtyByItem[k] || 0) + q;
+        });
+        if (d.ghi) dpGhi.push(d.ghi);
+      });
+      // Dòng tiêu đề & tổng cộng nhóm (I, II, III...)
+      bold.push(rows.length);
+      rows.push([bhldRoman(gi + 1), gi + 1, g.name, '', ''].concat(cat.map(function (it) { return gTot[it.id] || ''; })).concat(['']));
+      // Danh sách nhân viên trong nhóm
+      g.people.forEach(function (p, pi) {
+        rows.push([pi + 1, '', p.ten, p.cd, g.key === 'vp' ? p.pb : (p.pb || g.name)].concat(cat.map(function (it) { return p.items[it.id] || ''; })).concat([p.ghi || '']));
+      });
+      // Dòng dự phòng của nhóm (nếu có)
+      if (bhldSumItems(dpAgg) > 0) {
+        bold.push(rows.length);
+        rows.push(['', '', 'Dự phòng', '', ''].concat(cat.map(function (it) { return dpAgg[it.id] || ''; })).concat([dpGhi.join('; ')]));
+      }
+    });
+    // 3 dòng tổng kết chuẩn KSB: Tổng thực tế, Dự toán, Chênh lệch
+    var nextNo = grpList.length + 1;
+    bold.push(rows.length);
+    rows.push(['', nextNo, 'Tổng thực tế', '', ''].concat(cat.map(function (it) { return grandTot[it.id] || ''; })).concat(['']));
+    bold.push(rows.length);
+    rows.push(['', nextNo + 1, 'Dự toán', '', ''].concat(cat.map(function (it) { return +it.dt || ''; })).concat(['']));
+    bold.push(rows.length);
+    rows.push(['', nextNo + 2, 'Chênh lệch', '', ''].concat(cat.map(function (it) { var d = (grandTot[it.id] || 0) - (+it.dt || 0); return d || ''; })).concat(['']));
+    // Phần ngày tháng & chữ ký cuối bảng
+    var R = refDate(), emptyRow = function () { return cols.map(function () { return ''; }); };
+    rows.push(emptyRow());
+    var rDate = emptyRow(); rDate[Math.max(4, cols.length - 5)] = 'Ngày ' + R.slice(8, 10) + ' tháng ' + R.slice(5, 7) + ' năm ' + R.slice(0, 4); rows.push(rDate);
+    var rSig = emptyRow(); rSig[Math.min(10, Math.max(3, Math.floor(cols.length / 3)))] = 'Phòng HCNS'; rSig[Math.max(4, cols.length - 5)] = 'Lập biểu';
+    bold.push(rows.length); rows.push(rSig);
+    rows.push(emptyRow(), emptyRow(), emptyRow());
+    var rName = emptyRow();
+    var tpHcns = '';
+    if (u0) {
+      var foundTp = (u0.data.NV || []).filter(function (e) { return /hcns/i.test(e['Phòng ban'] || '') && /trưởng phòng/i.test((e['Chức vụ'] || '') + ' ' + (e['Chức danh công việc'] || '')); })[0];
+      if (foundTp) tpHcns = foundTp['Họ và tên'] || '';
+    }
+    rName[Math.min(10, Math.max(3, Math.floor(cols.length / 3)))] = tpHcns || 'Phòng HCNS';
+    rName[Math.max(4, cols.length - 5)] = (typeof pqWho === 'function' && pqWho()) || '';
+    bold.push(rows.length); rows.push(rName);
+
+    // Sheet 2: Bảng tổng hợp theo từng danh mục BHLĐ
+    var s2Cols = [{ t: 'STT', w: 6 }, { t: 'Nhóm', w: 18 }, { t: 'Danh mục BHLĐ', w: 38 }, { t: 'ĐVT', w: 8 }, { t: 'Số người nhận', w: 14 }, { t: 'Cấp phát NV', w: 14 }, { t: 'Dự phòng', w: 12 }, { t: 'Tổng thực tế', w: 14 }, { t: 'Dự toán', w: 12 }, { t: 'Chênh lệch', w: 12 }];
+    var s2Rows = [], s2Tot = [0, 0, 0, 0];
+    cat.forEach(function (it, idx) {
+      var nvq = nvQtyByItem[it.id] || 0, dpq = dpQtyByItem[it.id] || 0, tt = nvq + dpq, dt = +it.dt || 0;
+      s2Tot[0] += nvq; s2Tot[1] += dpq; s2Tot[2] += tt; s2Tot[3] += dt;
+      s2Rows.push([idx + 1, it.nhom || '', it.ten, it.dvt || '', nvCountByItem[it.id] || 0, nvq, dpq, tt, dt, tt - dt]);
+    });
+    var s2Bold = [s2Rows.length];
+    s2Rows.push(['', '', 'TỔNG CỘNG', '', '', s2Tot[0], s2Tot[1], s2Tot[2], s2Tot[3], s2Tot[2] - s2Tot[3]]);
+
+    return [
+      { name: 'Tong hop dang ky BHLD ' + Y, title: 'DANH SÁCH ĐĂNG KÝ BẢO HỘ LAO ĐỘNG NĂM ' + Y, note: coUpper + (dotNames.length ? ' · ' + dotNames.filter(function (v, i, a) { return a.indexOf(v) === i; }).join(', ') : ''), cols: cols, rows: rows, bold: bold },
+      { name: 'Tong hop danh muc ' + Y, title: 'TỔNG HỢP BẢO HỘ LAO ĐỘNG THEO DANH MỤC NĂM ' + Y, note: coUpper, cols: s2Cols, rows: s2Rows, bold: s2Bold }
+    ];
+  }
+  ACTS['bhld-bc-exp'] = function () {
+    var us = selUnits(), Y = BH.y || refDate().slice(0, 4);
+    var sheets = bhldBuildKsbReportSheets(us, Y, BH.dot || '');
+    saveXlsx(sheets, 'Tong_hop_dang_ky_BHLD_' + Y + '.xlsx');
+  };
   ACTS['bhld-exp'] = function (a, dotId) {
     var u = unitById(a.getAttribute('data-u')) || bhldU(); if (!u) return;
     var d = bhldOf(u).dot.filter(function (x) { return x.id === dotId; })[0]; if (!d) return;
-    var Y = String(d.nam || (d.ngay || '').slice(0, 4)), cat = bhldCat(u, Y, false), nv = nvIndex(u), c = typeof coInfo === 'function' ? coInfo(u) : { ten: u.name };
-    var cols = [{ t: 'STT' }, { t: 'Mã NV' }, { t: 'Họ và tên' }, { t: 'Chức danh' }, { t: 'Phòng ban / Đơn vị' }].concat(cat.map(function (it) { return { t: it.ten + (it.dvt ? ' (' + it.dvt + ')' : '') }; })).concat([{ t: 'Trạng thái' }, { t: 'Ghi chú' }]);
-    var rows = [], tot = {}, stt = 0;
-    Object.keys(d.cp || {}).sort(function (x, y) {
-      var ex = nv[x] || {}, ey = nv[y] || {};
-      return cmp(ex['Phòng ban'] || '', ey['Phòng ban'] || '') || cmp(x, y);
-    }).forEach(function (ma) {
-      var rec = d.cp[ma]; if (!rec || !bhldSumItems(rec.items)) return;
-      var e = nv[ma] || {}; stt++;
-      var r = [stt, ma, e['Họ và tên'] || ma, e['Chức danh công việc'] || e['Chức vụ'] || '', e['Phòng ban'] || ''];
-      cat.forEach(function (it) { var q = +((rec.items || {})[it.id]) || 0; tot[it.id] = (tot[it.id] || 0) + q; r.push(q || ''); });
-      r.push((rec.st || d.st) === 'da' ? 'Đã cấp phát' : 'Đã đăng ký', rec.ghi || '');
-      rows.push(r);
-    });
-    (d.dp || []).forEach(function (dp) {
-      if (!bhldSumItems(dp.items)) return;
-      var r = ['', '', dp.ten || 'Dự phòng', '', 'Dự phòng'];
-      cat.forEach(function (it) { var q = +((dp.items || {})[it.id]) || 0; tot[it.id] = (tot[it.id] || 0) + q; r.push(q || ''); });
-      r.push('', dp.ghi || '');
-      rows.push(r);
-    });
-    var rTt = ['', '', 'Tổng thực tế', '', ''], rDt = ['', '', 'Dự toán', '', ''], rCl = ['', '', 'Chênh lệch', '', ''];
-    cat.forEach(function (it) { var t = tot[it.id] || 0, dt = +it.dt || 0; rTt.push(t); rDt.push(dt); rCl.push(t - dt); });
-    rTt.push('', ''); rDt.push('', ''); rCl.push('', '');
-    rows.push(rTt, rDt, rCl);
-    saveXlsx([{ name: 'BHLD_' + Y, title: 'DANH SÁCH CẤP PHÁT BẢO HỘ LAO ĐỘNG NĂM ' + Y + ' – ' + String(c.ten || u.name).toUpperCase(), note: d.ten + (d.ngay ? ' · Ngày ' + vn(d.ngay) : '') + ' · ' + stt + ' nhân sự', cols: cols, rows: rows }], 'Cap_phat_BHLD_' + Y + '.xlsx');
+    var Y = String(d.nam || (d.ngay || '').slice(0, 4));
+    saveXlsx(bhldBuildKsbReportSheets([u], Y, d.id), 'Tong_hop_dang_ky_BHLD_' + Y + '.xlsx');
   };
 
   /* ---- Nhập cấp phát BHLĐ từ Excel (hỗ trợ cả file mẫu chuẩn có Mã NV và file đăng ký KSB) ---- */

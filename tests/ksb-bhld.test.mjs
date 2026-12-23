@@ -40,6 +40,7 @@ function makeEnv() {
       maternitySet: () => new Set()
     },
     norm: s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/\s+/g, ' ').trim(),
+    cmp: (a, b) => String(a || '').localeCompare(String(b || ''), 'vi'),
     nvIndex: unit => Object.fromEntries(unit.data.NV.map(e => [e['Mã NV'], e])),
     refDate: () => '2026-12-23',
     nowVn: () => '23/12/2026 15:10',
@@ -128,6 +129,45 @@ test('bhldXlParse supports Ma NV template and detects new custom PPE columns', (
   assert.equal(res.newCols[0].ten, 'Dây đai an toàn');
   assert.equal(res.newCols[0].dvt, 'Bộ');
   assert.equal(res.matched[0].qty, 4);
+});
+
+test('bhldBuildKsbReportSheets outputs exact KSB grouped matrix (I/II/III + Dự phòng + Tổng thực tế/Dự toán/Chênh lệch)', () => {
+  const { ctx, u } = makeEnv();
+  const B = ctx.bhldOf(u, true);
+  B.dot.push({
+    id: 'bd2026', nam: '2026', ten: 'Cấp phát BHLĐ năm 2026', ngay: '2026-12-01', st: 'da',
+    cp: {
+      KSB0001: { items: { b06: 1 }, st: 'da', ngay: '2026-12-01', ghi: '' },
+      KSB0038: { items: { b01: 2, b09: 1 }, st: 'da', ngay: '2026-12-01', ghi: '' },
+      KSB0080: { items: { b01: 2, b09: 2, b15: 1 }, st: 'da', ngay: '2026-12-01', ghi: '' },
+      KSB0112: { items: { b06: 2, b25: 1 }, st: 'da', ngay: '2026-12-01', ghi: '' }
+    },
+    dp: [
+      { id: 'dp1', ten: 'Dự phòng – Xí nghiệp Phước Vĩnh', items: { b06: 5, b15: 10 }, ghi: '' },
+      { id: 'dp2', ten: 'Dự phòng – Xí nghiệp Tân Mỹ', items: { b15: 5 }, ghi: '' }
+    ]
+  });
+  const sheets = ctx.bhldBuildKsbReportSheets([u], '2026', '');
+  assert.equal(sheets.length, 2);
+  const s1 = sheets[0];
+  assert.equal(s1.name, 'Tong hop dang ky BHLD 2026');
+  assert.equal(s1.cols.length, 5 + 28 + 1); // STT, STT, Nội dung, Chức danh, Đơn vị + 28 items + Ghi chú
+  const vpRow = s1.rows.find(r => r[0] === 'I' && r[2] === 'Văn phòng công ty');
+  const pvRow = s1.rows.find(r => r[0] === 'II' && r[2] === 'Xí nghiệp Phước Vĩnh');
+  const tmRow = s1.rows.find(r => r[0] === 'III' && r[2] === 'Xí nghiệp Tân Mỹ');
+  assert.ok(vpRow && pvRow && tmRow);
+  assert.equal(vpRow[5], 2); // b01 VP = 2
+  assert.equal(pvRow[5], 2); // b01 PV = 2
+  assert.equal(pvRow[5 + 14], 11); // b15 PV = 1 (Đỉnh) + 10 (Dự phòng PV)
+  assert.equal(tmRow[5 + 14], 5); // b15 TM = 5 (Dự phòng TM)
+  const ttRow = s1.rows.find(r => r[2] === 'Tổng thực tế');
+  const dtRow = s1.rows.find(r => r[2] === 'Dự toán');
+  const clRow = s1.rows.find(r => r[2] === 'Chênh lệch');
+  assert.ok(ttRow && dtRow && clRow);
+  assert.equal(ttRow[5], 4); // total b01 = 4
+  assert.equal(dtRow[5], 66); // budget b01 = 66
+  assert.equal(clRow[5], 4 - 66); // diff = -62
+  assert.equal(ttRow[5 + 14], 16); // total b15 = 11 + 5
 });
 
 test('Server RBAC coreUnitView & coreUnitGuard protect unit.bhld cleanly', () => {
