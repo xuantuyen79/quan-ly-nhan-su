@@ -114,6 +114,7 @@ function readZipEntries(u8) {
 }
 
 const engineCode = [
+  extractSlice('  function hdCode(', '  function hdIndex('),
   extractSlice('  function ksbIsCoName(', '  // ---------- Trang Kho hợp đồng mẫu ----------'),
   extractSlice('  function fTag(', '  // ---------- Phần mở rộng của bộ soạn thảo'),
   extractSlice('  var WORKER_KEYS =', '  function tplFile('),
@@ -176,6 +177,7 @@ function makeEnv() {
     },
     HRR: { isCtv: t => /cộng tác viên/i.test(t || ''), isProb: t => /thử việc/i.test(t || '') },
     esc: s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
+    p2: n => String(n).padStart(2, '0'),
     fmtInt: n => Math.round(+n || 0).toLocaleString('vi-VN'),
     vn: iso => iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '',
     refDate: () => '2026-12-23',
@@ -273,15 +275,37 @@ test('KSB VP contract template renders exact clauses, letterhead, and valid DOCX
   assert.ok(zip['word/header1.xml']);
   assert.ok(zip['word/header2.xml']);
   assert.ok(zip['word/footer1.xml']);
+  assert.ok(zip['word/_rels/footer1.xml.rels']);
   assert.ok(zip['word/media/image1.png']);
+  assert.ok(zip['word/media/image2.png']);
   const docXml = zip['word/document.xml'].raw.toString('utf8');
   assert.match(docXml, /<w:titlePg\/>/);
   assert.match(docXml, /40 giờ\/1 tuần/);
   assert.match(docXml, /Người lao động/);
   assert.match(docXml, /Người sử dụng lao động/);
-  assert.match(zip['word/header1.xml'].raw.toString('utf8'), /CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM/);
+  const hdr1 = zip['word/header1.xml'].raw.toString('utf8');
+  assert.match(hdr1, /CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM/);
+  assert.match(hdr1, /<w:bottom w:val="nil"\/>/);
+  assert.match(hdr1, /w:sz="2"/);
   assert.match(zip['word/header2.xml'].raw.toString('utf8'), /PAGE/);
-  assert.match(zip['word/footer1.xml'].raw.toString('utf8'), /info@ksb\.vn/);
+  const ftr1 = zip['word/footer1.xml'].raw.toString('utf8');
+  assert.match(ftr1, /info@ksb\.vn/);
+  assert.match(ftr1, /KSB Footer Bar/);
+  // Extra 4 blank paragraphs in KSB signature block
+  assert.ok((docXml.match(/w:after="80" w:line="300" w:lineRule="auto"\/><\/w:pPr><\/w:p>/g) || []).length >= 8);
+});
+
+test('nextHdNo follows Số tăng tự động / Năm / Loại HĐLĐ without legacy suffixes', () => {
+  const { ctx, u } = makeEnv();
+  u.data.HD = [
+    { 'Số hợp đồng': '01/2026/HĐLĐ-KSB' },
+    { 'Số hợp đồng': '03/2026/HĐLĐ' },
+    { 'Số hợp đồng': '07/HĐLĐ-26' },
+    { 'Số hợp đồng': '12/2025/HĐLĐ' }
+  ];
+  assert.equal(ctx.nextHdNo(u, 'HĐLĐ xác định thời hạn 12 tháng', '2026-12-23'), '08/2026/HĐLĐ');
+  assert.equal(ctx.nextHdNo(u, 'Hợp đồng thử việc', '2026-12-23'), '01/2026/HĐTV');
+  assert.equal(ctx.nextHdNo(u, 'HĐLĐ không xác định thời hạn', '2027-01-05'), '01/2027/HĐLĐ');
 });
 
 test('KSB XN contract template renders 48h/week, enterprise address, and Giám đốc Xí nghiệp', async () => {
