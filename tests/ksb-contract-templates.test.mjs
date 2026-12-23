@@ -291,19 +291,24 @@ test('KSB VP contract template renders exact clauses, letterhead, and valid DOCX
   const ftr1 = zip['word/footer1.xml'].raw.toString('utf8');
   assert.match(ftr1, /info@ksb\.vn/);
   assert.match(ftr1, /KSB Footer Bar/);
-  // Extra 4 blank paragraphs in KSB signature block
-  assert.ok((docXml.match(/w:after="80" w:line="300" w:lineRule="auto"\/><\/w:pPr><\/w:p>/g) || []).length >= 8);
+  // Extra 2 blank paragraphs per column (4 total) in KSB signature block
+  assert.equal((docXml.match(/w:after="80" w:line="300" w:lineRule="auto"\/><\/w:pPr><\/w:p>/g) || []).length, 4);
+  assert.match(hdr1, /w:left="1425" w:right="1425"/);
 });
 
-test('nextHdNo follows Số tăng tự động / Năm / Loại HĐLĐ without legacy suffixes', () => {
+test('nextHdNo and ksbFormatDocNo enforce Số / Năm / LoạiHĐ convention', () => {
   const { ctx, u } = makeEnv();
+  assert.equal(ctx.ksbFormatDocNo('33/HĐLĐ/2026'), '33/2026/HĐLĐ');
+  assert.equal(ctx.ksbFormatDocNo('38/HĐLĐ-15'), '38/2015/HĐLĐ');
+  assert.equal(ctx.ksbFormatDocNo('05-1/PLHĐLĐ/2026'), '05-1/2026/PLHĐLĐ');
+  assert.equal(ctx.ksbFormatDocNo('15/2026/HĐLĐ'), '15/2026/HĐLĐ');
   u.data.HD = [
     { 'Số hợp đồng': '01/2026/HĐLĐ-KSB' },
     { 'Số hợp đồng': '03/2026/HĐLĐ' },
-    { 'Số hợp đồng': '07/HĐLĐ-26' },
+    { 'Số hợp đồng': '33/HĐLĐ/2026' },
     { 'Số hợp đồng': '12/2025/HĐLĐ' }
   ];
-  assert.equal(ctx.nextHdNo(u, 'HĐLĐ xác định thời hạn 12 tháng', '2026-12-23'), '08/2026/HĐLĐ');
+  assert.equal(ctx.nextHdNo(u, 'HĐLĐ xác định thời hạn 12 tháng', '2026-12-23'), '34/2026/HĐLĐ');
   assert.equal(ctx.nextHdNo(u, 'Hợp đồng thử việc', '2026-12-23'), '01/2026/HĐTV');
   assert.equal(ctx.nextHdNo(u, 'HĐLĐ không xác định thời hạn', '2027-01-05'), '01/2027/HĐLĐ');
 });
