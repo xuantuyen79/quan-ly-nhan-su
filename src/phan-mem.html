@@ -1878,7 +1878,19 @@ button.op:hover{background:var(--surface-2);border-color:var(--line)}
 .tp-paper .tp-mk{display:inline-block;width:1.3em}
 .tp-paper .tp-h1{font-weight:700;font-size:1.15em;margin:4px 0 0}.tp-paper .tp-h2{font-weight:700;margin-top:8px}.tp-paper .tp-h3{font-weight:700;font-style:italic;margin-top:6px}
 .tp-paper .tf-v{background:#FFF7D6;border-radius:2px}
-.tp-tbl{border-collapse:collapse;width:100%;margin:4px 0;table-layout:fixed}.tp-tbl td{border:1px solid #444;padding:3px 6px;vertical-align:top}.tp-tbl.bl td{border:none}
+.ksb-lh-h{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid #dbe4f0}
+.ksb-lh-logo{flex:0 0 auto;display:flex;align-items:center}.ksb-lh-logo img{height:38px;width:auto;max-width:155px;object-fit:contain;display:block}
+.ksb-lh-txt{font-family:Arial,sans-serif;font-weight:900;font-size:20px;color:#1565c0;letter-spacing:.04em}
+.ksb-lh-qh{flex:1;text-align:center;line-height:1.35;color:#111}.ksb-lh-qh b{display:block;font-size:12.5px;letter-spacing:.01em}
+.ksb-lh-sub{display:inline-block;font-size:12.5px;font-weight:700;padding-bottom:2px;border-bottom:1px solid #111}
+.ksb-lh-f{margin-top:22px;padding-top:6px;border-top:1.5px solid #c62828}
+.ksb-lh-ft{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font-family:Arial,sans-serif;font-size:9.5px;color:#334155;padding:2px 0 4px}
+.ksb-lh-ft b{color:#15437c;font-weight:700}
+.ksb-lh-bar{display:flex;height:4px;overflow:hidden;border-radius:1px}.ksb-lh-bar i{flex:0 0 28%;background:#c62828;display:block}.ksb-lh-bar em{flex:1;background:#1565c0;display:block}
+.tp-sign.ksb-sign{margin-top:18px}.tp-sign.ksb-sign .ksb-sign-gap{display:block;height:54px}
+.tpe-ksb-h,.tpe-ksb-f{border:1px dashed #93c5fd;border-radius:6px;padding:8px 10px;margin:0 0 10pt;background:#f8fbff;user-select:none;font-family:var(--font);font-size:12px;color:#1e3a8a}
+.tpe-ksb-f{margin:12pt 0 0;border-color:#fca5a5;background:#fff8f8;color:#7f1d1d}
+.tp-tbl{border-collapse:collapse;width:100%;margin:4px 0;table-layout:fixed}.tp-tbl td{border:1px solid #444;padding:3px 6px;vertical-align:top}.tp-tbl.bl td{border:none;padding:1px 0}
 .tp-tbl td p{margin:0}
 .tp-pb{border-top:1px dashed #999;margin:12px 0;text-align:center;height:0}.tp-pb span{position:relative;top:-.75em;background:#fff;padding:0 6px;font-size:11px;color:#777;font-family:var(--font)}
 @media (max-width:1100px){.tpe,.tpe-main{flex:none}.tpe-main{grid-template-columns:1fr}.tpe-side{max-height:none;overflow:visible}.tpe-scroll{min-height:60vh}.modal.tpe-modal{height:auto}.modal.tpe-modal .modal-body{overflow:auto}}
@@ -10903,36 +10915,74 @@ if (typeof module !== 'undefined') module.exports = XW;
   }
 
   // ---------- Thông tin công ty in trên hợp đồng ----------
-  function coInfo(u) { var o = u.info || {}, ld = orgOf(u, refDate()).leaders[0]; return { ten: o.ten || u.name.replace(/\s*\(dữ liệu mẫu\)\s*$/, ''), dc: o.dc || '', mst: o.mst || '', dt: o.dt || '', dd: o.dd || (ld ? ld.e['Họ và tên'] : ''), cv: o.cv || (ld ? ld.e['Chức vụ'] : 'Giám đốc'), nl: o.nl || 'trụ sở công ty', tl: o.tl || '10' }; }
+  function ksbIsCoName(s) { return /khoáng\s*sản.*bình\s*dương|\bksb\b/i.test(String(s || '')); }
+  function coInfo(u) {
+    var o = u.info || {}, ld = orgOf(u, refDate()).leaders[0], ten = o.ten || u.name.replace(/\s*\(dữ liệu mẫu\)\s*$/, ''), isKsb = ksbIsCoName(ten);
+    return {
+      ten: ten,
+      dc: o.dc || (isKsb ? 'số 8 Nguyễn Thị Minh Khai, tổ 9, khu phố Hòa Lân 1, phường Thuận Giao, Thành phố Hồ Chí Minh.' : ''),
+      mst: o.mst || '',
+      dt: o.dt || (isKsb ? '0274 3822 602' : ''),
+      fax: o.fax || (isKsb ? '0274 3823 922' : ''),
+      dd: o.dd || (ld ? ld.e['Họ và tên'] : (isKsb ? 'Trần Đình Hà' : '')),
+      cv: o.cv || (ld ? ld.e['Chức vụ'] : (isKsb ? 'Tổng Giám đốc' : 'Giám đốc')),
+      nl: o.nl || (isKsb ? 'Văn phòng công ty, địa chỉ: số 8 đường Nguyễn Thị Minh Khai, tổ 9, khu phố Hòa Lân 1, phường Thuận Giao, Thành phố Hồ Chí Minh' : 'trụ sở công ty'),
+      tl: o.tl || '10'
+    };
+  }
   ACTS['hd-co'] = function () {
     var us = selUnits(), u = us[0]; if (!u) return;
-    function form(u) { var c = coInfo(u); return '<div class="form-grid">' + '<div class="field span2"><label for="ciTen">Tên công ty</label><input class="input" id="ciTen" value="' + esc(c.ten) + '"></div>' + '<div class="field span2"><label for="ciDc">Địa chỉ trụ sở</label><input class="input" id="ciDc" value="' + esc(c.dc) + '"></div>' + field('ciMst', 'Mã số thuế', c.mst) + field('ciDt', 'Điện thoại', c.dt) + field('ciDd', 'Người đại diện ký hợp đồng', c.dd) + field('ciCv', 'Chức vụ người đại diện', c.cv) + field('ciNl', 'Địa điểm làm việc ghi trên HĐ', c.nl) + field('ciTl', 'Ngày trả lương hằng tháng (chậm nhất)', c.tl, ' inputmode="numeric" maxlength="2"') + '</div>'; }
+    function form(u) { var c = coInfo(u); return '<div class="form-grid">' + '<div class="field span2"><label for="ciTen">Tên công ty</label><input class="input" id="ciTen" value="' + esc(c.ten) + '"></div>' + '<div class="field span2"><label for="ciDc">Địa chỉ trụ sở</label><input class="input" id="ciDc" value="' + esc(c.dc) + '"></div>' + field('ciMst', 'Mã số thuế', c.mst) + field('ciDt', 'Điện thoại', c.dt) + field('ciFax', 'Fax', c.fax) + field('ciDd', 'Người đại diện ký hợp đồng', c.dd) + field('ciCv', 'Chức vụ người đại diện', c.cv) + field('ciNl', 'Địa điểm làm việc ghi trên HĐ', c.nl) + field('ciTl', 'Ngày trả lương hằng tháng (chậm nhất)', c.tl, ' inputmode="numeric" maxlength="2"') + '</div>'; }
     var m = modal('Thông tin công ty trên hợp đồng', 'Điền một lần, dùng cho mọi văn bản hợp đồng tải từ phần mềm', (us.length > 1 ? '<div class="field" style="max-width:340px"><label for="ciU">Công ty</label><select class="input" id="ciU">' + us.map(function (x) { return opt(x.id, shortUnit(x.name), u.id); }).join('') + '</select></div>' : '') + '<div id="ciB">' + form(u) + '</div><div class="link-row" style="justify-content:flex-end"><button class="btn" data-close>Hủy</button><button class="btn btn-primary" id="ciOk">Lưu</button></div>');
     var su = $('#ciU', m); if (su) su.addEventListener('change', function () { u = unitById(su.value); $('#ciB', m).innerHTML = form(u); });
-    $('#ciOk', m).addEventListener('click', function () { var tl = $('#ciTl', m).value.trim(); if (tl && !(+tl >= 1 && +tl <= 31)) { $('#ciTl', m).classList.add('bad'); toast('Ngày trả lương từ 1 đến 31', 'err'); return; } u.info = { ten: $('#ciTen', m).value.trim(), dc: $('#ciDc', m).value.trim(), mst: $('#ciMst', m).value.trim(), dt: $('#ciDt', m).value.trim(), dd: $('#ciDd', m).value.trim(), cv: $('#ciCv', m).value.trim(), nl: $('#ciNl', m).value.trim(), tl: tl || '10' }; saveUnits(); log('Lưu thông tin công ty trên hợp đồng: ' + u.name); m.close(); toast('Đã lưu thông tin ' + shortUnit(u.name), 'ok'); });
+    $('#ciOk', m).addEventListener('click', function () { var tl = $('#ciTl', m).value.trim(); if (tl && !(+tl >= 1 && +tl <= 31)) { $('#ciTl', m).classList.add('bad'); toast('Ngày trả lương từ 1 đến 31', 'err'); return; } u.info = { ten: $('#ciTen', m).value.trim(), dc: $('#ciDc', m).value.trim(), mst: $('#ciMst', m).value.trim(), dt: $('#ciDt', m).value.trim(), fax: ($('#ciFax', m) ? $('#ciFax', m).value.trim() : ''), dd: $('#ciDd', m).value.trim(), cv: $('#ciCv', m).value.trim(), nl: $('#ciNl', m).value.trim(), tl: tl || '10' }; saveUnits(); log('Lưu thông tin công ty trên hợp đồng: ' + u.name); m.close(); toast('Đã lưu thông tin ' + shortUnit(u.name), 'ok'); });
   };
 
   /* ---------- Văn bản hợp đồng .docx (mẫu tham khảo – đơn vị rà soát trước khi ký) ---------- */
   function xe(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function wr(t, o) { o = o || {}; return '<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>' + (o.b ? '<w:b/>' : '') + (o.i ? '<w:i/>' : '') + '<w:sz w:val="' + (o.sz || 26) + '"/></w:rPr><w:t xml:space="preserve">' + xe(t) + '</w:t></w:r>'; }
-  function wp(parts, o) { o = o || {}; if (typeof parts === 'string') parts = [[parts, o]]; return '<w:p><w:pPr><w:spacing w:before="' + (o.bf || 0) + '" w:after="' + (o.af == null ? 80 : o.af) + '" w:line="300" w:lineRule="auto"/>' + (o.ind ? '<w:ind w:firstLine="' + o.ind + '"/>' : '') + (o.c ? '<w:jc w:val="center"/>' : '<w:jc w:val="both"/>') + '</w:pPr>' + parts.map(function (x) { return wr(x[0], x[1] || {}); }).join('') + '</w:p>'; }
+  function wr(t, o) { o = o || {}; return '<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>' + (o.b ? '<w:b/>' : '') + (o.i ? '<w:i/>' : '') + (o.u ? '<w:u w:val="single"/>' : '') + (o.color ? '<w:color w:val="' + o.color + '"/>' : '') + '<w:sz w:val="' + (o.sz || 26) + '"/><w:szCs w:val="' + (o.sz || 26) + '"/></w:rPr><w:t xml:space="preserve">' + xe(t) + '</w:t></w:r>'; }
+  function wp(parts, o) { o = o || {}; if (typeof parts === 'string') parts = [[parts, o]]; return '<w:p><w:pPr><w:spacing w:before="' + (o.bf || 0) + '" w:after="' + (o.af == null ? 80 : o.af) + '" w:line="' + (o.line || 300) + '" w:lineRule="auto"/>' + (o.ind ? '<w:ind w:firstLine="' + o.ind + '"/>' : '') + (o.al ? '<w:jc w:val="' + o.al + '"/>' : o.c ? '<w:jc w:val="center"/>' : '<w:jc w:val="both"/>') + '</w:pPr>' + parts.map(function (x) { return wr(x[0], x[1] || {}); }).join('') + '</w:p>'; }
   function wkv(k, v) { return wp([[k + ': ', {}], [v || '……………………………………', { b: !!v }]]); }
-  function wsign(l, r) { var cell = function (t) { return '<w:tc><w:tcPr><w:tcW w:w="4500" w:type="dxa"/></w:tcPr>' + wp([[t[0], { b: 1 }]], { c: 1, af: 0 }) + wp([[t[1], { i: 1 }]], { c: 1, af: 1200 }) + wp([[t[2], { b: 1 }]], { c: 1 }) + '</w:tc>'; }; return '<w:tbl><w:tblPr><w:tblW w:w="9000" w:type="dxa"/><w:jc w:val="center"/></w:tblPr><w:tblGrid><w:gridCol w:w="4500"/><w:gridCol w:w="4500"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr>' + cell(l) + cell(r) + '</w:tr></w:tbl>'; }
+  function wsign(l, r, ksb) {
+    var cell = function (t) {
+      if (ksb) return '<w:tc><w:tcPr><w:tcW w:w="4535" w:type="dxa"/></w:tcPr>' + wp([[t[0], { b: 1 }]], { c: 1, bf: 160, af: 1100 }) + (t[2] ? wp([[t[2], { b: 1 }]], { c: 1, af: 0 }) : '<w:p/>') + '</w:tc>';
+      return '<w:tc><w:tcPr><w:tcW w:w="4500" w:type="dxa"/></w:tcPr>' + wp([[t[0], { b: 1 }]], { c: 1, af: 0 }) + wp([[t[1], { i: 1 }]], { c: 1, af: 1200 }) + wp([[t[2], { b: 1 }]], { c: 1 }) + '</w:tc>';
+    };
+    var w0 = ksb ? 9070 : 9000, cw = ksb ? 4535 : 4500;
+    return '<w:tbl><w:tblPr><w:tblW w:w="' + w0 + '" w:type="dxa"/><w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders><w:jc w:val="center"/></w:tblPr><w:tblGrid><w:gridCol w:w="' + cw + '"/><w:gridCol w:w="' + cw + '"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr>' + cell(l) + cell(r) + '</w:tr></w:tbl>';
+  }
   function docxBlob(bodyXml) { var _land = DOCX_LAND; DOCX_LAND = false; /* 1.0.7 */
     var enc = function (s) { return fflate.strToU8(s); };
-    // 19/11/2026: ảnh trong văn bản + logo đầu trang (tplDocx gom vào DOCX_MEDIA / DOCX_HDR)
-    var MD = DOCX_MEDIA || [], HD = DOCX_HDR || ''; DOCX_MEDIA = []; DOCX_HDR = '';
+    // 19/11/2026: ảnh trong văn bản + logo đầu trang (tplDocx gom vào DOCX_MEDIA / DOCX_HDR / DOCX_HDR_FIRST / DOCX_HDR_DEF / DOCX_FTR_FIRST)
+    var MD = DOCX_MEDIA || [], HD = DOCX_HDR || '', HDF = DOCX_HDR_FIRST || '', HDD = DOCX_HDR_DEF || '', FTF = DOCX_FTR_FIRST || '';
+    DOCX_MEDIA = []; DOCX_HDR = ''; DOCX_HDR_FIRST = ''; DOCX_HDR_DEF = ''; DOCX_FTR_FIRST = '';
     var NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
     var REL = function (L) { return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + L.join('') + '</Relationships>'; }, IMGT = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/image';
-    var dRel = MD.filter(function (x) { return !x.hdr; }).map(function (x) { return '<Relationship Id="' + x.id + '" Type="' + IMGT + '" Target="media/' + x.f + '"/>'; }), hRel = MD.filter(function (x) { return x.hdr; }).map(function (x) { return '<Relationship Id="' + x.id + '" Type="' + IMGT + '" Target="media/' + x.f + '"/>'; });
-    if (HD) dRel.push('<Relationship Id="rIdHdr1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>');
+    var dRel = MD.filter(function (x) { return !x.hdr && !x.hdrFirst; }).map(function (x) { return '<Relationship Id="' + x.id + '" Type="' + IMGT + '" Target="media/' + x.f + '"/>'; });
+    var hRel = MD.filter(function (x) { return x.hdr; }).map(function (x) { return '<Relationship Id="' + x.id + '" Type="' + IMGT + '" Target="media/' + x.f + '"/>'; });
+    var hfRel = MD.filter(function (x) { return x.hdrFirst; }).map(function (x) { return '<Relationship Id="' + x.id + '" Type="' + IMGT + '" Target="media/' + x.f + '"/>'; });
+    var ovr = '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>';
+    var sectRefs = '';
+    if (HDF || HDD || FTF) {
+      if (HDF) { dRel.push('<Relationship Id="rIdHdrFirst" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>'); ovr += '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>'; sectRefs += '<w:headerReference w:type="first" r:id="rIdHdrFirst"/>'; }
+      if (HDD) { dRel.push('<Relationship Id="rIdHdrDef" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header2.xml"/>'); ovr += '<Override PartName="/word/header2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>'; sectRefs += '<w:headerReference w:type="default" r:id="rIdHdrDef"/>'; }
+      if (FTF) { dRel.push('<Relationship Id="rIdFtrFirst" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>'); ovr += '<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>'; sectRefs += '<w:footerReference w:type="first" r:id="rIdFtrFirst"/>'; }
+    } else if (HD) {
+      dRel.push('<Relationship Id="rIdHdr1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>');
+      ovr += '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>';
+      sectRefs += '<w:headerReference w:type="default" r:id="rIdHdr1"/>';
+    }
+    var titlePg = (HDF || HDD || FTF) ? '<w:titlePg/>' : '';
     var files = {
-      '[Content_Types].xml': enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' + (HD ? '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>' : '') + '</Types>'),
+      '[Content_Types].xml': enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/>' + ovr + '</Types>'),
       '_rels/.rels': enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'),
       'word/_rels/document.xml.rels': enc(REL(dRel)),
-      'word/document.xml': enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ' + NS + '><w:body>' + bodyXml + '<w:sectPr>' + (HD ? '<w:headerReference w:type="default" r:id="rIdHdr1"/>' : '') + '' + (_land ? '<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"' : '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1701"') + ' w:header="567" w:footer="709" w:gutter="0"/></w:sectPr></w:body></w:document>')
+      'word/document.xml': enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ' + NS + '><w:body>' + bodyXml + '<w:sectPr>' + sectRefs + (_land ? '<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"' : '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1701"') + ' w:header="454" w:footer="454" w:gutter="0"/>' + titlePg + '</w:sectPr></w:body></w:document>')
     };
-    if (HD) { files['word/header1.xml'] = enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ' + NS + '>' + HD + '</w:hdr>'); files['word/_rels/header1.xml.rels'] = enc(REL(hRel)); }
+    if (HDF) { files['word/header1.xml'] = enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ' + NS + '>' + HDF + '</w:hdr>'); if (hfRel.length) files['word/_rels/header1.xml.rels'] = enc(REL(hfRel)); }
+    else if (HD) { files['word/header1.xml'] = enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ' + NS + '>' + HD + '</w:hdr>'); files['word/_rels/header1.xml.rels'] = enc(REL(hRel)); }
+    if (HDD) { files['word/header2.xml'] = enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ' + NS + '>' + HDD + '</w:hdr>'); }
+    if (FTF) { files['word/footer1.xml'] = enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ' + NS + '>' + FTF + '</w:ftr>'); }
     MD.forEach(function (x) { files['word/media/' + x.f] = x.bin; });
     return new Blob([fflate.zipSync(files)], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
   }
@@ -10941,12 +10991,12 @@ if (typeof module !== 'undefined') module.exports = XW;
      Mẫu = văn bản có trường trộn {{ten_truong}} + ký hiệu trình bày đầu dòng. Lưu trong cài đặt (S.settings.hdTpl), dùng chung cho các công ty
      (thông tin công ty lấy từ "Thông tin công ty trên hợp đồng" của từng công ty). Mặc định 2 mẫu gốc: HĐ lao động, HĐ thử việc. */
   var TPL_FIELDS = [
-    ['Công ty', [['ten_cong_ty', 'Tên công ty'], ['dia_chi_cong_ty', 'Địa chỉ trụ sở'], ['mst_cong_ty', 'Mã số thuế'], ['dien_thoai_cong_ty', 'Điện thoại'], ['nguoi_dai_dien', 'Người đại diện'], ['chuc_vu_dai_dien', 'Chức vụ người đại diện'], ['dia_diem_lam_viec', 'Địa điểm làm việc'], ['ngay_tra_luong', 'Ngày trả lương hằng tháng']]],
-    ['Người lao động', [['ho_ten', 'Họ và tên'], ['ong_ba', 'Ông/Bà (theo giới tính)'], ['ong_ba_thuong', 'ông/bà (giữa câu)'], ['ma_nv', 'Mã NV'], ['gioi_tinh', 'Giới tính'], ['ngay_sinh', 'Ngày sinh'], ['cccd', 'Số CCCD'], ['ngay_cap_cccd', 'Ngày cấp CCCD'], ['noi_cu_tru', 'Địa chỉ thường trú'], ['cho_o', 'Chỗ ở hiện tại (trống thì lấy địa chỉ thường trú)'], ['sdt', 'Điện thoại'], ['email', 'Email'], ['trinh_do', 'Trình độ'], ['ngan_hang', 'Ngân hàng'], ['so_tai_khoan', 'Số tài khoản']]],
-    ['Hợp đồng', [['so_hd', 'Số hợp đồng'], ['loai_hd', 'Loại hợp đồng'], ['ngay_ky_chu', 'Ngày ký (ngày … tháng … năm …)'], ['ngay_ky', 'Ngày ký dd/mm/yyyy'], ['ngay_hieu_luc_chu', 'Ngày hiệu lực (chữ)'], ['ngay_het_han_chu', 'Ngày hết hạn (chữ)'], ['thoi_han', 'Thời hạn (từ … đến … / không xác định)'], ['so_ngay', 'Số ngày (thử việc)'], ['chuc_danh', 'Chức danh'], ['phong_ban', 'Phòng ban'], ['muc_luong', 'Mức lương (… đồng)'], ['phu_cap_khac', 'Phụ cấp, khoản bổ sung khác (theo HĐ)'], ['phu_cap_chuc_vu', 'Phụ cấp chức vụ (trống nếu 0)'], ['luong_hieu_suat', 'Lương hiệu suất mục tiêu (trống nếu 0)'], ['tong_thu_nhap', 'Tổng thu nhập thỏa thuận = lương cơ bản + phụ cấp + lương hiệu suất (trống nếu chỉ có lương cơ bản)'], ['gio_lam_viec', 'Thời giờ làm việc']]]
+    ['Công ty', [['ten_cong_ty', 'Tên công ty'], ['ten_cong_ty_hoa', 'Tên công ty (IN HOA)'], ['dia_chi_cong_ty', 'Địa chỉ trụ sở'], ['mst_cong_ty', 'Mã số thuế'], ['dien_thoai_cong_ty', 'Điện thoại'], ['fax_cong_ty', 'Fax công ty'], ['nguoi_dai_dien', 'Người đại diện'], ['chuc_vu_dai_dien', 'Chức vụ người đại diện'], ['dia_diem_lam_viec', 'Địa điểm làm việc'], ['dia_diem_lam_viec_xn', 'Địa điểm làm việc (Xí nghiệp)'], ['dia_diem_lam_viec_pl', 'Địa điểm làm việc (Phụ lục)'], ['nguoi_dieu_hanh', 'Người điều hành trực tiếp'], ['ngay_tra_luong', 'Ngày trả lương hằng tháng']]],
+    ['Người lao động', [['ho_ten', 'Họ và tên'], ['ong_ba', 'Ông/Bà (theo giới tính)'], ['ong_ba_thuong', 'ông/bà (giữa câu)'], ['ma_nv', 'Mã NV'], ['gioi_tinh', 'Giới tính'], ['ngay_sinh', 'Ngày sinh'], ['cccd', 'Số CCCD'], ['ngay_cap_cccd', 'Ngày cấp CCCD'], ['noi_cap_cccd', 'Nơi cấp CCCD'], ['noi_cu_tru', 'Địa chỉ thường trú'], ['cho_o', 'Chỗ ở hiện tại (trống thì lấy địa chỉ thường trú)'], ['sdt', 'Điện thoại'], ['email', 'Email'], ['trinh_do', 'Trình độ'], ['trinh_do_hoc_van', 'Trình độ học vấn (cao nhất)'], ['ngan_hang', 'Ngân hàng'], ['so_tai_khoan', 'Số tài khoản']]],
+    ['Hợp đồng', [['so_hd', 'Số hợp đồng'], ['loai_hd', 'Loại hợp đồng'], ['ngay_ky_chu', 'Ngày ký (ngày … tháng … năm …)'], ['ngay_ky', 'Ngày ký dd/mm/yyyy'], ['ngay_ky_hd', 'Ngày ký HĐ gốc dd/mm/yyyy'], ['ngay_hieu_luc_chu', 'Ngày hiệu lực (chữ)'], ['ngay_het_han_chu', 'Ngày hết hạn (chữ)'], ['thoi_han', 'Thời hạn (từ … đến … / không xác định)'], ['so_ngay', 'Số ngày (thử việc)'], ['chuc_danh', 'Chức danh'], ['phong_ban', 'Phòng ban'], ['muc_luong', 'Mức lương (… đồng)'], ['phu_cap_khac', 'Phụ cấp, khoản bổ sung khác (theo HĐ)'], ['phu_cap_chuc_vu', 'Phụ cấp chức vụ (trống nếu 0)'], ['luong_hieu_suat', 'Lương hiệu suất mục tiêu (trống nếu 0)'], ['tong_thu_nhap', 'Tổng thu nhập thỏa thuận = lương cơ bản + phụ cấp + lương hiệu suất (trống nếu chỉ có lương cơ bản)'], ['gio_lam_viec', 'Thời giờ làm việc']]]
   ];
   var TPL_KEYS = {}; TPL_FIELDS.forEach(function (g) { g[1].forEach(function (f) { TPL_KEYS[f[0]] = f[1]; }); });
-  var TPL_LD = ['^ CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM', '^ Độc lập – Tự do – Hạnh phúc', '---', '', '# HỢP ĐỒNG LAO ĐỘNG', '~ Số: {{so_hd}}', '',
+  var TPL_LD_GEN = ['^ CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM', '^ Độc lập – Tự do – Hạnh phúc', '---', '', '# HỢP ĐỒNG LAO ĐỘNG', '~ Số: {{so_hd}}', '',
     '_ Căn cứ Bộ luật Lao động số 45/2019/QH14 ngày 20/11/2019;', '_ Căn cứ Nghị định số 145/2020/NĐ-CP ngày 14/12/2020 của Chính phủ quy định chi tiết và hướng dẫn thi hành một số điều của Bộ luật Lao động về điều kiện lao động và quan hệ lao động;', '_ Căn cứ nhu cầu và năng lực của hai bên,', '',
     'Hôm nay, {{ngay_ky_chu}}, tại {{dia_chi_cong_ty}}, chúng tôi gồm:', '', '**BÊN A – NGƯỜI SỬ DỤNG LAO ĐỘNG: {{ten_cong_ty}}**', 'Địa chỉ: {{dia_chi_cong_ty}}', 'Mã số thuế: {{mst_cong_ty}}', 'Điện thoại: {{dien_thoai_cong_ty}}', 'Người đại diện: **{{nguoi_dai_dien}}**    Chức vụ: {{chuc_vu_dai_dien}}', '',
     '**BÊN B – NGƯỜI LAO ĐỘNG: {{ho_ten}}**', 'Giới tính: {{gioi_tinh}}    Ngày sinh: {{ngay_sinh}}    Quốc tịch: Việt Nam', 'Số CCCD: {{cccd}}    Ngày cấp: {{ngay_cap_cccd}}', 'Nơi cư trú: {{noi_cu_tru}}', 'Điện thoại: {{sdt}}', 'Trình độ: {{trinh_do}}', '',
@@ -10958,15 +11008,72 @@ if (typeof module !== 'undefined') module.exports = XW;
     '## Điều 5. Quyền và nghĩa vụ của Bên B', '1. Được trả lương đầy đủ, đúng hạn; được hưởng các chế độ theo quy định của pháp luật và quy chế của Bên A.', '2. Hoàn thành công việc được giao; chấp hành nội quy lao động, quy định an toàn, vệ sinh lao động; giữ bí mật thông tin, tài liệu của Bên A theo cam kết bảo mật.', '3. Bồi thường thiệt hại do vi phạm theo quy định của pháp luật và nội quy lao động.',
     '## Điều 6. Quyền và nghĩa vụ của Bên A', '1. Bảo đảm việc làm, điều kiện làm việc và thực hiện đầy đủ các cam kết trong hợp đồng này.', '2. Trả lương đầy đủ, đúng hạn; đóng bảo hiểm cho Bên B theo quy định.', '3. Điều hành, quản lý Bên B theo nội quy lao động và quy định của pháp luật.',
     '## Điều 7. Điều khoản thi hành', '1. Những vấn đề chưa ghi trong hợp đồng này thực hiện theo nội quy lao động, thỏa ước lao động tập thể (nếu có) và quy định của pháp luật lao động.', '2. Hợp đồng có hiệu lực từ {{ngay_hieu_luc_chu}}, lập thành 02 bản có giá trị như nhau, mỗi bên giữ 01 bản.', '', '[CHU_KY]'].join('\n');
-  // 11/11 12:27 anh: mẫu HĐLĐ riêng cho khối sản xuất, vận hành – làm theo ca đã xếp, nghỉ hằng tuần không cố định, lương theo giờ làm thực tế × đơn giá giờ
-  var TPL_LD_SX = TPL_LD.split('\n').map(function (x) {
-    if (x === '1. Thời giờ làm việc: {{gio_lam_viec}}.') return '1. Thời giờ làm việc: làm việc theo ca. Bên A xếp lịch ca làm việc {{ky_xep_ca}} và thông báo cho Bên B trước khi bắt đầu kỳ; các ca làm việc hiện hành: {{ca_lam_viec}}.';
-    if (/^2\. Nghỉ hằng năm, nghỉ lễ, tết/.test(x)) return '2. Ngày nghỉ hằng tuần không cố định, theo lịch xếp ca; mỗi tuần Bên B được nghỉ ít nhất 01 ngày (24 giờ liên tục). Giữa hai ca làm việc liên tiếp, Bên B được nghỉ ít nhất 12 giờ.' + '\u0001' + x.replace(/^2\./, '3.');
-    if (/^1\. Mức lương \(lương cơ bản/.test(x)) return '1. Mức lương (lương cơ bản – căn cứ đóng bảo hiểm xã hội): {{muc_luong}}/tháng, tương ứng {{gio_cong_chuan}} giờ làm việc tiêu chuẩn/tháng.';
-    if (/^4\. Hình thức trả lương:/.test(x)) return '4. Hình thức trả lương: trả theo thời gian làm việc thực tế. Tiền lương tháng = số giờ làm việc thực tế trong tháng (theo lịch xếp ca và dữ liệu chấm công) × đơn giá giờ; đơn giá giờ = (mức lương + phụ cấp lương cố định) ÷ {{gio_cong_chuan}} giờ. Giờ làm việc trong tháng vượt giờ tiêu chuẩn tháng của bộ phận được trả lương làm thêm giờ ít nhất bằng 150%; làm vào ngày lễ, tết ít nhất 300%; làm việc ban đêm (từ 22 giờ đến 6 giờ) được trả thêm ít nhất 30% (Điều 98 Bộ luật Lao động). Lương chuyển khoản vào tài khoản của Bên B tại {{ngan_hang}}; trả hằng tháng, chậm nhất vào ngày {{ngay_tra_luong}} của tháng kế tiếp.';
-    if (/mức hưởng tính theo ngày công thực tế\.$/.test(x)) return x.replace(/mức hưởng tính theo ngày công thực tế\.$/, 'mức hưởng tính theo số ca, giờ làm thực tế.');
-    return x;
-  }).join('\n').split('\u0001').join('\n');
+  // Mẫu HĐLĐ chính thức KSB – Khối Văn phòng công ty (VPCT)
+  var TPL_LD = [
+    '[KSB_HEAD]',
+    '[ROW2]Số: {{so_hd}}||_ Thuận Giao, {{ngay_ky_chu}}',
+    '',
+    '# HỢP ĐỒNG LAO ĐỘNG',
+    '',
+    'Chúng tôi, một bên là: **{{ten_cong_ty_hoa}}**',
+    'Địa chỉ: {{dia_chi_cong_ty}}',
+    'Điện thoại: {{dien_thoai_cong_ty}}                     Fax: {{fax_cong_ty}}',
+    'Người đại diện: Ông **{{nguoi_dai_dien}}**      Quốc tịch: Việt Nam',
+    'Chức vụ: {{chuc_vu_dai_dien}} – Người đại diện theo pháp luật của Công ty',
+    'Và một bên là {{ong_ba_thuong}}: **{{ho_ten}}**    -    sinh ngày: {{ngay_sinh}}',
+    'Trình độ học vấn: {{trinh_do_hoc_van}}',
+    'Giới tính: {{gioi_tinh}}',
+    'Số CCCD: {{cccd}}, ngày cấp: {{ngay_cap_cccd}}, nơi cấp: {{noi_cap_cccd}}',
+    'Địa chỉ cư trú: {{cho_o}}',
+    'Số điện thoại: {{sdt}}',
+    'Hai bên thỏa thuận ký kết hợp đồng lao động và cam kết thực hiện đúng những điều khoản sau đây:',
+    '',
+    '## Điều 1. Công việc và địa điểm làm việc',
+    '- Chức danh công việc: {{chuc_danh}}',
+    '- Địa điểm làm việc: Văn phòng công ty, địa chỉ: số 8 đường Nguyễn Thị Minh Khai, tổ 9, khu phố Hòa Lân 1, phường Thuận Giao, Thành phố Hồ Chí Minh.',
+    '## Điều 2. Thời hạn của hợp đồng',
+    'Loại hợp đồng lao động: {{loai_hd}}, {{thoi_han}}.',
+    '## Điều 3. Chế độ làm việc',
+    '- Thời gian làm việc: 08 giờ/ngày, 40 giờ/1 tuần.',
+    '- Từ thứ Hai đến thứ Sáu.',
+    '- Nghỉ hằng tuần: thứ Bảy và Chủ Nhật.',
+    '## Điều 4. Nghĩa vụ và quyền lợi của người lao động',
+    '**1. Quyền lợi:**',
+    '- Mức lương chính: {{muc_luong}}.',
+    '- Tiền theo hiệu quả/ mức độ hoàn thành công việc hàng tháng, các khoản hỗ trợ khác: thực hiện theo quy định của Công ty.',
+    '- Tiền thưởng khác: Thực hiện theo quy định của Công ty.',
+    '- Hình thức trả lương: được trả 1 lần/tháng bằng tiền mặt hoặc chuyển khoản.',
+    '- Chế độ nâng lương: Theo quy chế của công ty.',
+    '- Chế độ nghỉ ngơi (nghỉ hàng tuần, phép năm, lễ tết…): Theo quy định của Bộ Luật lao động, Thỏa ước tập thể, Nội quy lao động của công ty.',
+    '- Bảo hiểm xã hội, bảo hiểm y tế và bảo hiểm thất nghiệp: Được tham gia theo quy định của pháp luật hiện hành.',
+    '- Được cấp phát những dụng cụ làm việc, bảo hộ lao động phù hợp với công việc được giao.',
+    '- Có quyền đề xuất, khiếu nại, thay đổi, tạm hoãn, chấm dứt hợp đồng lao động theo quy định của pháp luật Lao động hiện hành.',
+    '- Được đào tạo, bồi dưỡng, nâng cao trình độ kỹ năng nghề khi công ty có nhu cầu.',
+    '**2. Nghĩa vụ:**',
+    '- Trong công việc chịu sự điều hành trực tiếp của {{nguoi_dieu_hanh}}, hoàn thành công việc đã được phân công, chấp hành nghiêm túc các nội quy, quy định của công ty, kỷ luật lao động, an toàn vệ sinh lao động và các quy định trong Thỏa ước lao động tập thể.',
+    '- Có trách nhiệm bảo quản những vật tư, trang thiết bị được giao sử dụng tránh hư hỏng mất mát. Nếu xảy ra hư hỏng, mất mát do thiếu trách nhiệm phải bồi thường tùy theo mức độ thiệt hại.',
+    '- Đảm bảo bí mật thông tin của công ty theo quy định, không cung cấp thông tin cho các cá nhân, tổ chức khác khi chưa nhận được sự cho phép của lãnh đạo công ty.',
+    '## Điều 5. Nghĩa vụ và quyền hạn của người sử dụng lao động',
+    '**1. Nghĩa vụ:**',
+    '- Thực hiện đầy đủ những điều kiện lao động cần thiết đã cam kết trong hợp đồng lao động để người lao động làm việc đạt hiệu quả. Bảo đảm việc làm cho người lao động theo hợp đồng đã ký.',
+    '- Thanh toán đầy đủ các chế độ và quyền lợi của người lao động đã cam kết trong hợp đồng lao động.',
+    '**2. Quyền hạn:**',
+    'Có quyền điều chuyển tạm thời người lao động, tạm ngừng việc, thay đổi, tạm hoãn, chấm dứt hợp đồng lao động và áp dụng các biện pháp kỷ luật theo quy định của Pháp luật Lao động và Thỏa ước lao động tập thể, Nội quy lao động của công ty.',
+    '## Điều 6. Điều khoản thi hành',
+    '- Trong quá trình thực hiện hợp đồng lao động, nếu bên nào có yêu cầu thay đổi nội dung hợp đồng thì phải báo cho bên kia biết trước ít nhất ba ngày. Việc thay đổi nội dung hợp đồng lao động được tiến hành bằng cách sửa đổi, bổ sung hợp đồng lao động đã giao kết, được thể hiện bằng hình thức hai bên ký kết phụ lục hợp đồng lao động, phụ lục hợp đồng được ký là một phần không thể tách rời của hợp đồng này hoặc giao kết hợp đồng lao động mới. Trường hợp hai bên không thỏa thuận được việc sửa đổi, bổ sung hoặc giao kết hợp đồng lao động mới thì tiếp tục thực hiện hợp đồng lao động đã giao kết hoặc chấm dứt theo quy định tại khoản 3 Điều 34 của Bộ luật Lao động hiện hành.',
+    '- Những vấn đề về lao động không được ghi trong hợp đồng lao động này thì áp dụng theo Nội quy lao động, Thỏa ước lao động tập thể và các quy định khác của Công ty.',
+    '- Hợp đồng lao động này có hiệu lực từ ngày ký và được lập thành 02 bản có giá trị như nhau, người lao động giữ một bản, người sử dụng lao động giữ một bản.',
+    '',
+    '[CHU_KY]',
+    '[KSB_FOOT]'
+  ].join('\n');
+  // Mẫu HĐLĐ chính thức KSB – Khối Xí nghiệp (48 giờ/tuần, Thứ Hai đến Thứ Bảy, chịu sự điều hành của Giám đốc Xí nghiệp)
+  var TPL_LD_SX = TPL_LD
+    .replace('- Địa điểm làm việc: Văn phòng công ty, địa chỉ: số 8 đường Nguyễn Thị Minh Khai, tổ 9, khu phố Hòa Lân 1, phường Thuận Giao, Thành phố Hồ Chí Minh.', '- Địa điểm làm việc: {{dia_diem_lam_viec_xn}}.')
+    .replace('- Thời gian làm việc: 08 giờ/ngày, 40 giờ/1 tuần.', '- Thời gian làm việc: 08 giờ/ngày, 48 giờ/1 tuần.')
+    .replace('- Từ thứ Hai đến thứ Sáu.', '- Từ thứ Hai đến thứ Bảy.')
+    .replace('- Nghỉ hằng tuần: thứ Bảy và Chủ Nhật.', '- Nghỉ hàng tuần: Chủ Nhật.')
+    .replace('chịu sự điều hành trực tiếp của {{nguoi_dieu_hanh}},', 'chịu sự điều hành trực tiếp của Giám đốc Xí nghiệp,');
   var TPL_TV = ['^ CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM', '^ Độc lập – Tự do – Hạnh phúc', '---', '', '# HỢP ĐỒNG THỬ VIỆC', '~ Số: {{so_hd}}', '',
     '_ Căn cứ Bộ luật Lao động số 45/2019/QH14 ngày 20/11/2019;', '_ Căn cứ Nghị định số 145/2020/NĐ-CP ngày 14/12/2020 của Chính phủ quy định chi tiết và hướng dẫn thi hành một số điều của Bộ luật Lao động về điều kiện lao động và quan hệ lao động;', '_ Căn cứ nhu cầu và năng lực của hai bên,', '',
     'Hôm nay, {{ngay_ky_chu}}, tại {{dia_chi_cong_ty}}, chúng tôi gồm:', '', '**BÊN A – NGƯỜI SỬ DỤNG LAO ĐỘNG: {{ten_cong_ty}}**', 'Địa chỉ: {{dia_chi_cong_ty}}', 'Mã số thuế: {{mst_cong_ty}}', 'Điện thoại: {{dien_thoai_cong_ty}}', 'Người đại diện: **{{nguoi_dai_dien}}**    Chức vụ: {{chuc_vu_dai_dien}}', '',
@@ -10980,7 +11087,7 @@ if (typeof module !== 'undefined') module.exports = XW;
     '## Điều 6. Quyền và nghĩa vụ của Bên A', '1. Bảo đảm điều kiện làm việc và thực hiện đầy đủ các cam kết trong hợp đồng này.', '2. Trả lương đầy đủ, đúng hạn.', '3. Điều hành, quản lý Bên B theo nội quy lao động và quy định của pháp luật.',
     '## Điều 7. Điều khoản thi hành', 'Hợp đồng có hiệu lực từ {{ngay_hieu_luc_chu}}, lập thành 02 bản có giá trị như nhau, mỗi bên giữ 01 bản.', '', '[CHU_KY]'].join('\n');
   /* 0.3.2 (09/11/2026): mẫu HĐLĐ bán thời gian (dựng từ mẫu HĐLĐ gốc) + mẫu Hợp đồng cộng tác viên (dịch vụ, Bộ luật Dân sự 2015) */
-  var TPL_PT = TPL_LD.replace('# HỢP ĐỒNG LAO ĐỘNG', '# HỢP ĐỒNG LAO ĐỘNG\n~ (Làm việc bán thời gian)')
+  var TPL_PT = TPL_LD_GEN.replace('# HỢP ĐỒNG LAO ĐỘNG', '# HỢP ĐỒNG LAO ĐỘNG\n~ (Làm việc bán thời gian)')
     .replace('Hai bên thỏa thuận ký kết hợp đồng lao động và cam kết', 'Hai bên thỏa thuận ký kết hợp đồng lao động làm việc bán thời gian và cam kết')
     .replace('1. Thời giờ làm việc: {{gio_lam_viec}}.', '1. Bên B làm việc bán thời gian theo Điều 32 Bộ luật Lao động. Thời giờ làm việc: {{gio_lam_viec}} (ghi rõ số giờ mỗi ngày, số ngày mỗi tuần hoặc lịch làm việc).')
     .replace('1. Mức lương (lương cơ bản – căn cứ đóng bảo hiểm xã hội): {{muc_luong}}/tháng.', '1. Mức lương (lương cơ bản – căn cứ đóng bảo hiểm xã hội): {{muc_luong}}/tháng, tương ứng với thời giờ làm việc tại Điều 2 (hoặc theo đơn giá giờ hai bên thỏa thuận). Giờ làm vượt lịch đã thỏa thuận theo yêu cầu của Bên A được trả lương làm thêm giờ theo Điều 98 Bộ luật Lao động.')
@@ -10998,31 +11105,75 @@ if (typeof module !== 'undefined') module.exports = XW;
     '## Điều 6. Chấm dứt hợp đồng', 'Mỗi bên có quyền chấm dứt hợp đồng trước thời hạn khi báo trước cho bên kia ít nhất 05 ngày làm việc; Bên A thanh toán phần công việc Bên B đã hoàn thành đến thời điểm chấm dứt.',
     '## Điều 7. Điều khoản thi hành', '1. Tranh chấp phát sinh được giải quyết bằng thương lượng; không thương lượng được thì một bên có quyền yêu cầu Tòa án có thẩm quyền giải quyết.', '2. Hợp đồng có hiệu lực từ {{ngay_hieu_luc_chu}}, lập thành 02 bản có giá trị như nhau, mỗi bên giữ 01 bản.', '', '[CHU_KY]'].join('\n');
   var TPL_NEW_V = 7; // 7 (1.0.6, 27/11/2026): thêm 2 mẫu gốc Phụ lục hợp đồng; // 6 (12/11 góp ý): Điều 3 mẫu gốc có dòng {{phu_cap_khac}} – các khoản phụ cấp theo Cơ cấu nhân sự ghi trên HĐ; // 5 (11/11 anh): thêm mẫu HĐLĐ khối sản xuất, vận hành; // 4 (10/11 anh): Điều 3 mẫu gốc HĐLĐ có Tổng thu nhập, phụ cấp chức vụ, lương hiệu suất mục tiêu và mục riêng phúc lợi (TT 10/2020 Điều 3.5) → mẫu gốc chưa sửa tự cập nhật // 3 (09/11 13:18 anh): đổi chữ "không trọn thời gian" → "bán thời gian" trong mẫu gốc, tên loại HĐ // tăng khi thêm mẫu gốc mới → máy đã lưu mẫu từ trước tự có thêm mẫu (không đè mẫu anh đã sửa)
+  var KSB_TPL_V = 1; // 1: cập nhật 3 mẫu chuẩn KSB (HĐLĐ VP, HĐLĐ Xí nghiệp, Phụ lục tăng lương) cho các mẫu gốc chưa chỉnh tay
   function signLbl(tp) { return tp && (tp.id === 'goc-ctv' || /cộng tác viên/i.test(tp.ten || '')) ? [['BÊN B – CỘNG TÁC VIÊN', '(Ký, ghi rõ họ tên)'], ['BÊN A – BÊN THUÊ DỊCH VỤ', '(Ký, đóng dấu, ghi rõ họ tên)']] : [['NGƯỜI LAO ĐỘNG', '(Ký, ghi rõ họ tên)'], ['NGƯỜI SỬ DỤNG LAO ĐỘNG', '(Ký, đóng dấu, ghi rõ họ tên)']]; }
   function tplDefaults() { return [
-    { id: 'goc-ld', ten: 'HĐLĐ – khối văn phòng (mẫu gốc)', khoi: 'vp', loai: ['HĐLĐ xác định thời hạn 12 tháng', 'HĐLĐ xác định thời hạn 24 tháng', 'HĐLĐ xác định thời hạn 36 tháng', 'HĐLĐ không xác định thời hạn'], nd: TPL_LD, at: '', goc: 1 },
-    { id: 'goc-ld-sx', ten: 'HĐLĐ – khối sản xuất, vận hành (mẫu gốc)', khoi: 'sx', loai: ['HĐLĐ xác định thời hạn 12 tháng', 'HĐLĐ xác định thời hạn 24 tháng', 'HĐLĐ xác định thời hạn 36 tháng', 'HĐLĐ không xác định thời hạn'], nd: TPL_LD_SX, at: '', goc: 1 },
+    { id: 'goc-ld', ten: 'HĐLĐ – Khối Văn phòng (mẫu KSB)', khoi: 'vp', loai: ['HĐLĐ xác định thời hạn 12 tháng', 'HĐLĐ xác định thời hạn 24 tháng', 'HĐLĐ xác định thời hạn 36 tháng', 'HĐLĐ không xác định thời hạn'], nd: TPL_LD, at: '', goc: 1 },
+    { id: 'goc-ld-sx', ten: 'HĐLĐ – Khối Xí nghiệp (mẫu KSB)', khoi: 'sx', loai: ['HĐLĐ xác định thời hạn 12 tháng', 'HĐLĐ xác định thời hạn 24 tháng', 'HĐLĐ xác định thời hạn 36 tháng', 'HĐLĐ không xác định thời hạn'], nd: TPL_LD_SX, at: '', goc: 1 },
     { id: 'goc-tv', ten: 'Hợp đồng thử việc (mẫu gốc)', loai: ['Hợp đồng thử việc'], nd: TPL_TV, at: '', goc: 1 },
     { id: 'goc-pt', ten: 'HĐLĐ bán thời gian (mẫu gốc)', loai: [HD_PT_F, HD_PT_I], nd: TPL_PT, at: '', goc: 1 },
     { id: 'goc-ctv', ten: 'Hợp đồng cộng tác viên (mẫu gốc)', loai: [HD_CTV], nd: TPL_CTV, at: '', goc: 1 }].concat(plTplDefaults()); } // 1.0.6: + 2 mẫu phụ lục
   function tpls() {
-    if (!S.settings.hdTpl || !S.settings.hdTpl.length) { S.settings.hdTpl = tplDefaults(); S.settings.tplV = TPL_NEW_V; }
-    else if ((S.settings.tplV || 1) < TPL_NEW_V) { var have = {}; S.settings.hdTpl.forEach(function (t) { have[t.id] = 1; }); tplDefaults().forEach(function (t) { if (!have[t.id] && (t.id === 'goc-pt' || t.id === 'goc-ctv' || t.id === 'goc-ld-sx' || t.id === 'goc-pl' || t.id === 'goc-pl-ctv')) S.settings.hdTpl.push(t); }); S.settings.hdTpl.forEach(function (t) { if (t.id === 'goc-ld') { t.khoi = t.khoi || 'vp'; if (t.ten === 'Hợp đồng lao động (mẫu gốc)') t.ten = 'HĐLĐ – khối văn phòng (mẫu gốc)'; } });
-      S.settings.hdTpl.forEach(function (t) { var fx = function (x) { return String(x || '').replace(/Không trọn thời gian/g, 'Bán thời gian').replace(/không trọn thời gian/g, 'bán thời gian'); }; if (t.id === 'goc-pt' && /không trọn/i.test(t.ten || '')) t.ten = 'HĐLĐ bán thời gian (mẫu gốc)'; t.loai = (t.loai || []).map(fx); if (t.nd) t.nd = fx(t.nd); if (t.html) t.html = fx(t.html); }); var D = {}; tplDefaults().forEach(function (t) { D[t.id] = t; }); S.settings.hdTpl.forEach(function (t) { if ((t.id === 'goc-ld' || t.id === 'goc-pt' || t.id === 'goc-ld-sx' || t.id === 'goc-tv') && !t.html && !t.at && D[t.id]) t.nd = D[t.id].nd; }); S.settings.tplV = TPL_NEW_V; saveSettings(); } // 0.3.2: thêm 2 mẫu mới cho máy đã lưu mẫu
+    if (!S.settings.hdTpl || !S.settings.hdTpl.length) { S.settings.hdTpl = tplDefaults(); S.settings.tplV = TPL_NEW_V; S.settings.ksbTplV = KSB_TPL_V; }
+    else if ((S.settings.tplV || 1) < TPL_NEW_V) { var have = {}; S.settings.hdTpl.forEach(function (t) { have[t.id] = 1; }); tplDefaults().forEach(function (t) { if (!have[t.id] && (t.id === 'goc-pt' || t.id === 'goc-ctv' || t.id === 'goc-ld-sx' || t.id === 'goc-pl' || t.id === 'goc-pl-ctv')) S.settings.hdTpl.push(t); }); S.settings.hdTpl.forEach(function (t) { if (t.id === 'goc-ld') { t.khoi = t.khoi || 'vp'; if (t.ten === 'Hợp đồng lao động (mẫu gốc)') t.ten = 'HĐLĐ – Khối Văn phòng (mẫu KSB)'; } });
+      S.settings.hdTpl.forEach(function (t) { var fx = function (x) { return String(x || '').replace(/Không trọn thời gian/g, 'Bán thời gian').replace(/không trọn thời gian/g, 'bán thời gian'); }; if (t.id === 'goc-pt' && /không trọn/i.test(t.ten || '')) t.ten = 'HĐLĐ bán thời gian (mẫu gốc)'; t.loai = (t.loai || []).map(fx); if (t.nd) t.nd = fx(t.nd); if (t.html) t.html = fx(t.html); }); var D = {}; tplDefaults().forEach(function (t) { D[t.id] = t; }); S.settings.hdTpl.forEach(function (t) { if ((t.id === 'goc-ld' || t.id === 'goc-pt' || t.id === 'goc-ld-sx' || t.id === 'goc-tv' || t.id === 'goc-pl') && !t.html && !t.at && D[t.id]) { t.nd = D[t.id].nd; t.ten = D[t.id].ten; } }); S.settings.tplV = TPL_NEW_V; S.settings.ksbTplV = KSB_TPL_V; saveSettings(); } // 0.3.2: thêm 2 mẫu mới cho máy đã lưu mẫu
+    if ((S.settings.ksbTplV || 0) < KSB_TPL_V) {
+      var DK = {}; tplDefaults().forEach(function (t) { DK[t.id] = t; });
+      S.settings.hdTpl.forEach(function (t) {
+        if ((t.id === 'goc-ld' || t.id === 'goc-ld-sx' || t.id === 'goc-pl') && !t.html && !t.at && DK[t.id]) {
+          t.nd = DK[t.id].nd;
+          t.ten = DK[t.id].ten;
+          if (DK[t.id].khoi) t.khoi = DK[t.id].khoi;
+        }
+      });
+      S.settings.ksbTplV = KSB_TPL_V;
+      if (typeof saveSettings === 'function') saveSettings();
+    }
     return S.settings.hdTpl;
   }
   function tplFor(t) { return tpls().filter(function (x) { return (x.loai || []).indexOf(t) >= 0; }); }
   function dChu(iso) { return iso ? 'ngày ' + iso.slice(8, 10) + ' tháng ' + iso.slice(5, 7) + ' năm ' + iso.slice(0, 4) : 'ngày …… tháng …… năm ……'; }
+  function ksbCoUpper(ten) { return String(ten || '').replace(/^CTCP\s+/i, 'Công ty Cổ phần ').trim().toUpperCase(); }
+  function ksbWorkPlace(u, pbName, forSx) {
+    var k = fold(pbName || '').replace(/\s+/g, ' ').trim();
+    if (/phuoc vinh/.test(k)) return 'Xí nghiệp khai thác và chế biến đá Phước Vĩnh, địa chỉ: khu phố 8, xã Phú Giáo, Thành phố Hồ Chí Minh';
+    if (/tan my/.test(k)) return 'Xí nghiệp khai thác và chế biến đá Tân Mỹ, địa chỉ: xã Thường Tân, Thành phố Hồ Chí Minh';
+    if (/tan thanh/.test(k)) return 'Xí nghiệp khai thác và chế biến cao lanh Tân Thành';
+    if (/phuoc hoa/.test(k)) return 'Xí nghiệp khai thác sét gạch ngói Phước Hòa';
+    if (forSx) return pbName ? String(pbName).trim() : '';
+    return 'Văn phòng công ty, địa chỉ: số 8 đường Nguyễn Thị Minh Khai, tổ 9, khu phố Hòa Lân 1, phường Thuận Giao, Thành phố Hồ Chí Minh';
+  }
+  function ksbManagerLabel(pbName, cdName) {
+    var cd = fold(cdName || ''), pb = String(pbName || '').trim(), fpb = fold(pb);
+    if (/(tong giam doc|pho tong giam doc|truong phong|chanh van phong|giam doc xi nghiep|giam doc khoi|ke toan truong)/.test(cd)) return 'Tổng Giám đốc';
+    if (/ban dieu hanh|hoi dong quan tri/.test(fpb)) return 'Tổng Giám đốc';
+    if (/vp\s*hdqt|van phong\s*hdqt/.test(fpb)) return 'Chánh Văn phòng HĐQT';
+    if (/^(p\.|phong\s+)/i.test(pb)) return 'Trưởng phòng ' + pb.replace(/^(p\.|phòng\s+)/i, '').trim();
+    return pb ? 'Trưởng bộ phận ' + pb : '';
+  }
+  function ksbHighestEdu(u, e) {
+    var id = e && e['Mã NV'];
+    if (u && id && typeof ksbEducationRows === 'function') {
+      var rows = ksbEducationRows(u, id);
+      if (rows && rows.length) return rows[0]['Trình độ'] || rows[0]['Nội dung'] || e['Trình độ'] || '';
+    }
+    return (e && e['Trình độ']) || '';
+  }
+  var KSB_LOGO_PNG = 'data:image/png;base64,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';
+  function ksbLogoForDoc(u) {
+    var lg = (typeof uLogoOf === 'function' ? uLogoOf(u) : '') || (typeof uLogoOf === 'function' && typeof selUnits === 'function' && selUnits()[0] ? uLogoOf(selUnits()[0]) : '');
+    return /^data:image\/(png|jpe?g|gif);base64,/.test(lg || '') ? lg : KSB_LOGO_PNG;
+  }
   function tplSxVals(u) { var sxs = typeof ccOf === 'function' ? ccOf(u) : null, kyX = typeof lcCfg === 'function' ? lcCfg(u).ky : 'tuan'; return { ky_xep_ca: kyX === 'ngay' ? 'theo ngày' : kyX === 'thang' ? 'theo tháng' : 'theo tuần', ca_lam_viec: (sxs ? sxs.shifts.filter(function (x) { return x.k === 'sx'; }).map(function (x) { return x.name + ' (' + x.id + ') ' + x.inT + '–' + x.outT; }).join('; ') : '') || 'theo quy chế của Bên A', gio_cong_chuan: String((typeof lgOf === 'function' && +lgOf(u).hrStd) || 208) }; }
   function tplVals(u, h) {
-    var e = nvIndex(u)[h['Mã NV']] || {}, c = coInfo(u), ca = (u.data.CA || [])[0], pb = (u.data.PB || []).filter(function (p) { return p['Tên phòng ban'] === (h['Phòng ban'] || e['Phòng ban']); })[0];
+    var e = nvIndex(u)[h['Mã NV']] || {}, c = coInfo(u), ca = (u.data.CA || [])[0], pbName = h['Phòng ban'] || e['Phòng ban'] || '', pb = (u.data.PB || []).filter(function (p) { return p['Tên phòng ban'] === pbName; })[0];
     var nd = h['Ngày hết hạn'] && h['Ngày hiệu lực'] ? HR.dnum(h['Ngày hết hạn']) - HR.dnum(h['Ngày hiệu lực']) + 1 : '';
-    var ex = tplSxVals(u);
-    return Object.assign(ex, { ten_cong_ty: c.ten, dia_chi_cong_ty: c.dc, mst_cong_ty: c.mst, dien_thoai_cong_ty: c.dt, nguoi_dai_dien: c.dd, chuc_vu_dai_dien: c.cv, dia_diem_lam_viec: c.nl, ngay_tra_luong: c.tl || '10',
-      ho_ten: e['Họ và tên'] || h['Họ và tên'] || '', ong_ba: xungHo(e['Giới tính']), ong_ba_thuong: xungHo(e['Giới tính']).toLowerCase(), ma_nv: h['Mã NV'], gioi_tinh: e['Giới tính'] || '', ngay_sinh: e['Ngày sinh'] ? vn(e['Ngày sinh']) : '', cccd: e['Số CCCD/Mã số thuế'] || '', ngay_cap_cccd: e['Ngày cấp CCCD'] ? vn(e['Ngày cấp CCCD']) : '', noi_cu_tru: e['Địa chỉ thường trú'] || '', cho_o: e['Chỗ ở hiện tại'] || e['Địa chỉ thường trú'] || '', sdt: e['Số điện thoại'] || '', email: e['Email công ty'] || '', trinh_do: e['Trình độ'] || '', ngan_hang: e['Ngân hàng'] || '', so_tai_khoan: e['Số tài khoản'] || '',
-      so_hd: h['Số hợp đồng'] || '', loai_hd: h['Loại hợp đồng'] || '', ngay_ky_chu: dChu(h['Ngày ký']), ngay_ky: h['Ngày ký'] ? vn(h['Ngày ký']) : '', ngay_hieu_luc_chu: dChu(h['Ngày hiệu lực']), ngay_het_han_chu: h['Ngày hết hạn'] ? dChu(h['Ngày hết hạn']) : '',
+    var ex = tplSxVals(u), cdName = h['Chức danh'] || e['Chức danh công việc'] || '';
+    return Object.assign(ex, { _ksbLogo: ksbLogoForDoc(u), ten_cong_ty: c.ten, ten_cong_ty_hoa: ksbCoUpper(c.ten), dia_chi_cong_ty: c.dc, mst_cong_ty: c.mst, dien_thoai_cong_ty: c.dt, fax_cong_ty: c.fax || '0274 3823 922', nguoi_dai_dien: c.dd, chuc_vu_dai_dien: c.cv, dia_diem_lam_viec: c.nl, dia_diem_lam_viec_xn: ksbWorkPlace(u, pbName, true), dia_diem_lam_viec_pl: ksbWorkPlace(u, pbName, false), nguoi_dieu_hanh: ksbManagerLabel(pbName, cdName), ngay_tra_luong: c.tl || '10',
+      ho_ten: e['Họ và tên'] || h['Họ và tên'] || '', ong_ba: xungHo(e['Giới tính']), ong_ba_thuong: xungHo(e['Giới tính']).toLowerCase(), ma_nv: h['Mã NV'], gioi_tinh: e['Giới tính'] || '', ngay_sinh: e['Ngày sinh'] ? vn(e['Ngày sinh']) : '', cccd: e['Số CCCD/Mã số thuế'] || '', ngay_cap_cccd: e['Ngày cấp CCCD'] ? vn(e['Ngày cấp CCCD']) : '', noi_cap_cccd: e['Nơi cấp CCCD'] || e['Nơi cấp'] || '', noi_cu_tru: e['Địa chỉ thường trú'] || '', cho_o: e['Chỗ ở hiện tại'] || e['Địa chỉ thường trú'] || '', sdt: e['Số điện thoại'] || '', email: e['Email công ty'] || '', trinh_do: e['Trình độ'] || '', trinh_do_hoc_van: ksbHighestEdu(u, e), ngan_hang: e['Ngân hàng'] || '', so_tai_khoan: e['Số tài khoản'] || '',
+      so_hd: h['Số hợp đồng'] || '', loai_hd: h['Loại hợp đồng'] || '', ngay_ky_chu: dChu(h['Ngày ký']), ngay_ky: h['Ngày ký'] ? vn(h['Ngày ký']) : '', ngay_ky_hd: (h['Ngày ký'] || h['Ngày hiệu lực']) ? vn(h['Ngày ký'] || h['Ngày hiệu lực']) : '', ngay_hieu_luc_chu: dChu(h['Ngày hiệu lực']), ngay_het_han_chu: h['Ngày hết hạn'] ? dChu(h['Ngày hết hạn']) : '',
       thoi_han: h['Ngày hết hạn'] ? 'từ ' + dChu(h['Ngày hiệu lực']) + ' đến ' + dChu(h['Ngày hết hạn']) : 'không xác định thời hạn, bắt đầu từ ' + dChu(h['Ngày hiệu lực']), so_ngay: nd === '' ? '' : String(nd),
-      chuc_danh: h['Chức danh'] || e['Chức danh công việc'] || '', phong_ban: h['Phòng ban'] || e['Phòng ban'] || '', muc_luong: h['Mức lương theo HĐ'] ? fmtInt(h['Mức lương theo HĐ']) + ' đồng' : '', phu_cap_chuc_vu: +h['Phụ cấp chức vụ'] ? fmtInt(h['Phụ cấp chức vụ']) + ' đồng' : '', luong_hieu_suat: +h['Lương hiệu suất mục tiêu'] ? fmtInt(h['Lương hiệu suất mục tiêu']) + ' đồng' : '', tong_thu_nhap: (+h['Phụ cấp chức vụ'] || +h['Lương hiệu suất mục tiêu'] || +h['Phụ cấp khác/tháng']) ? fmtInt((+h['Mức lương theo HĐ'] || 0) + (+h['Phụ cấp chức vụ'] || 0) + (+h['Phụ cấp khác/tháng'] || 0) + (+h['Lương hiệu suất mục tiêu'] || 0)) + ' đồng' : '', phu_cap_khac: h['Phụ cấp khác'] || '',
+      chuc_danh: cdName, phong_ban: pbName, muc_luong: h['Mức lương theo HĐ'] ? fmtInt(h['Mức lương theo HĐ']) + ' đồng' : '', phu_cap_chuc_vu: +h['Phụ cấp chức vụ'] ? fmtInt(h['Phụ cấp chức vụ']) + ' đồng' : '', luong_hieu_suat: +h['Lương hiệu suất mục tiêu'] ? fmtInt(h['Lương hiệu suất mục tiêu']) + ' đồng' : '', tong_thu_nhap: (+h['Phụ cấp chức vụ'] || +h['Lương hiệu suất mục tiêu'] || +h['Phụ cấp khác/tháng']) ? fmtInt((+h['Mức lương theo HĐ'] || 0) + (+h['Phụ cấp chức vụ'] || 0) + (+h['Phụ cấp khác/tháng'] || 0) + (+h['Lương hiệu suất mục tiêu'] || 0)) + ' đồng' : '', phu_cap_khac: h['Phụ cấp khác'] || '',
       gio_lam_viec: (pb && pb['Lịch làm việc'] ? pb['Lịch làm việc'] : 'theo nội quy lao động') + (ca ? ', từ ' + ca['Giờ bắt đầu'] + ' đến ' + ca['Giờ kết thúc'] + (ca['Nghỉ giữa ca'] ? ', nghỉ giữa ca ' + ca['Nghỉ giữa ca'] : '') : '') });
   }
   var BLANK = '……………………';
@@ -11094,6 +11245,13 @@ if (typeof module !== 'undefined') module.exports = XW;
       var cond = /^\?\s*/.test(ln); if (cond) ln = ln.replace(/^\?\s*/, '');
       var t = ln.trim(), h;
       if (t === '') h = '<p></p>';
+      else if (t === '[KSB_HEAD]' || t === '[KSB_HEAD_VP]' || t === '[KSB_HEAD_XN]' || t === '[KSB_HEAD_PL]') h = '<div data-ksb-head="1"></div>';
+      else if (t === '[KSB_FOOT]') h = '<div data-ksb-foot="1"></div>';
+      else if (/^\[ROW2\]/.test(t)) {
+        var rw = t.slice(6).split('||'), rl = (rw[0] || '').trim(), rr = (rw[1] || '').trim(), rIsEm = /^_\s/.test(rr);
+        if (rIsEm) rr = rr.slice(2);
+        h = '<table data-bl=""><tbody><tr><td><p>' + inl(rl) + '</p></td><td><p style="text-align: right">' + (rIsEm ? '<em>' + inl(rr) + '</em>' : inl(rr)) + '</p></td></tr></tbody></table>';
+      }
       else if (t === '[CHU_KY]') h = '<div data-sign=""></div>';
       else if (t === '---') h = '<p style="text-align: center">———————</p>';
       else if (/^##\s/.test(t)) h = '<h2>' + inl(t.slice(3)) + '</h2>';
@@ -11153,7 +11311,9 @@ if (typeof module !== 'undefined') module.exports = XW;
         }
         else if (tg === 'TABLE') out.push(table(n));
         else if (tg === 'IMG') { if (n.getAttribute('src')) out.push({ t: 'img', src: n.getAttribute('src'), w: +(n.getAttribute('data-w') || n.getAttribute('width') || 0), h: +(n.getAttribute('data-h') || n.getAttribute('height') || 0), al: n.getAttribute('data-al') || '', hdr: n.hasAttribute('data-hdr') }); }
-        else if (n.hasAttribute('data-if')) { var k = n.getAttribute('data-if'), v = V ? V[k] : null; if (!V || blank || !(v === '' || v == null)) out.push.apply(out, walk(n.childNodes, depth)); }
+        else if (n.hasAttribute('data-if')) { var k = n.getAttribute('data-if'), v = V ? V[k] : null; var showBlank = blank && !(V && V._ksbPlBlank && (v === '' || v == null)); if (!V || showBlank || !(v === '' || v == null)) out.push.apply(out, walk(n.childNodes, depth)); }
+        else if (n.hasAttribute('data-ksb-head')) out.push({ t: 'ksbHead' });
+        else if (n.hasAttribute('data-ksb-foot')) out.push({ t: 'ksbFoot' });
         else if (n.hasAttribute('data-sign')) out.push({ t: 'sign' });
         else if (n.hasAttribute('data-pb')) out.push({ t: 'pb' });
         else if (tg === 'HR') out.push({ t: 'p', lvl: 'p', al: 'center', ind: 0, runs: [{ t: '———————' }] });
@@ -11177,16 +11337,57 @@ if (typeof module !== 'undefined') module.exports = XW;
       var inner = (b.list ? '<span class="tp-mk">' + listMark(b.list) + '</span>' : '') + b.runs.map(rh).join('');
       return '<p class="tp-' + b.lvl + '" style="' + st + '">' + (inner || '<br>') + '</p>';
     }
+    var blks = tplBlocks(html, V, blank), isKsb = blks.some(function (b) { return b.t === 'ksbHead'; });
     function bh(b, cell) {
-      if (b.t === 'sign') return '<div class="tp-sign"><div><b>NGƯỜI LAO ĐỘNG</b><i>(Ký, ghi rõ họ tên)</i>' + esc(V ? V.ho_ten : '') + '</div><div><b>NGƯỜI SỬ DỤNG LAO ĐỘNG</b><i>(Ký, đóng dấu, ghi rõ họ tên)</i>' + esc(V ? V.nguoi_dai_dien : '') + '</div></div>';
+      if (b.t === 'ksbHead') {
+        var lg = (V && V._ksbLogo) || (typeof ksbLogoForDoc === 'function' ? ksbLogoForDoc(null) : '');
+        return '<div class="ksb-lh-h"><div class="ksb-lh-logo">' + (lg ? '<img src="' + esc(lg) + '" alt="KSB">' : '<span class="ksb-lh-txt">KSB</span>') + '</div><div class="ksb-lh-qh"><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><span class="ksb-lh-sub">Độc lập - Tự do - Hạnh phúc</span></div></div>';
+      }
+      if (b.t === 'ksbFoot') {
+        return '<div class="ksb-lh-f"><div class="ksb-lh-ft"><b>CÔNG TY CP KHOÁNG SẢN VÀ XÂY DỰNG BÌNH DƯƠNG</b><span>T: 0274 3822 602 | E: info@ksb.vn | W: www.ksb.vn</span></div><div class="ksb-lh-bar"><i></i><em></em></div></div>';
+      }
+      if (b.t === 'sign') {
+        if (isKsb) return '<div class="tp-sign ksb-sign"><div><b>Người lao động</b><span class="ksb-sign-gap"></span><b>' + esc(V && !blank ? V.ho_ten : '') + '</b></div><div><b>Người sử dụng lao động</b><span class="ksb-sign-gap"></span><b>' + esc(V && !blank ? V.nguoi_dai_dien : '') + '</b></div></div>';
+        return '<div class="tp-sign"><div><b>NGƯỜI LAO ĐỘNG</b><i>(Ký, ghi rõ họ tên)</i>' + esc(V ? V.ho_ten : '') + '</div><div><b>NGƯỜI SỬ DỤNG LAO ĐỘNG</b><i>(Ký, đóng dấu, ghi rõ họ tên)</i>' + esc(V ? V.nguoi_dai_dien : '') + '</div></div>';
+      }
       if (b.t === 'pb') return '<div class="tp-pb"><span>Ngắt trang</span></div>';
       if (b.t === 'tbl') return '<table class="tp-tbl' + (b.bl ? ' bl' : '') + '"><tbody>' + b.rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td' + (c.cs > 1 ? ' colspan="' + c.cs + '"' : '') + (c.rs > 1 ? ' rowspan="' + c.rs + '"' : '') + '>' + c.blocks.map(function (x) { return bh(x, 1); }).join('') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
       return ph(b, cell);
     }
-    return tplBlocks(html, V, blank).map(function (b) { return bh(b, 0); }).join('');
+    return blks.map(function (b) { return bh(b, 0); }).join('');
   }
-  var DOCX_MEDIA = [], DOCX_HDR = '';
+  var DOCX_MEDIA = [], DOCX_HDR = '', DOCX_HDR_FIRST = '', DOCX_HDR_DEF = '', DOCX_FTR_FIRST = '';
   var DOCX_LAND = false; /* 1.0.7: một lần xuất khổ ngang (Báo cáo cơ quan nhà nước) */ var DOCX_W = 9071; // bề rộng vùng chữ A4 (twip) = 11906 − lề trái 1701 − lề phải 1134
+  function ksbPngDim(bin) {
+    if (bin && bin.length >= 24 && bin[0] === 137 && bin[1] === 80 && bin[2] === 78 && bin[3] === 71) {
+      var w = ((bin[16] << 24) | (bin[17] << 16) | (bin[18] << 8) | bin[19]) >>> 0;
+      var h = ((bin[20] << 24) | (bin[21] << 16) | (bin[22] << 8) | bin[23]) >>> 0;
+      if (w > 0 && h > 0) return { w: w, h: h };
+    }
+    return null;
+  }
+  function ksbBuildDocxHead(logoUrl) {
+    var logoXml = '<w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="left"/></w:pPr>' + wr('KSB', { b: 1, sz: 44, color: '1565C0' }) + '</w:p>';
+    var m = /^data:image\/(png|jpe?g|gif);base64,(.+)$/.exec(logoUrl || '');
+    if (m) {
+      var n = DOCX_MEDIA.length + 1, ext = m[1] === 'jpg' ? 'jpeg' : m[1], bin = Uint8Array.from(atob(m[2]), function (c) { return c.charCodeAt(0); }), id = 'rIdImg' + n;
+      var dim = ext === 'png' ? ksbPngDim(bin) : null, pxW = 132, pxH = dim ? Math.round(pxW * dim.h / dim.w) : 48;
+      if (pxH > 54) { pxH = 54; pxW = dim ? Math.round(pxH * dim.w / dim.h) : 132; }
+      var cx = Math.round(pxW * 9525), cy = Math.round(pxH * 9525);
+      DOCX_MEDIA.push({ id: id, f: 'image' + n + '.' + ext, bin: bin, hdrFirst: true });
+      logoXml = '<w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="left"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + cx + '" cy="' + cy + '"/><wp:docPr id="' + n + '" name="Logo KSB"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="' + n + '" name="image' + n + '.' + ext + '"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="' + id + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
+    }
+    var qhXml = wp([['CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM', { b: 1, sz: 24 }]], { c: 1, af: 20, line: 240 }) + wp([['Độc lập - Tự do - Hạnh phúc', { b: 1, u: 1, sz: 24 }]], { c: 1, af: 0, line: 240 });
+    return '<w:tbl><w:tblPr><w:tblW w:w="' + DOCX_W + '" w:type="dxa"/><w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="2971"/><w:gridCol w:w="6100"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="2971" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>' + logoXml + '</w:tc><w:tc><w:tcPr><w:tcW w:w="6100" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>' + qhXml + '</w:tc></w:tr></w:tbl><w:p><w:pPr><w:spacing w:before="0" w:after="60"/></w:pPr></w:p>';
+  }
+  function ksbBuildDocxPageNum() {
+    return '<w:p><w:pPr><w:spacing w:before="0" w:after="60"/><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="22"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="22"/></w:rPr><w:t>2</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>';
+  }
+  function ksbBuildDocxFoot() {
+    var leftP = '<w:p><w:pPr><w:spacing w:before="40" w:after="40"/><w:jc w:val="left"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:b/><w:color w:val="15437C"/><w:sz w:val="16"/></w:rPr><w:t xml:space="preserve">CÔNG TY CP KHOÁNG SẢN VÀ XÂY DỰNG BÌNH DƯƠNG</w:t></w:r></w:p>';
+    var rightP = '<w:p><w:pPr><w:spacing w:before="40" w:after="40"/><w:jc w:val="right"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:color w:val="334155"/><w:sz w:val="16"/></w:rPr><w:t xml:space="preserve">T: 0274 3822 602 | E: info@ksb.vn | W: www.ksb.vn</w:t></w:r></w:p>';
+    return '<w:tbl><w:tblPr><w:tblW w:w="' + DOCX_W + '" w:type="dxa"/><w:tblBorders><w:top w:val="single" w:sz="10" w:space="0" w:color="C62828"/><w:left w:val="nil"/><w:bottom w:val="single" w:sz="18" w:space="0" w:color="1565C0"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="4771"/><w:gridCol w:w="4300"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="4771" w:type="dxa"/></w:tcPr>' + leftP + '</w:tc><w:tc><w:tcPr><w:tcW w:w="4300" w:type="dxa"/></w:tcPr>' + rightP + '</w:tc></w:tr></w:tbl>';
+  }
   function tplDocx(html, V, signL, signR, blank) {
     function rx(r, base) {
       if (r.br) return '<w:r><w:br/></w:r>';
@@ -11226,7 +11427,7 @@ if (typeof module !== 'undefined') module.exports = XW;
       });
       return x + '</w:tbl>';
     }
-    var x = ''; DOCX_MEDIA = []; DOCX_HDR = '';
+    var x = '', isKsb = false; DOCX_MEDIA = []; DOCX_HDR = ''; DOCX_HDR_FIRST = ''; DOCX_HDR_DEF = ''; DOCX_FTR_FIRST = '';
     function ix(b) { // ảnh → đoạn có hình (inline); logo đầu trang vào header
       var m = /^data:image\/(png|jpe?g|gif);base64,(.+)$/.exec(b.src || ''); if (!m) return '';
       var n = DOCX_MEDIA.length + 1, ext = m[1] === 'jpg' ? 'jpeg' : m[1], bin = Uint8Array.from(atob(m[2]), function (c) { return c.charCodeAt(0); }), id = 'rIdImg' + n, w = Math.round((b.w || 120) * 9525), h = Math.round((b.h || (b.w || 120) / 2) * 9525);
@@ -11234,14 +11435,22 @@ if (typeof module !== 'undefined') module.exports = XW;
       var p = '<w:p><w:pPr><w:spacing w:before="0" w:after="60"/><w:jc w:val="' + ({ center: 'center', right: 'right' }[b.al] || 'left') + '"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + w + '" cy="' + h + '"/><wp:docPr id="' + n + '" name="Anh ' + n + '"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="' + n + '" name="image' + n + '.' + ext + '"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="' + id + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + w + '" cy="' + h + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
       if (b.hdr) { DOCX_HDR += p; return ''; } return p;
     }
-    tplBlocks(html, V, blank).forEach(function (b) {
-      if (b.t === 'img') x += ix(b);
-      else if (b.t === 'sign') x += wsign(signL, signR);
+    var blks = tplBlocks(html, V, blank);
+    isKsb = blks.some(function (b) { return b.t === 'ksbHead'; });
+    blks.forEach(function (b) {
+      if (b.t === 'ksbHead') {
+        var lg = (V && V._ksbLogo) || (typeof ksbLogoForDoc === 'function' ? ksbLogoForDoc(null) : '');
+        DOCX_HDR_FIRST = ksbBuildDocxHead(lg);
+        DOCX_HDR_DEF = ksbBuildDocxPageNum();
+      }
+      else if (b.t === 'ksbFoot') { DOCX_FTR_FIRST = ksbBuildDocxFoot(); }
+      else if (b.t === 'img') x += ix(b);
+      else if (b.t === 'sign') x += isKsb ? wsign(['Người lao động', '', blank ? '' : (signL && signL[2]) || ''], ['Người sử dụng lao động', '', blank ? '' : (signR && signR[2]) || ''], true) : wsign(signL, signR);
       else if (b.t === 'pb') x += '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
       else if (b.t === 'tbl') x += tx(b) + '<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr></w:p>';
       else x += px(b, 0);
     });
-    return x + wp([['Mẫu tham khảo do ' + brDocName() + ' tạo từ dữ liệu – đơn vị rà soát, chỉnh sửa cho phù hợp quy chế và quy định hiện hành trước khi ký. Xóa dòng này khi dùng.', { i: 1, sz: 20 }]], { bf: 400 });
+    return isKsb ? x : x + wp([['Mẫu tham khảo do ' + brDocName() + ' tạo từ dữ liệu – đơn vị rà soát, chỉnh sửa cho phù hợp quy chế và quy định hiện hành trước khi ký. Xóa dòng này khi dùng.', { i: 1, sz: 20 }]], { bf: 400 });
   }
 
   // ---------- Phần mở rộng của bộ soạn thảo (tạo 1 lần) ----------
@@ -11274,6 +11483,16 @@ if (typeof module !== 'undefined') module.exports = XW;
       parseHTML: function () { return [{ tag: 'div[data-pb]' }]; },
       renderHTML: function () { return ['div', { 'data-pb': '', class: 'tpe-pb' }, ['span', {}, 'Ngắt trang']]; }
     });
+    var KsbHead = T.Node.create({
+      name: 'ksbHead', group: 'block', atom: true, selectable: true, draggable: true,
+      parseHTML: function () { return [{ tag: 'div[data-ksb-head]' }]; },
+      renderHTML: function () { return ['div', { 'data-ksb-head': '1', class: 'tpe-ksb-h', title: 'Đầu trang tiêu chuẩn KSB (Logo KSB + Quốc hiệu ở trang 1, đánh số trang từ trang 2)' }, ['b', {}, 'Đầu trang KSB'], ' · Logo KSB | CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM – Độc lập - Tự do - Hạnh phúc']; }
+    });
+    var KsbFoot = T.Node.create({
+      name: 'ksbFoot', group: 'block', atom: true, selectable: true, draggable: true,
+      parseHTML: function () { return [{ tag: 'div[data-ksb-foot]' }]; },
+      renderHTML: function () { return ['div', { 'data-ksb-foot': '1', class: 'tpe-ksb-f', title: 'Chân trang tiêu chuẩn KSB (trang 1)' }, ['b', {}, 'Chân trang KSB'], ' · CÔNG TY CP KHOÁNG SẢN VÀ XÂY DỰNG BÌNH DƯƠNG | T: 0274 3822 602 | E: info@ksb.vn | W: www.ksb.vn']; }
+    });
     var Fmt = T.Extension.create({
       name: 'fmt',
       addGlobalAttributes: function () { return [{ types: ['paragraph', 'heading'], attributes: {
@@ -11302,7 +11521,7 @@ if (typeof module !== 'undefined') module.exports = XW;
         return [new T.Plugin({ key: new T.PluginKey('tpeFind'), props: { decorations: function (state) { if (!ui.findQ) return null; var ds = findAll(state.doc, ui.findQ).map(function (r, i) { return T.Decoration.inline(r.from, r.to, { class: i === ui.findIx ? 'tpe-hit on' : 'tpe-hit' }); }); return T.DecorationSet.create(state.doc, ds); } } })];
       }
     });
-    TPE = { Field: Field, IfBlock: IfBlock, SignBlock: SignBlock, PageBreak: PageBreak, Fmt: Fmt, TableX: TableX, Slash: Slash, Find: Find };
+    TPE = { Field: Field, IfBlock: IfBlock, SignBlock: SignBlock, PageBreak: PageBreak, KsbHead: KsbHead, KsbFoot: KsbFoot, Fmt: Fmt, TableX: TableX, Slash: Slash, Find: Find };
     return TPE;
   }
   function findAll(doc, q) { var out = [], fq = String(q).toLowerCase(); if (!fq) return out; doc.descendants(function (n, pos) { if (!n.isText) return; var t = n.text.toLowerCase(), i = 0; while ((i = t.indexOf(fq, i)) >= 0) { out.push({ from: pos + i, to: pos + i + fq.length }); i += fq.length; } }); return out; }
@@ -11358,7 +11577,7 @@ if (typeof module !== 'undefined') module.exports = XW;
       element: $('#tpeHost', m),
       extensions: [T.Document, T.Paragraph, T.Text, T.Bold, T.Italic, T.Underline, T.Heading.configure({ levels: [1, 2, 3] }), T.HardBreak, T.BulletList, T.OrderedList, T.ListItem, T.ListKeymap,
         T.Dropcursor.configure({ color: '#0F766E', width: 2 }), T.Gapcursor, T.UndoRedo, T.TextStyle, T.FontSize, T.TextAlign.configure({ types: ['heading', 'paragraph'], alignments: ['left', 'center', 'right', 'justify'] }),
-        X.TableX.configure({ resizable: true }), T.TableRow, T.TableHeader, T.TableCell, X.Field, X.IfBlock, X.SignBlock, X.PageBreak, X.Fmt, X.Slash.configure({ ui: ui }), X.Find.configure({ ui: ui })],
+        X.TableX.configure({ resizable: true }), T.TableRow, T.TableHeader, T.TableCell, X.Field, X.IfBlock, X.SignBlock, X.PageBreak, X.KsbHead, X.KsbFoot, X.Fmt, X.Slash.configure({ ui: ui }), X.Find.configure({ ui: ui })],
       content: tplDoc(tp), parseOptions: { preserveWhitespace: 'full' },
       editorProps: { attributes: { class: 'tpe-doc', spellcheck: 'false' } }
     });
@@ -11757,16 +11976,25 @@ if (typeof module !== 'undefined') module.exports = XW;
   }
 
   /* ---------- Kho HĐ mẫu: Xem thử · Tải mẫu trống · Tải lên Word/PDF (anh yêu cầu 07/11 07:44) ---------- */
-  var WORKER_KEYS = ['ho_ten', 'ma_nv', 'gioi_tinh', 'ngay_sinh', 'cccd', 'ngay_cap_cccd', 'noi_cu_tru', 'cho_o', 'ong_ba', 'ong_ba_thuong', 'sdt', 'email', 'trinh_do', 'ngan_hang', 'so_tai_khoan', 'so_hd', 'loai_hd', 'ngay_ky', 'chuc_danh', 'phong_ban', 'muc_luong', 'phu_cap_chuc_vu', 'luong_hieu_suat', 'tong_thu_nhap', 'so_ngay'];
+  var WORKER_KEYS = ['ho_ten', 'ma_nv', 'gioi_tinh', 'ngay_sinh', 'cccd', 'ngay_cap_cccd', 'noi_cap_cccd', 'noi_cu_tru', 'cho_o', 'ong_ba', 'ong_ba_thuong', 'sdt', 'email', 'trinh_do', 'trinh_do_hoc_van', 'ngan_hang', 'so_tai_khoan', 'so_hd', 'so_pl', 'loai_hd', 'ngay_ky', 'ngay_ky_hd', 'chuc_danh', 'phong_ban', 'nguoi_dieu_hanh', 'dia_diem_lam_viec_xn', 'dia_diem_lam_viec_pl', 'muc_luong', 'phu_cap_chuc_vu', 'luong_hieu_suat', 'tong_thu_nhap', 'so_ngay'];
   // giá trị cho mẫu trống: giữ thông tin công ty, phần người lao động + hợp đồng để dòng chấm
-  function tplBlankVals(u) {
-    var c = coInfo(u), ca = (u.data.CA || [])[0], V = { ten_cong_ty: c.ten, dia_chi_cong_ty: c.dc, mst_cong_ty: c.mst, dien_thoai_cong_ty: c.dt, nguoi_dai_dien: c.dd, chuc_vu_dai_dien: c.cv, dia_diem_lam_viec: c.nl, ngay_tra_luong: c.tl || '10',
-      ngay_ky_chu: dChu(''), ngay_hieu_luc_chu: dChu(''), ngay_het_han_chu: dChu(''), thoi_han: 'từ ' + dChu('') + ' đến ' + dChu(''), gio_lam_viec: ca ? 'từ ' + ca['Giờ bắt đầu'] + ' đến ' + ca['Giờ kết thúc'] + (ca['Nghỉ giữa ca'] ? ', nghỉ giữa ca ' + ca['Nghỉ giữa ca'] : '') : '' };
+  function tplBlankVals(u, tp) {
+    var c = coInfo(u), ca = (u.data.CA || [])[0], isPl = !!(tp && typeof isPlTpl === 'function' && isPlTpl(tp));
+    var V = { _ksbLogo: ksbLogoForDoc(u), _ksbPlBlank: isPl, ten_cong_ty: c.ten, ten_cong_ty_hoa: ksbCoUpper(c.ten), dia_chi_cong_ty: c.dc, mst_cong_ty: c.mst, dien_thoai_cong_ty: c.dt, fax_cong_ty: c.fax || '0274 3823 922', nguoi_dai_dien: c.dd, chuc_vu_dai_dien: c.cv, dia_diem_lam_viec: c.nl, ngay_tra_luong: c.tl || '10',
+      ngay_ky_chu: dChu(''), ngay_ky_pl_chu: dChu(''), ngay_ky_hd_chu: dChu(''), ngay_hieu_luc_chu: dChu(''), ngay_hieu_luc_pl_chu: dChu(''), ngay_het_han_chu: dChu(''), thoi_han: 'từ ' + dChu('') + ' đến ' + dChu(''), gio_lam_viec: ca ? 'từ ' + ca['Giờ bắt đầu'] + ' đến ' + ca['Giờ kết thúc'] + (ca['Nghỉ giữa ca'] ? ', nghỉ giữa ca ' + ca['Nghỉ giữa ca'] : '') : '' };
     Object.assign(V, tplSxVals(u)); WORKER_KEYS.forEach(function (k) { V[k] = ''; }); V.ong_ba = 'Ông/Bà'; V.ong_ba_thuong = 'ông/bà'; V.muc_luong = '…………………… đồng'; V.phu_cap_chuc_vu = '…………………… đồng';
+    if (isPl) {
+      V.pl_muc_luong_cu = '…………………… đ/tháng';
+      V.pl_muc_luong_moi = '…………………… đ/tháng';
+      V.pl_muc_luong_moi_qd = '…………………… đ/tháng theo QĐ số ……… ngày ……/……/……';
+      V.thang_hieu_luc_pl = '……';
+      V.nam_hieu_luc_pl = '……';
+      V.pl_chuc_danh = ''; V.pl_phong_ban = ''; V.pl_dia_diem = ''; V.pl_thoi_gio = ''; V.pl_phu_cap_chuc_vu = ''; V.pl_phu_cap_khac = ''; V.pl_luong_hieu_suat = ''; V.pl_noi_dung_khac = ''; V.pl_ly_do = '';
+    }
     return V;
   }
-  function tplDocxBlank(tp, u) { var V = tplBlankVals(u), L = signLbl(tp); return tplDocx(tplDoc(tp), V, [L[0][0], L[0][1], ''], [L[1][0], L[1][1], V.nguoi_dai_dien], true); }
-  function tplFile(tp, suf) { return HR.stripAcc('Mau_' + tp.ten.replace(/\s*\(mẫu gốc\)/, '') + (suf || '')).replace(/[^A-Za-z0-9]+/g, '_').replace(/_$/, '') + '.docx'; }
+  function tplDocxBlank(tp, u) { var V = tplBlankVals(u, tp), L = signLbl(tp); return tplDocx(tplDoc(tp), V, [L[0][0], L[0][1], ''], [L[1][0], L[1][1], V.nguoi_dai_dien], true); }
+  function tplFile(tp, suf) { return HR.stripAcc('Mau_' + tp.ten.replace(/\s*\(mẫu (?:gốc|KSB)\)/, '') + (suf || '')).replace(/[^A-Za-z0-9]+/g, '_').replace(/_$/, '') + '.docx'; }
   ACTS['tpl-blank'] = function (a, id) {
     var tp = tpls().filter(function (x) { return x.id === id; })[0], us = selUnits(); if (!tp || !us.length) return;
     function go(u) { saveDocx(tplDocxBlank(tp, u), tplFile(tp, '_de_trong_' + shortUnit(u.name))); log('Tải mẫu trống "' + tp.ten + '" – ' + u.name); toast('Đã tải mẫu "' + tp.ten + '" để trống phần người lao động', 'ok', 'Thông tin công ty lấy theo ' + shortUnit(u.name) + (coInfo(u).dc ? '' : ' (chưa có địa chỉ, MST – để dòng chấm)') + '.'); }
@@ -11776,17 +12004,35 @@ if (typeof module !== 'undefined') module.exports = XW;
   };
   ACTS['tplhd-view'] = function (a, id) {
     var tp = tpls().filter(function (x) { return x.id === id; })[0]; if (!tp) return;
-    var us = selUnits(), uIx = 0, people = function (u) { var by = HRR.contractsOf(u.data), R = HR.dnum(refDate()), mat = HR.maternitySet(u.data, refDate()); return u.data.NV.filter(function (e) { return HR.staffState(e, refDate(), mat) !== 'left'; }).map(function (e) { var L = by[e['Mã NV']] || [], fit = L.filter(function (h) { return (tp.loai || []).indexOf(h['Loại hợp đồng']) >= 0; }); return { e: e, h: fit[fit.length - 1] || HRR.currentContract(L, R) || L[L.length - 1] || null, fit: !!fit.length }; }).sort(function (x, y) { return (y.fit ? 1 : 0) - (x.fit ? 1 : 0) || cmp(y.h ? y.h['Ngày ký'] : '', x.h ? x.h['Ngày ký'] : ''); }); };
+    var isPl = typeof isPlTpl === 'function' && isPlTpl(tp);
+    var us = selUnits(), uIx = 0, people = function (u) {
+      var by = HRR.contractsOf(u.data), R = HR.dnum(refDate()), mat = HR.maternitySet(u.data, refDate());
+      var plBy = {}; (u.data.PL || []).forEach(function (pl) { var id2 = pl['Mã NV']; (plBy[id2] = plBy[id2] || []).push(pl); });
+      return u.data.NV.filter(function (e) { return HR.staffState(e, refDate(), mat) !== 'left'; }).map(function (e) {
+        var L = by[e['Mã NV']] || [], fit = L.filter(function (h) { return (tp.loai || []).indexOf(h['Loại hợp đồng']) >= 0; });
+        var pls = (plBy[e['Mã NV']] || []).slice().sort(function (x, y) { return cmp(y['Ngày hiệu lực'] || y['Ngày ký'], x['Ngày hiệu lực'] || x['Ngày ký']); });
+        var isSx = typeof ccIsSxDept === 'function' && ccIsSxDept(ccOf(u), e['Phòng ban'] || '');
+        var khFit = !tp.khoi || (tp.khoi === 'sx' ? isSx : !isSx);
+        var hBest = fit[fit.length - 1] || HRR.currentContract(L, R) || L[L.length - 1] || null;
+        return { e: e, h: hBest, pl: pls[0] || null, fit: isPl ? !!pls.length : (!!fit.length && khFit), khFit: khFit };
+      }).sort(function (x, y) { return (y.fit ? 1 : 0) - (x.fit ? 1 : 0) || (y.khFit ? 1 : 0) - (x.khFit ? 1 : 0) || cmp(y.h ? y.h['Ngày ký'] : '', x.h ? x.h['Ngày ký'] : ''); });
+    };
     var P = people(us[0]), pIx = 0, mode = 'p';
     var m = modal('Xem thử: ' + tp.ten, 'Văn bản theo mẫu, điền thông tin công ty và 1 nhân sự để minh họa', '<div id="tvB"></div>');
     m.querySelector('.modal').classList.add('lg', 'tpl-modal');
-    function cur() { var u = us[uIx], p = P[pIx]; if (!p) return null; var h = p.h ? Object.assign({}, p.h) : { 'Mã NV': p.e['Mã NV'], 'Họ và tên': p.e['Họ và tên'], 'Loại hợp đồng': (tp.loai || [])[0] || '', 'Chức danh': p.e['Chức danh công việc'], 'Phòng ban': p.e['Phòng ban'] }; if (!p.fit && (tp.loai || []).length) h['Loại hợp đồng'] = tp.loai[0]; return { u: u, h: h }; }
+    function cur() {
+      var u = us[uIx], p = P[pIx]; if (!p) return null;
+      var h = p.h ? Object.assign({}, p.h) : { 'Mã NV': p.e['Mã NV'], 'Họ và tên': p.e['Họ và tên'], 'Loại hợp đồng': (tp.loai || [])[0] || '', 'Chức danh': p.e['Chức danh công việc'], 'Phòng ban': p.e['Phòng ban'] };
+      if (!isPl && !p.fit && (tp.loai || []).length) h['Loại hợp đồng'] = tp.loai[0];
+      var pl = p.pl ? Object.assign({}, p.pl) : { 'Số phụ lục': '01/' + refDate().slice(0, 4) + '/PLHĐLĐ', 'Số hợp đồng': h['Số hợp đồng'] || '', 'Mã NV': p.e['Mã NV'], 'Họ và tên': p.e['Họ và tên'], 'Ngày ký': refDate(), 'Ngày hiệu lực': refDate(), 'Mức lương cũ': +h['Mức lương theo HĐ'] || 10000000, 'Mức lương mới': (+h['Mức lương theo HĐ'] || 10000000) + 1000000 };
+      return { u: u, h: h, pl: pl };
+    }
     function draw() {
-      var u = us[uIx], c = coInfo(u), x = cur(), V = mode === 'b' ? tplBlankVals(u) : x ? tplVals(x.u, x.h) : null;
+      var u = us[uIx], c = coInfo(u), x = cur(), V = mode === 'b' ? tplBlankVals(u, tp) : x ? (isPl ? plVals(x.u, x.pl, x.h) : tplVals(x.u, x.h)) : null;
       $('#tvB', m).innerHTML = '<div class="tv-bar">' + (us.length > 1 ? '<label>Công ty <select class="input" id="tvU">' + us.map(function (z, i) { return opt(String(i), shortUnit(z.name), String(uIx)); }).join('') + '</select></label>' : '') +
-        '<label>Nhân sự minh họa <select class="input" id="tvP"' + (mode === 'b' ? ' disabled' : '') + '>' + P.map(function (p, i) { return opt(String(i), p.e['Họ và tên'] + ' · ' + p.e['Mã NV'] + (p.h ? ' · ' + p.h['Số hợp đồng'] + (p.fit ? '' : ' (khác loại)') : ' · chưa có HĐ'), String(pIx)); }).join('') + '</select></label>' +
+        '<label>Nhân sự minh họa <select class="input" id="tvP"' + (mode === 'b' ? ' disabled' : '') + '>' + P.map(function (p, i) { return opt(String(i), p.e['Họ và tên'] + ' · ' + p.e['Mã NV'] + (isPl ? (p.pl ? ' · ' + p.pl['Số phụ lục'] : ' · minh họa PL') : (p.h ? ' · ' + p.h['Số hợp đồng'] + (p.fit ? '' : ' (khác loại)') : ' · chưa có HĐ')), String(pIx)); }).join('') + '</select></label>' +
         '<div class="seg"><button class="' + (mode === 'p' ? 'on' : '') + '" data-tm="p">Có thông tin nhân sự</button><button class="' + (mode === 'b' ? 'on' : '') + '" data-tm="b">Để trống người lao động</button></div></div>' +
-        (!c.dc || !c.mst ? '<div class="notice warn">' + ic('info') + '<div>Chưa thiết lập đủ thông tin ' + esc(shortUnit(u.name)) + ' (địa chỉ, mã số thuế…) – văn bản để dòng chấm ở các ô này. <button class="btn btn-sm" id="tvCo">Thiết lập thông tin công ty</button></div></div>' : '') +
+        (!c.dc ? '<div class="notice warn">' + ic('info') + '<div>Chưa thiết lập đủ thông tin ' + esc(shortUnit(u.name)) + ' (địa chỉ, điện thoại…) – văn bản để dòng chấm ở các ô này. <button class="btn btn-sm" id="tvCo">Thiết lập thông tin công ty</button></div></div>' : '') +
         '<div class="tp-paper tv-paper">' + tplHtml(tplDoc(tp), V, mode === 'b') + '</div>' +
         '<div class="link-row nv-foot"><span class="link-row" style="margin:0"><button class="btn" id="tvEd">Sửa mẫu</button></span><span class="link-row" style="margin:0"><button class="btn" id="tvBl">' + ic('dl', 15) + 'Tải mẫu trống (.docx)</button><button class="btn btn-primary" id="tvDl">' + ic('dl', 15) + 'Tải bản đang xem (.docx)</button></span></div>';
       var su = $('#tvU', m); if (su) su.addEventListener('change', function () { uIx = +su.value; P = people(us[uIx]); pIx = 0; draw(); });
@@ -11794,7 +12040,7 @@ if (typeof module !== 'undefined') module.exports = XW;
       var co = $('#tvCo', m); if (co) co.addEventListener('click', function () { m.close(); ACTS['hd-co'](); });
       $('#tvEd', m).addEventListener('click', function () { m.close(); tplEditor(tp.id, null); });
       $('#tvBl', m).addEventListener('click', function () { saveDocx(tplDocxBlank(tp, u), tplFile(tp, '_de_trong_' + shortUnit(u.name))); toast('Đã tải mẫu trống', 'ok'); });
-      $('#tvDl', m).addEventListener('click', function () { if (mode === 'b') { saveDocx(tplDocxBlank(tp, u), tplFile(tp, '_de_trong_' + shortUnit(u.name))); return; } var x2 = cur(); if (!x2) return; saveDocx(contractXml(x2.u, x2.h, tp), tplFile(tp, '_xem_thu_' + x2.h['Mã NV'])); toast('Đã tải bản xem thử', 'ok', 'Bản minh họa – không phải hợp đồng đã lập.'); });
+      $('#tvDl', m).addEventListener('click', function () { if (mode === 'b') { saveDocx(tplDocxBlank(tp, u), tplFile(tp, '_de_trong_' + shortUnit(u.name))); return; } var x2 = cur(); if (!x2) return; saveDocx(isPl ? plXml(x2.u, x2.pl, x2.h, tp) : contractXml(x2.u, x2.h, tp), tplFile(tp, '_xem_thu_' + x2.h['Mã NV'])); toast('Đã tải bản xem thử', 'ok', 'Bản minh họa – không phải hợp đồng đã lập.'); });
     }
     m.addEventListener('click', function (e) { var b = e.target.closest('[data-tm]'); if (b) { mode = b.getAttribute('data-tm'); draw(); } });
     draw();
@@ -19185,7 +19431,7 @@ if (typeof module !== 'undefined') module.exports = XW;
   function hnBmPick(k) { var a = String(k || '').split('|'), u = unitById(a[0]); if (!u) return null; var o = a[2] ? hnOf(u).ob.filter(function (z) { return z.id === a[2]; })[0] || null : null; return { u: u, ma: a[1] || '', o: o }; }
   function hnBmPrint(title, html) {
     var w = window.open('', '_blank'); if (!w) { toast('Trình duyệt chặn cửa sổ in', 'err', 'Cho phép cửa sổ bật lên rồi bấm lại, hoặc dùng Tải Word.'); return; }
-    w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>@page{size:A4;margin:2cm 2cm 2cm 3cm}body{font-family:"Times New Roman",serif;font-size:13pt;line-height:1.45;color:#000}p{margin:0 0 4pt;text-align:justify;white-space:pre-wrap}.tp-c,.tp-h1{text-align:center}.tp-h1{font-size:15pt;font-weight:bold}.tp-h2{font-weight:bold;margin-top:8pt}.tp-sign{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-top:16pt}.tp-sign div{display:flex;flex-direction:column}.tp-sign i{margin-bottom:60pt}.tf-blank,.tf-v{background:none!important;color:inherit!important}table{border-collapse:collapse;width:100%}td{border:1px solid #000;padding:3pt 5pt}.tp-mk{display:inline-block;width:1.3em}</style></head><body>' + html + '<script>window.onload=function(){window.print()}<\/script></body></html>');
+    w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>@page{size:A4;margin:1.8cm 2cm 1.8cm 2.8cm}body{font-family:"Times New Roman",serif;font-size:13pt;line-height:1.45;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}p{margin:0 0 4pt;text-align:justify;white-space:pre-wrap}.tp-c,.tp-h1{text-align:center}.tp-h1{font-size:15pt;font-weight:bold}.tp-h2{font-weight:bold;margin-top:8pt}.tp-sign{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-top:16pt}.tp-sign div{display:flex;flex-direction:column}.tp-sign i{margin-bottom:60pt}.tp-sign.ksb-sign .ksb-sign-gap{display:block;height:60pt}.ksb-lh-h{display:flex;align-items:center;justify-content:space-between;gap:14pt;padding-bottom:8pt;margin-bottom:8pt;border-bottom:1px solid #dbe4f0}.ksb-lh-logo img{height:34pt;width:auto;max-width:140pt;object-fit:contain;display:block}.ksb-lh-txt{font-family:Arial,sans-serif;font-weight:900;font-size:18pt;color:#1565c0}.ksb-lh-qh{flex:1;text-align:center;line-height:1.3}.ksb-lh-qh b{display:block;font-size:12pt}.ksb-lh-sub{display:inline-block;font-size:12pt;font-weight:700;padding-bottom:1pt;border-bottom:1px solid #000}.ksb-lh-f{margin-top:20pt;padding-top:5pt;border-top:1.5pt solid #c62828}.ksb-lh-ft{display:flex;justify-content:space-between;font-family:Arial,sans-serif;font-size:8.5pt;color:#334155;padding:2pt 0 3pt}.ksb-lh-ft b{color:#15437c}.ksb-lh-bar{display:flex;height:3.5pt}.ksb-lh-bar i{flex:0 0 28%;background:#c62828;display:block}.ksb-lh-bar em{flex:1;background:#1565c0;display:block}.tf-blank,.tf-v{background:none!important;color:inherit!important}table{border-collapse:collapse;width:100%}td{border:1px solid #000;padding:3pt 5pt}table.bl td{border:none;padding:1pt 0}.tp-mk{display:inline-block;width:1.3em}</style></head><body>' + html + '<script>window.onload=function(){window.print()}<\/script></body></html>');
     w.document.close();
   }
   ACTS['hn-bm-soan'] = function (a, id) {
@@ -26972,7 +27218,7 @@ var cur = ndSnap(u), out = cur, sd = { n: 0, kept: 0 };
   }
 
   /* ---------- Mẫu văn bản phụ lục ---------- */
-  var TPL_PL = ['^ CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM', '^ Độc lập – Tự do – Hạnh phúc', '---', '', '# PHỤ LỤC HỢP ĐỒNG LAO ĐỘNG', '~ Số: {{so_pl}}', '~ Kèm theo hợp đồng lao động số {{so_hd}} ký {{ngay_ky_hd_chu}}', '',
+  var TPL_PL_GEN = ['^ CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM', '^ Độc lập – Tự do – Hạnh phúc', '---', '', '# PHỤ LỤC HỢP ĐỒNG LAO ĐỘNG', '~ Số: {{so_pl}}', '~ Kèm theo hợp đồng lao động số {{so_hd}} ký {{ngay_ky_hd_chu}}', '',
     '_ Căn cứ Bộ luật Lao động số 45/2019/QH14 ngày 20/11/2019 (Điều 22, Điều 33);', '_ Căn cứ hợp đồng lao động số {{so_hd}} ({{loai_hd}}) đã ký giữa hai bên;', '_ Căn cứ nhu cầu và thỏa thuận của hai bên,', '',
     'Hôm nay, {{ngay_ky_pl_chu}}, tại {{dia_chi_cong_ty}}, chúng tôi gồm:', '', '**BÊN A – NGƯỜI SỬ DỤNG LAO ĐỘNG: {{ten_cong_ty}}**', 'Địa chỉ: {{dia_chi_cong_ty}}', 'Mã số thuế: {{mst_cong_ty}}', 'Người đại diện: **{{nguoi_dai_dien}}**    Chức vụ: {{chuc_vu_dai_dien}}', '',
     '**BÊN B – NGƯỜI LAO ĐỘNG: {{ho_ten}}**', 'Ngày sinh: {{ngay_sinh}}    Số CCCD: {{cccd}}', 'Nơi cư trú: {{noi_cu_tru}}', '',
@@ -26983,25 +27229,73 @@ var cur = ndSnap(u), out = cur, sd = { n: 0, kept: 0 };
     '? – Chức danh: {{pl_chuc_danh}}.', '? – Bộ phận làm việc: {{pl_phong_ban}}.', '? – Địa điểm làm việc: {{pl_dia_diem}}.', '? – Thời giờ làm việc: {{pl_thoi_gio}}.', '? – {{pl_noi_dung_khac}}', '? Lý do: {{pl_ly_do}}.',
     '## Điều 2. Hiệu lực', '1. Phụ lục này có hiệu lực từ {{ngay_hieu_luc_pl_chu}}.', '2. Các điều khoản khác của hợp đồng lao động số {{so_hd}}, kể cả thời hạn hợp đồng, giữ nguyên.',
     '3. Phụ lục là bộ phận của hợp đồng lao động, có hiệu lực như hợp đồng lao động (Điều 22 Bộ luật Lao động); lập thành 02 bản có giá trị như nhau, mỗi bên giữ 01 bản.', '', '[CHU_KY]'].join('\n');
-  var TPL_PL_CTV = TPL_PL.replace('# PHỤ LỤC HỢP ĐỒNG LAO ĐỘNG', '# PHỤ LỤC HỢP ĐỒNG CỘNG TÁC VIÊN').replace('~ Kèm theo hợp đồng lao động số', '~ Kèm theo hợp đồng cộng tác viên số')
+  // Mẫu Phụ lục HĐLĐ chính thức KSB (tăng lương / điều chỉnh – dùng chung toàn công ty)
+  var TPL_PL = [
+    '[KSB_HEAD]',
+    '§al=right§_ Thuận Giao, {{ngay_ky_pl_chu}}',
+    '',
+    '# PHỤ LỤC HỢP ĐỒNG LAO ĐỘNG',
+    '§al=center§(Số: {{so_pl}})',
+    '',
+    'Chúng tôi, một bên là: **{{ten_cong_ty_hoa}}**',
+    'Địa chỉ: {{dia_chi_cong_ty}}',
+    'Điện thoại: {{dien_thoai_cong_ty}}                     Fax: {{fax_cong_ty}}',
+    'Người đại diện: Ông **{{nguoi_dai_dien}}**      Quốc tịch: Việt Nam',
+    'Chức vụ: {{chuc_vu_dai_dien}} - Người đại diện theo pháp luật của Công ty',
+    'Và một bên là {{ong_ba_thuong}}: **{{ho_ten}}**   -   ngày sinh: {{ngay_sinh}}',
+    'Trình độ học vấn: {{trinh_do_hoc_van}}',
+    'Giới tính: {{gioi_tinh}}',
+    'Số CCCD: {{cccd}}, ngày cấp: {{ngay_cap_cccd}}, nơi cấp: {{noi_cap_cccd}}',
+    'Nơi cư trú: {{cho_o}}',
+    'Chức danh: {{chuc_danh}}',
+    'Địa điểm làm việc: {{dia_diem_lam_viec_pl}}',
+    'Căn cứ Hợp đồng lao động số: {{so_hd}} ngày {{ngay_ky_hd}}, hai bên thỏa thuận thay đổi một số nội dung của hợp đồng lao động mà hai bên đã ký kết như sau:',
+    '',
+    '## 1. Nội dung thay đổi:',
+    '**Điều 4: Nghĩa vụ và quyền lợi của người lao động**',
+    '- Quyền lợi:',
+    '? + Mức lương cũ: {{pl_muc_luong_cu}}.',
+    '? + Mức lương mới: {{pl_muc_luong_moi_qd}}.',
+    '? + Chức danh: {{pl_chuc_danh}}.',
+    '? + Bộ phận làm việc: {{pl_phong_ban}}.',
+    '? + Địa điểm làm việc: {{pl_dia_diem}}.',
+    '? + Thời giờ làm việc: {{pl_thoi_gio}}.',
+    '? + Phụ cấp chức vụ: {{pl_phu_cap_chuc_vu}}.',
+    '? + Phụ cấp khác: {{pl_phu_cap_khac}}.',
+    '? + {{pl_noi_dung_khac}}',
+    '',
+    '## 2. Thời gian thực hiện:',
+    'Từ tháng {{thang_hieu_luc_pl}} năm {{nam_hieu_luc_pl}}. Phụ lục này là bộ phận của hợp đồng số: {{so_hd}} ngày {{ngay_ky_hd}}, được làm thành hai bản có giá trị như nhau, mỗi bên giữ một bản và là cơ sở để giải quyết khi có tranh chấp lao động.',
+    '',
+    '[CHU_KY]',
+    '[KSB_FOOT]'
+  ].join('\n');
+  var TPL_PL_CTV = TPL_PL_GEN.replace('# PHỤ LỤC HỢP ĐỒNG LAO ĐỘNG', '# PHỤ LỤC HỢP ĐỒNG CỘNG TÁC VIÊN').replace('~ Kèm theo hợp đồng lao động số', '~ Kèm theo hợp đồng cộng tác viên số')
     .replace('_ Căn cứ Bộ luật Lao động số 45/2019/QH14 ngày 20/11/2019 (Điều 22, Điều 33);', '_ Căn cứ Bộ luật Dân sự số 91/2015/QH13 ngày 24/11/2015;').replace('_ Căn cứ hợp đồng lao động số', '_ Căn cứ hợp đồng cộng tác viên số')
     .replace('BÊN A – NGƯỜI SỬ DỤNG LAO ĐỘNG', 'BÊN A – BÊN THUÊ DỊCH VỤ').replace('BÊN B – NGƯỜI LAO ĐỘNG', 'BÊN B – CỘNG TÁC VIÊN').split('hợp đồng lao động số {{so_hd}}').join('hợp đồng cộng tác viên số {{so_hd}}')
     .replace('? – Mức lương (lương cơ bản – căn cứ đóng bảo hiểm xã hội): {{pl_muc_luong}}.', '? – Thù lao: {{pl_muc_luong}}.')
     .replace('3. Phụ lục là bộ phận của hợp đồng lao động, có hiệu lực như hợp đồng lao động (Điều 22 Bộ luật Lao động); lập thành', '3. Phụ lục là bộ phận không tách rời của hợp đồng cộng tác viên; lập thành');
   function plTplDefaults() { return [
-    { id: 'goc-pl', ten: 'Phụ lục HĐLĐ – điều chỉnh lương, chức danh, phụ cấp (mẫu gốc)', loai: [PL_T], nd: TPL_PL, at: '', goc: 1 },
+    { id: 'goc-pl', ten: 'Phụ lục HĐLĐ – Điều chỉnh lương (mẫu KSB)', loai: [PL_T], nd: TPL_PL, at: '', goc: 1 },
     { id: 'goc-pl-ctv', ten: 'Phụ lục hợp đồng cộng tác viên (mẫu gốc)', loai: [PL_T], plk: 'ctv', nd: TPL_PL_CTV, at: '', goc: 1 }]; }
   function isPlTpl(tp) { return !!tp && (tp.loai || []).indexOf(PL_T) >= 0; }
   function plTpls(u) { var L = tpls().filter(function (x) { return isPlTpl(x) && (!u || tplCoOk(x, u)); }); return L; }
   function plTplPick(u, x, h) { var ctv = h && HRR.isCtv(h['Loại hợp đồng']), L = plTpls(u); if (x && x['Mẫu PL']) { var f = L.filter(function (t) { return t.id === x['Mẫu PL']; })[0]; if (f) return f; } var s = function (t) { return ((t.plk === 'ctv') === !!ctv ? 4 : 0) + (t.goc ? 0 : 1) + ((t.cty || []).length ? 1 : 0); }; return L.slice().sort(function (a, b) { return s(b) - s(a); })[0] || null; }
-  var PL_FIELDS = ['Phụ lục hợp đồng', [['so_pl', 'Số phụ lục'], ['ngay_ky_pl_chu', 'Ngày ký phụ lục (chữ)'], ['ngay_ky_pl', 'Ngày ký phụ lục dd/mm/yyyy'], ['ngay_hieu_luc_pl_chu', 'Ngày hiệu lực phụ lục (chữ)'], ['ngay_ky_hd_chu', 'Ngày ký hợp đồng gốc (chữ)'],
-    ['pl_muc_luong', 'Mức lương: từ … thành … (trống nếu không đổi)'], ['pl_phu_cap_chuc_vu', 'Phụ cấp chức vụ: từ … thành …'], ['pl_phu_cap_khac', 'Phụ cấp khác: từ … thành …'], ['pl_luong_hieu_suat', 'Lương hiệu suất mục tiêu: từ … thành …'], ['pl_chuc_danh', 'Chức danh: từ … thành …'], ['pl_phong_ban', 'Bộ phận: từ … thành …'], ['pl_dia_diem', 'Địa điểm làm việc: từ … thành …'], ['pl_thoi_gio', 'Thời giờ làm việc: từ … thành …'], ['pl_noi_dung_khac', 'Nội dung sửa đổi khác'], ['pl_ly_do', 'Lý do'], ['pl_tom_tat', 'Tóm tắt các điểm thay đổi']]];
+  var PL_FIELDS = ['Phụ lục hợp đồng', [['so_pl', 'Số phụ lục'], ['ngay_ky_pl_chu', 'Ngày ký phụ lục (chữ)'], ['ngay_ky_pl', 'Ngày ký phụ lục dd/mm/yyyy'], ['ngay_hieu_luc_pl_chu', 'Ngày hiệu lực phụ lục (chữ)'], ['thang_hieu_luc_pl', 'Tháng hiệu lực phụ lục'], ['nam_hieu_luc_pl', 'Năm hiệu lực phụ lục'], ['ngay_ky_hd_chu', 'Ngày ký hợp đồng gốc (chữ)'],
+    ['pl_muc_luong', 'Mức lương: từ … thành … (trống nếu không đổi)'], ['pl_muc_luong_cu', 'Mức lương cũ (… đ/tháng)'], ['pl_muc_luong_moi', 'Mức lương mới (… đ/tháng)'], ['pl_muc_luong_moi_qd', 'Mức lương mới kèm căn cứ QĐ'], ['pl_phu_cap_chuc_vu', 'Phụ cấp chức vụ: từ … thành …'], ['pl_phu_cap_khac', 'Phụ cấp khác: từ … thành …'], ['pl_luong_hieu_suat', 'Lương hiệu suất mục tiêu: từ … thành …'], ['pl_chuc_danh', 'Chức danh: từ … thành …'], ['pl_phong_ban', 'Bộ phận: từ … thành …'], ['pl_dia_diem', 'Địa điểm làm việc: từ … thành …'], ['pl_thoi_gio', 'Thời giờ làm việc: từ … thành …'], ['pl_noi_dung_khac', 'Nội dung sửa đổi khác'], ['pl_ly_do', 'Lý do'], ['pl_tom_tat', 'Tóm tắt các điểm thay đổi']]];
   TPL_FIELDS.push(PL_FIELDS); PL_FIELDS[1].forEach(function (f) { TPL_KEYS[f[0]] = f[1]; });
   function plVals(u, x, h) {
-    var V = tplVals(u, h), ks = plKs(x), has = function (k) { return ks.indexOf(k) >= 0; }, mny = function (v) { return fmtInt(+v || 0) + ' đồng/tháng'; };
+    var V = tplVals(u, h), ks = plKs(x), has = function (k) { return ks.indexOf(k) >= 0; }, mny = function (v) { return fmtInt(+v || 0) + ' đồng/tháng'; }, mnyKsb = function (v) { return fmtInt(+v || 0) + ' đ/tháng'; };
     var ft = function (k, f) { if (!has(k)) return ''; var it = PL_BY[k], a = x[it.c + ' cũ'], b = x[it.c + ' mới']; return (a === '' || a == null ? '' : 'từ ' + (f ? f(a) : a) + ' ') + (a === '' || a == null ? '' : 'điều chỉnh thành ') + (f ? f(b) : b); };
-    return Object.assign(V, { so_pl: x['Số phụ lục'] || '', ngay_ky_pl_chu: dChu(x['Ngày ký']), ngay_ky_pl: x['Ngày ký'] ? vn(x['Ngày ký']) : '', ngay_hieu_luc_pl_chu: dChu(x['Ngày hiệu lực']), ngay_ky_hd_chu: dChu(h['Ngày ký'] || h['Ngày hiệu lực']),
-      pl_muc_luong: ft('luong', mny), pl_phu_cap_chuc_vu: ft('pccv', mny), pl_phu_cap_khac: has('pck') ? (x['Phụ cấp khác cũ'] ? 'từ ' + x['Phụ cấp khác cũ'] + ' điều chỉnh thành ' : '') + (x['Phụ cấp khác mới'] || 'không còn khoản phụ cấp khác') : '', pl_luong_hieu_suat: ft('lhs', mny),
+    var luongCu = has('luong') && x['Mức lương cũ'] !== '' && x['Mức lương cũ'] != null ? mnyKsb(x['Mức lương cũ']) : '';
+    var luongMoi = has('luong') && x['Mức lương mới'] !== '' && x['Mức lương mới'] != null ? mnyKsb(x['Mức lương mới']) : '';
+    var qdTxt = String(x['Lý do'] || x['Ghi chú'] || '').trim();
+    var luongMoiQd = luongMoi ? (luongMoi + (qdTxt && /QĐ|quyết định/i.test(qdTxt) ? ' ' + (/^theo\b/i.test(qdTxt) ? qdTxt : 'theo ' + qdTxt) : ' theo QĐ số ……… ngày ……/……/……')) : '';
+    var effIso = x['Ngày hiệu lực'] || x['Ngày ký'] || '';
+    return Object.assign(V, { so_pl: x['Số phụ lục'] || '', ngay_ky_pl_chu: dChu(x['Ngày ký']), ngay_ky_pl: x['Ngày ký'] ? vn(x['Ngày ký']) : '', ngay_hieu_luc_pl_chu: dChu(x['Ngày hiệu lực']), ngay_ky_hd_chu: dChu(h['Ngày ký'] || h['Ngày hiệu lực']), ngay_ky_hd: (h['Ngày ký'] || h['Ngày hiệu lực']) ? vn(h['Ngày ký'] || h['Ngày hiệu lực']) : '',
+      thang_hieu_luc_pl: effIso ? effIso.slice(5, 7) : '', nam_hieu_luc_pl: effIso ? effIso.slice(0, 4) : '',
+      pl_muc_luong: ft('luong', mny), pl_muc_luong_cu: luongCu, pl_muc_luong_moi: luongMoi, pl_muc_luong_moi_qd: luongMoiQd,
+      pl_phu_cap_chuc_vu: ft('pccv', mny), pl_phu_cap_khac: has('pck') ? (x['Phụ cấp khác cũ'] ? 'từ ' + x['Phụ cấp khác cũ'] + ' điều chỉnh thành ' : '') + (x['Phụ cấp khác mới'] || 'không còn khoản phụ cấp khác') : '', pl_luong_hieu_suat: ft('lhs', mny),
       pl_chuc_danh: ft('cd'), pl_phong_ban: ft('pb'), pl_dia_diem: ft('dd'), pl_thoi_gio: ft('tg'), pl_noi_dung_khac: has('khac') ? x['Nội dung khác'] || '' : '', pl_ly_do: x['Lý do'] || '', pl_tom_tat: plSum(x) });
   }
   function plDocName(x) { return HR.stripAcc('Phu_luc_' + (x['Mã NV'] || '') + '_' + (x['Họ và tên'] || '') + '_' + x['Số phụ lục']).replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') + '.docx'; }
