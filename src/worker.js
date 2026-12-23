@@ -1031,6 +1031,7 @@ function qtDeptClone(u, pbs) {
   };
   if (c.td) { const keepRq = {}; c.td.rq = (c.td.rq || []).filter(r => { const k = inPb(r.pb); if (k) keepRq[r.id] = 1; return k; }); c.td.cd = (c.td.cd || []).filter(x => !!keepRq[x.rq]); }
   if (c.ksk && Array.isArray(c.ksk.dot)) c.ksk.dot.forEach(dt => { if (dt && Array.isArray(dt.ds)) dt.ds = dt.ds.filter(m => !out(m)); });
+  if (c.bhld && Array.isArray(c.bhld.dot)) c.bhld.dot.forEach(dt => { if (dt && dt.cp && typeof dt.cp === 'object') Object.keys(dt.cp).forEach(m => { if (out(m)) delete dt.cp[m]; }); });
   Object.keys(c).forEach(k => { if (['base', 'data', 'ovr', 'report', 'handle', 'lgset'].indexOf(k) < 0) prune(c[k], 5); });
   return c;
 }

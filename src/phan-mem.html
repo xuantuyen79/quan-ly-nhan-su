@@ -1900,6 +1900,11 @@ button.op:hover{background:var(--surface-2);border-color:var(--line)}
 .vc-han{flex-wrap:wrap}
 .vc-han .seg-b{display:inline-flex;align-items:center;gap:6px}
 .vc-hn{font-size:11.5px;min-width:20px;padding:0 6px;line-height:18px;border-radius:99px;background:var(--surface-3);color:var(--ink-2);text-align:center}
+/* Bảo hộ lao động */
+.bhld-pills{display:flex;flex-wrap:wrap;gap:4px}.bhld-pill{display:inline-block;padding:2px 7px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line);font-size:12px;line-height:1.35;white-space:nowrap}.bhld-pill b{color:var(--pri-ink)}
+.bhld-cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;margin-top:6px}
+.bhld-cat-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.bhld-cat-item label{font-size:12.5px;line-height:1.3;flex:1;margin:0;color:var(--ink)}.bhld-cat-item input{width:68px;text-align:right;height:30px;padding:2px 6px}
 .vc-han .seg-b.on .vc-hn{background:var(--pri);color:#fff}
 .vc-bar3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .vc-lbl{font-size:12.5px;color:var(--muted);font-weight:600}
@@ -25115,7 +25120,7 @@ function tsShrinkTemplateLogo(tep) {
     if (['taisan','bcnn','bhltt','bhtg','soqlld','dgtv'].indexOf(id)>=0 && c.pb && c.pb.length) return '';
     if(id==='dgtv' && (!['nv','hoso'].some(function(k){return ['x','s'].indexOf((c.role.q||{})[k])>=0;}) || ['x','s'].indexOf((c.role.q||{}).hd)<0))return '';
     var q = c.role.q || {};
-    var v = q[id] !== undefined ? q[id] : (id === 'ksk' ? (q.suckhoe || '') : (id === 'ngachbac' ? ((q.cocau || q.bl) ? 'x' : '') : ''));
+    var v = q[id] !== undefined ? q[id] : (id === 'ksk' ? (q.suckhoe || '') : (id === 'bhld' ? (q.nv || '') : (id === 'ngachbac' ? ((q.cocau || q.bl) ? 'x' : '') : '')));
     if (v === 's' && c.pb && c.pb.length) v = 'x';
     if (id === 'tlsx' && !v && pqXcOn()) v = 'x'; // 1.0.11: có quyền Xếp ca → thấy mục Khối sản xuất, vận hành (chỉ tab Xếp ca làm)
     return v;
@@ -29839,6 +29844,7 @@ function reportPrintOverlay(){if(!state.reportPrint)return'';const d=reportData(
       var u = {}, canTs = typeof pqLvl !== 'function' || pqLvl('taisan') === 's';
       var canSal = typeof pqCanSal !== 'function' || pqCanSal();
       var canKsk = typeof pqLvl !== 'function' || pqLvl('ksk') === 's';
+      var canBhld = typeof pqLvl !== 'function' || pqLvl('bhld') === 's';
       var assetOnly = typeof pqIsAssetOnly === 'function' && pqIsAssetOnly();
       var aoKeep = { id: 1, name: 1, ver: 1, scannedAt: 1, brand: 1, info: 1, ts: 1, data: 1 };
       Object.keys(v || {}).forEach(function (x) {
@@ -29847,6 +29853,7 @@ function reportPrintOverlay(){if(!state.reportPrint)return'';const d=reportData(
         if (x === 'ts' && !canTs) return;
         if ((x === 'lgcc' || x === 'lgm' || x === 'chiL') && !canSal) return;
         if (x === 'ksk' && !canKsk) return;
+        if (x === 'bhld' && !canBhld) return;
         u[x] = v[x];
       });
       return u;
@@ -30541,6 +30548,858 @@ function reportPrintOverlay(){if(!state.reportPrint)return'';const d=reportData(
   }
 
   /* =====================================================================
+     BẢO HỘ LAO ĐỘNG (BHLĐ) – Quản lý cấp phát định kỳ hàng năm (KSB)
+     - Theo dõi riêng theo năm & đợt cấp phát (không đưa vào Hồ sơ nhân sự)
+     - Danh mục BHLĐ tùy biến thêm/bớt/sửa độc lập theo từng năm
+     - Nhập trực tiếp từ Excel (hỗ trợ cả file mẫu chuẩn có Mã NV và file tổng hợp đăng ký KSB)
+     - Báo cáo tổng hợp theo danh mục (thực tế / dự toán / chênh lệch) và theo phòng ban
+     u.bhld = { v, dmByYear: { '2026': [{ id, ten, dvt, nhom, dt, gia, on }] },
+                dot: [{ id, nam, ten, ngay, st: 'dk'|'da', cpDk, cpTt, ghi,
+                        cp: { [maNV]: { items: { [itemId]: qty }, st: 'dk'|'da', ngay, ghi, by, at } },
+                        dp: [{ id, ten, items: { [itemId]: qty }, ghi }] }],
+                log: [] }
+     ===================================================================== */
+  (function () {
+    var ids = MODS.map(function (m) { return m.id; });
+    if (ids.indexOf('bhld') < 0) {
+      var i = ids.indexOf('ksk'); if (i < 0) i = ids.indexOf('hd');
+      MODS.splice(i < 0 ? MODS.length : i + 1, 0, { id: 'bhld', g: 'ns', t: 'Bảo hộ lao động', st: 'ok', k: 'bao ho lao dong bhld dong phuc giay non gang tay khau trang ao mua cap phat dinh ky an toan' });
+    }
+    IC.bhld = '<path d="M4 15a8 8 0 0 1 16 0"/><path d="M2 15h20"/><path d="M12 7V4"/><path d="M9 7.6 8 5"/><path d="M15 7.6 16 5"/><path d="M5 15v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/>';
+  })();
+  var BHLD_NHOM = ['Quần áo', 'Giày dép', 'Mũ nón', 'Kính & Khẩu trang', 'Găng tay', 'Áo mưa & Khác'];
+  var BHLD_DVT = ['Bộ', 'Cái', 'Đôi', 'Hộp', 'Chiếc'];
+  var BHLD_KSB_2026 = [
+    ['b01', 'Bộ BHLĐ màu xanh đen', 'Bộ', 'Quần áo', 66],
+    ['b02', 'Bộ BHLĐ màu xanh đen có phản quang vòng ngực', 'Bộ', 'Quần áo', 15],
+    ['b03', 'Bộ BHLĐ màu cam có phản quang vòng ngực', 'Bộ', 'Quần áo', 57],
+    ['b04', 'Bộ bán hàng quần màu xanh đen, áo màu xanh dương', 'Bộ', 'Quần áo', 42],
+    ['b05', 'Quần xanh đen', 'Cái', 'Quần áo', 12],
+    ['b06', 'Áo BHLĐ', 'Cái', 'Quần áo', 5],
+    ['b07', 'Áo thun', 'Cái', 'Quần áo', 12],
+    ['b08', 'Bộ quần áo bảo vệ', 'Bộ', 'Quần áo', 27],
+    ['b09', 'Giày vải', 'Đôi', 'Giày dép', 142],
+    ['b10', 'Giày bảo vệ', 'Đôi', 'Giày dép', 14],
+    ['b11', 'Dép nhựa', 'Đôi', 'Giày dép', 6],
+    ['b12', 'Nón vải tai bèo', 'Cái', 'Mũ nón', 26],
+    ['b13', 'Nón bảo vệ + Phụ kiện', 'Bộ', 'Mũ nón', 9],
+    ['b14', 'Nón nhựa BH màu cam', 'Cái', 'Mũ nón', 19],
+    ['b15', 'Nón nhựa BH màu trắng', 'Cái', 'Mũ nón', 41],
+    ['b16', 'Kính nhựa trắng', 'Cái', 'Kính & Khẩu trang', 42],
+    ['b17', 'Kính nhựa đen', 'Cái', 'Kính & Khẩu trang', 15],
+    ['b18', 'Ủng mủ đen', 'Đôi', 'Giày dép', 10],
+    ['b19', 'Khẩu trang sợi hoạt tính', 'Cái', 'Kính & Khẩu trang', 816],
+    ['b20', 'Khẩu trang y tế', 'Hộp', 'Kính & Khẩu trang', 14],
+    ['b21', 'Găng tay vải (bố)', 'Đôi', 'Găng tay', 180],
+    ['b22', 'Găng tay da', 'Đôi', 'Găng tay', 15],
+    ['b23', 'Găng tay cao su', 'Đôi', 'Găng tay', 36],
+    ['b24', 'Găng tay sợi', 'Đôi', 'Găng tay', 336],
+    ['b25', 'Áo mưa bộ', 'Bộ', 'Áo mưa & Khác', 69],
+    ['b26', 'Áo mưa cánh dơi', 'Cái', 'Áo mưa & Khác', 55],
+    ['b27', 'Áo mưa bít', 'Cái', 'Áo mưa & Khác', 2],
+    ['b28', 'Áo phao', 'Cái', 'Áo mưa & Khác', 2]
+  ];
+  function bhldDefCat() {
+    return BHLD_KSB_2026.map(function (x) { return { id: x[0], ten: x[1], dvt: x[2], nhom: x[3], dt: x[4], gia: 0, on: 1 }; });
+  }
+  function bhldId(pre) { return (pre || 'bh') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function bhldNormKey(s) {
+    return HR.stripAcc(String(s || '')).toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9+]+/g, ' ').trim().replace(/\s+/g, ' ');
+  }
+  function bhldOf(u, writable) {
+    var empty = function () { return { v: 1, dmByYear: { '2026': bhldDefCat() }, dot: [], log: [] }; };
+    if (!u || typeof u !== 'object') return empty();
+    var canW = !!writable || typeof pqLvl !== 'function' || pqLvl('bhld') === 's';
+    if (!u.bhld || typeof u.bhld !== 'object') {
+      if (!canW) return empty();
+      u.bhld = empty();
+    }
+    var B = u.bhld;
+    if (!B.dmByYear || typeof B.dmByYear !== 'object') B.dmByYear = { '2026': bhldDefCat() };
+    if (!Object.keys(B.dmByYear).length) B.dmByYear['2026'] = bhldDefCat();
+    if (!Array.isArray(B.dot)) B.dot = [];
+    if (!Array.isArray(B.log)) B.log = [];
+    return B;
+  }
+  function bhldSave(u, msg) {
+    var B = bhldOf(u, true);
+    B.v = (B.v || 0) + 1;
+    if (msg) {
+      B.log.push({ at: nowVn(), by: ccUser(), t: msg });
+      if (B.log.length > 500) B.log.splice(0, B.log.length - 500);
+    }
+    u.ver = (u.ver || 0) + 1;
+    saveUnits();
+    if (msg) log('Bảo hộ lao động (' + shortUnit(u.name) + '): ' + msg);
+  }
+  function bhldCat(u, year, create) {
+    var B = bhldOf(u, !!create), y = String(year || refDate().slice(0, 4));
+    if (Array.isArray(B.dmByYear[y])) return B.dmByYear[y];
+    var ys = Object.keys(B.dmByYear).sort().reverse(), src = ys.length ? B.dmByYear[ys[0]] : bhldDefCat();
+    var cloned = src.map(function (it) { return Object.assign({}, it, { dt: 0 }); });
+    if (create) B.dmByYear[y] = cloned;
+    return cloned;
+  }
+  function bhldCatMap(list) { var m = {}; (list || []).forEach(function (it) { m[it.id] = it; }); return m; }
+  function bhldPeople(u) {
+    var R = refDate(), mat = HR.maternitySet(u.data, R);
+    return (u.data.NV || []).filter(function (e) { return e['Mã NV'] && HR.staffState(e, R, mat) !== 'left' && HR.staffState(e, R, mat) !== 'future'; });
+  }
+  function bhldYears(us) {
+    var ys = {}; ys[refDate().slice(0, 4)] = 1; ys['2026'] = 1;
+    (us || []).forEach(function (u) {
+      var B = bhldOf(u);
+      Object.keys(B.dmByYear || {}).forEach(function (y) { if (/^\d{4}$/.test(y)) ys[y] = 1; });
+      (B.dot || []).forEach(function (d) { var y = String(d.nam || (d.ngay || '').slice(0, 4)); if (/^\d{4}$/.test(y)) ys[y] = 1; });
+    });
+    return Object.keys(ys).sort().reverse();
+  }
+  function bhldSumItems(items) {
+    var s = 0; Object.keys(items || {}).forEach(function (k) { var n = +items[k] || 0; if (n > 0) s += n; }); return s;
+  }
+  function bhldU() { var us = selUnits(); return us.length === 1 ? us[0] : null; }
+  function bhldCanEdit() { return typeof pqLvl !== 'function' || pqLvl('bhld') === 's'; }
+
+  var BH = { tab: 'ds', y: '', dot: '', pb: '', st: '', q: '', catY: '' };
+  PAGES.bhld = function () {
+    if (!gather('NV').length) return pageHead('Bảo hộ lao động') + noData('hồ sơ nhân viên');
+    var us = selUnits(), ys = bhldYears(us), Y = BH.y || refDate().slice(0, 4);
+    if (ys.indexOf(Y) < 0) Y = ys[0] || '2026';
+    BH.y = Y;
+    var canEdit = bhldCanEdit();
+    var dotsY = [];
+    us.forEach(function (u) { bhldOf(u).dot.forEach(function (d) { if (String(d.nam || (d.ngay || '').slice(0, 4)) === Y) dotsY.push({ u: u, d: d }); }); });
+    var activePeople = 0, issuedPeople = 0, regPeople = 0, totalQty = 0, totalDpQty = 0;
+    us.forEach(function (u) {
+      var B = bhldOf(u), yDots = B.dot.filter(function (d) { return String(d.nam || (d.ngay || '').slice(0, 4)) === Y && (!BH.dot || d.id === BH.dot); });
+      yDots.forEach(function (d) { (d.dp || []).forEach(function (r) { totalDpQty += bhldSumItems(r.items); }); });
+      bhldPeople(u).forEach(function (e) {
+        activePeople++;
+        var ma = e['Mã NV'], hasDa = false, hasDk = false;
+        yDots.forEach(function (d) {
+          var rec = d.cp && d.cp[ma]; if (!rec) return;
+          var q = bhldSumItems(rec.items); if (!q) return;
+          totalQty += q;
+          if ((rec.st || d.st) === 'da') hasDa = true; else hasDk = true;
+        });
+        if (hasDa) issuedPeople++; else if (hasDk) regPeople++;
+      });
+    });
+    var notYet = Math.max(0, activePeople - issuedPeople - regPeople);
+    var head = pageHead('Bảo hộ lao động', 'Quản lý danh mục, đợt cấp phát bảo hộ lao động hàng năm và tổng hợp dự toán – thực tế theo đơn vị (theo dõi tách biệt với hồ sơ nhân sự).',
+      canEdit ? '<button class="btn" data-act="bhld-xl">' + ic('nhap', 15) + 'Nhập từ Excel</button><button class="btn btn-primary" data-act="bhld-dot" data-id="">' + ic('td_plus', 15) + 'Tạo đợt cấp phát</button>' : '');
+    var kpi = '<div class="org-kpi">' +
+      '<div><b>' + issuedPeople + '/' + activePeople + '</b><span>đã cấp phát năm ' + esc(Y) + '</span></div>' +
+      '<div class="' + (regPeople ? 'k-warn' : '') + '"><b>' + regPeople + '</b><span>đã đăng ký, chưa phát</span></div>' +
+      '<div><b>' + notYet + '</b><span>chưa đăng ký / cấp phát</span></div>' +
+      '<div><b>' + dotsY.length + '</b><span>đợt cấp phát năm ' + esc(Y) + '</span></div>' +
+      '<div><b>' + fmtInt(totalQty + totalDpQty) + '</b><span>tổng SL vật tư' + (totalDpQty ? ' (gồm ' + fmtInt(totalDpQty) + ' dự phòng)' : '') + '</span></div></div>';
+    var tabs = '<div class="tl-tabs" role="tablist">' +
+      [['ds', 'Danh sách nhân sự'], ['dot', 'Đợt cấp phát'], ['bc', 'Báo cáo'], ['tl', 'Thiết lập danh mục BHLĐ']].map(function (t) {
+        return '<button role="tab" aria-selected="' + (BH.tab === t[0]) + '" class="' + (BH.tab === t[0] ? 'on' : '') + '" data-act="bhld-tab" data-id="' + t[0] + '">' + t[1] + '</button>';
+      }).join('') + '</div>';
+    var body = BH.tab === 'dot' ? bhldDotTab(us, ys, Y) : BH.tab === 'bc' ? bhldBcTab(us, ys, Y) : BH.tab === 'tl' ? bhldTlTab(us, ys) : bhldDsTab(us, ys, Y);
+    return head + kpi + tabs + '<div id="bhldArea">' + body + '</div>';
+  };
+  ACTS['bhld-tab'] = function (a, id) { BH.tab = id; render(); };
+
+  /* ---- Tab 1: Danh sách nhân sự ---- */
+  function bhldDsTab(us, ys, Y) {
+    var canEdit = bhldCanEdit(), pbs = {}, allDots = [], rows = [];
+    us.forEach(function (u) {
+      var B = bhldOf(u), catMap = bhldCatMap(bhldCat(u, Y, false));
+      var yDots = B.dot.filter(function (d) { return String(d.nam || (d.ngay || '').slice(0, 4)) === Y; }).sort(function (a, b) { return cmp(b.ngay || '', a.ngay || ''); });
+      yDots.forEach(function (d) { allDots.push({ id: d.id, t: (d.ten || 'Đợt cấp phát') + (d.ngay ? ' (' + vn(d.ngay) + ')' : '') }); });
+      var useDots = BH.dot ? yDots.filter(function (d) { return d.id === BH.dot; }) : yDots;
+      bhldPeople(u).forEach(function (e) {
+        var ma = e['Mã NV'], pb = e['Phòng ban'] || ''; if (pb) pbs[pb] = 1;
+        var agg = {}, lastNgay = '', st = 'chua', notes = [];
+        useDots.forEach(function (d) {
+          var rec = d.cp && d.cp[ma]; if (!rec) return;
+          var q = bhldSumItems(rec.items); if (!q) return;
+          Object.keys(rec.items || {}).forEach(function (k) { var n = +rec.items[k] || 0; if (n > 0) agg[k] = (agg[k] || 0) + n; });
+          var rs = rec.st || d.st || 'dk';
+          if (rs === 'da') st = 'da'; else if (st !== 'da') st = 'dk';
+          var ng = rec.ngay || d.ngay || ''; if (ng > lastNgay) lastNgay = ng;
+          if (rec.ghi) notes.push(rec.ghi);
+        });
+        var qty = bhldSumItems(agg);
+        var parts = Object.keys(agg).map(function (k) { var it = catMap[k]; return { ten: it ? it.ten : k, dvt: it ? it.dvt : '', n: agg[k] }; });
+        var histCount = 0;
+        B.dot.forEach(function (d) { if (d.cp && d.cp[ma] && bhldSumItems(d.cp[ma].items) > 0) histCount++; });
+        rows.push({ u: u, e: e, id: ma, pb: pb, cd: e['Chức danh công việc'] || e['Chức vụ'] || '', st: st, qty: qty, parts: parts, ngay: lastNgay, ghi: notes.join('; '), hist: histCount });
+      });
+    });
+    var q = norm(BH.q || '');
+    var L = rows.filter(function (r) {
+      return (!BH.st || r.st === BH.st) && (!BH.pb || r.pb === BH.pb) && (!q || norm(r.id + ' ' + (r.e['Họ và tên'] || '') + ' ' + r.pb + ' ' + r.cd).indexOf(q) >= 0);
+    });
+    var flt = '<div class="filters">' +
+      '<div class="field"><label for="bhldY">Năm</label><select class="input" id="bhldY">' + ys.map(function (y) { return opt(y, 'Năm ' + y, Y); }).join('') + '</select></div>' +
+      '<div class="field"><label for="bhldDot">Đợt cấp phát</label><select class="input" id="bhldDot">' + opt('', 'Tất cả đợt năm ' + Y, BH.dot) + allDots.map(function (d) { return opt(d.id, d.t, BH.dot); }).join('') + '</select></div>' +
+      '<div class="field"><label for="bhldPb">Phòng ban</label><select class="input" id="bhldPb">' + [['', 'Tất cả phòng ban']].concat(Object.keys(pbs).sort().map(function (p) { return [p, p]; })).map(function (o) { return opt(o[0], o[1], BH.pb); }).join('') + '</select></div>' +
+      '<div class="field"><label for="bhldSt">Trạng thái</label><select class="input" id="bhldSt">' + [['', 'Tất cả'], ['da', 'Đã cấp phát'], ['dk', 'Đã đăng ký'], ['chua', 'Chưa cấp phát']].map(function (o) { return opt(o[0], o[1], BH.st); }).join('') + '</select></div>' +
+      '<div class="field"><label for="bhldQ">Tìm</label><input class="input" id="bhldQ" value="' + esc(BH.q || '') + '" placeholder="Tên, mã NV"></div></div>';
+    var stMeta = { da: ['ok', 'Đã cấp phát'], dk: ['warn', 'Đã đăng ký'], chua: ['', 'Chưa cấp phát'] };
+    var cols = (isMulti() ? [{ t: 'Đơn vị', f: function (r) { return shortUnit(r.u.name); } }] : []).concat([
+      { t: 'Mã NV', f: function (r) { return r.id; }, mono: 1 },
+      { t: 'Họ và tên', f: function (r) { return r.e['Họ và tên'] || ''; }, h: function (r) { return '<b>' + esc(r.e['Họ và tên'] || r.id) + '</b>'; } },
+      { t: 'Phòng ban', f: function (r) { return r.pb; } },
+      { t: 'Chức danh', f: function (r) { return r.cd; } },
+      { t: 'Trạng thái', f: function (r) { return stMeta[r.st][1]; }, h: function (r) { var s = stMeta[r.st]; return '<span style="white-space:nowrap" class="tag' + (s[0] ? ' tag-' + s[0] : '') + '">' + s[1] + '</span>'; }, cls: 'c' },
+      { t: 'Danh mục BHLĐ đã đăng ký / cấp phát', f: function (r) { return r.parts.map(function (p) { return p.ten + ' x' + p.n; }).join(', '); }, h: function (r) {
+        if (!r.parts.length) return '<span class="faint">—</span>';
+        var show = r.parts.slice(0, 5).map(function (p) { return '<span class="bhld-pill">' + esc(p.ten) + ' <b>×' + p.n + '</b></span>'; }).join('');
+        if (r.parts.length > 5) show += '<span class="bhld-pill">+' + (r.parts.length - 5) + ' mục nữa</span>';
+        return '<div class="bhld-pills">' + show + '</div>';
+      } },
+      { t: 'Tổng SL', f: function (r) { return r.qty; }, r: 1 },
+      { t: 'Ngày cấp', f: function (r) { return r.ngay ? vn(r.ngay) : ''; }, s: function (r) { return r.ngay || ''; }, cls: 'c' },
+      { t: '', nosort: 1, noExport: 1, f: function () { return ''; }, h: function (r) {
+        return '<span class="link-row" style="justify-content:center;flex-wrap:nowrap;gap:6px">' +
+          (canEdit ? '<button class="btn btn-sm btn-primary" data-act="bhld-nv" data-u="' + r.u.id + '" data-id="' + esc(r.id) + '">Cấp phát</button>' : '') +
+          (r.hist ? '<button class="btn btn-sm" data-act="bhld-ls" data-u="' + r.u.id + '" data-id="' + esc(r.id) + '">Lịch sử (' + r.hist + ')</button>' : '') + '</span>';
+      } }
+    ]);
+    return flt + table('bhld-ds', cols, L, { title: 'Cap phat BHLD nam ' + Y, empty: 'Không có nhân sự khớp bộ lọc.' });
+  }
+
+  /* ---- Tab 2: Đợt cấp phát ---- */
+  function bhldDotTab(us, ys, Y) {
+    var canEdit = bhldCanEdit(), rows = [];
+    us.forEach(function (u) {
+      bhldOf(u).dot.forEach(function (d) {
+        var dy = String(d.nam || (d.ngay || '').slice(0, 4));
+        if (Y && dy !== Y) return;
+        var nvCount = 0, daCount = 0, qtyNv = 0, qtyDp = 0;
+        Object.keys(d.cp || {}).forEach(function (ma) {
+          var q = bhldSumItems(d.cp[ma] && d.cp[ma].items); if (!q) return;
+          nvCount++; qtyNv += q;
+          if ((d.cp[ma].st || d.st) === 'da') daCount++;
+        });
+        (d.dp || []).forEach(function (r) { qtyDp += bhldSumItems(r.items); });
+        rows.push({ u: u, d: d, dy: dy, nvCount: nvCount, daCount: daCount, qtyNv: qtyNv, qtyDp: qtyDp });
+      });
+    });
+    rows.sort(function (a, b) { return cmp(b.d.ngay || b.dy, a.d.ngay || a.dy); });
+    var flt = '<div class="filters"><div class="field"><label for="bhldY">Năm</label><select class="input" id="bhldY">' + ys.map(function (y) { return opt(y, 'Năm ' + y, Y); }).join('') + '</select></div></div>';
+    var cols = (isMulti() ? [{ t: 'Đơn vị', f: function (r) { return shortUnit(r.u.name); } }] : []).concat([
+      { t: 'Tên đợt cấp phát', f: function (r) { return r.d.ten || ''; }, h: function (r) { return '<b>' + esc(r.d.ten || 'Đợt cấp phát BHLĐ') + '</b>' + (r.d.ghi ? '<small class="faint" style="display:block">' + esc(r.d.ghi) + '</small>' : ''); } },
+      { t: 'Năm', f: function (r) { return r.dy; }, cls: 'c' },
+      { t: 'Ngày cấp phát', f: function (r) { return r.d.ngay ? vn(r.d.ngay) : ''; }, s: function (r) { return r.d.ngay || ''; }, cls: 'c' },
+      { t: 'Trạng thái', f: function (r) { return r.d.st === 'da' ? 'Đã cấp phát' : 'Đang đăng ký'; }, h: function (r) { return '<span class="tag tag-' + (r.d.st === 'da' ? 'ok' : 'warn') + '">' + (r.d.st === 'da' ? 'Đã cấp phát' : 'Đang đăng ký') + '</span>'; }, cls: 'c' },
+      { t: 'Nhân sự', f: function (r) { return r.nvCount; }, h: function (r) { return '<b>' + r.nvCount + '</b> người' + (r.nvCount ? '<small class="faint" style="display:block">' + r.daCount + '/' + r.nvCount + ' đã nhận</small>' : ''); }, cls: 'c' },
+      { t: 'Tổng SL vật tư', f: function (r) { return r.qtyNv + r.qtyDp; }, h: function (r) { return '<b>' + fmtInt(r.qtyNv + r.qtyDp) + '</b>' + (r.qtyDp ? '<small class="faint" style="display:block">gồm ' + fmtInt(r.qtyDp) + ' dự phòng</small>' : ''); }, r: 1 },
+      { t: 'Chi phí (đ)', f: function (r) { return +(r.d.cpTt || r.d.cpDk) || 0; }, h: function (r) { var v = +(r.d.cpTt || r.d.cpDk) || 0; return v ? money(v) + (r.d.cpTt ? '' : '<small class="faint" style="display:block">dự kiến</small>') : '<span class="faint">—</span>'; }, r: 1 },
+      { t: '', nosort: 1, noExport: 1, f: function () { return ''; }, h: function (r) {
+        return '<span class="link-row" style="justify-content:center;flex-wrap:nowrap;gap:6px">' +
+          (canEdit ? '<button class="btn btn-sm btn-primary" data-act="bhld-xl" data-u="' + r.u.id + '" data-id="' + esc(r.d.id) + '">' + ic('nhap', 14) + 'Nhập Excel</button>' : '') +
+          (canEdit ? '<button class="btn btn-sm" data-act="bhld-bulk" data-u="' + r.u.id + '" data-id="' + esc(r.d.id) + '">Ghi cấp phát</button>' : '') +
+          '<button class="btn btn-sm" data-act="bhld-exp" data-u="' + r.u.id + '" data-id="' + esc(r.d.id) + '">' + ic('xuat', 14) + 'Xuất Excel</button>' +
+          (canEdit ? '<button class="btn btn-sm" data-act="bhld-dot" data-u="' + r.u.id + '" data-id="' + esc(r.d.id) + '">Sửa</button>' : '') + '</span>';
+      } }
+    ]);
+    return flt + table('bhld-dot', cols, rows, { title: 'Dot cap phat BHLD ' + Y, empty: 'Chưa có đợt cấp phát nào trong năm ' + Y + '. Bấm Tạo đợt cấp phát hoặc Nhập từ Excel ở đầu trang.' });
+  }
+
+  /* ---- Tab 3: Báo cáo tổng hợp ---- */
+  function bhldBcTab(us, ys, Y) {
+    var allDots = [], itemStats = {}, itemOrder = [], pbMap = {}, totalCp = 0, usedItems = {};
+    us.forEach(function (u) {
+      var B = bhldOf(u), cat = bhldCat(u, Y, false);
+      cat.forEach(function (it) {
+        if (!itemStats[it.id]) {
+          itemStats[it.id] = { id: it.id, ten: it.ten, dvt: it.dvt, nhom: it.nhom, dt: +it.dt || 0, gia: +it.gia || 0, nvCount: 0, qtyNv: 0, qtyDp: 0 };
+          itemOrder.push(it.id);
+        } else {
+          itemStats[it.id].dt += +it.dt || 0;
+        }
+      });
+      var yDots = B.dot.filter(function (d) { return String(d.nam || (d.ngay || '').slice(0, 4)) === Y; });
+      yDots.forEach(function (d) { allDots.push({ id: d.id, t: (d.ten || 'Đợt cấp phát') + (d.ngay ? ' (' + vn(d.ngay) + ')' : '') }); });
+      var useDots = BH.dot ? yDots.filter(function (d) { return d.id === BH.dot; }) : yDots;
+      var nvSeenByItem = {};
+      useDots.forEach(function (d) {
+        totalCp += +(d.cpTt || d.cpDk) || 0;
+        (d.dp || []).forEach(function (r) {
+          Object.keys(r.items || {}).forEach(function (k) {
+            var n = +r.items[k] || 0; if (!n) return;
+            if (!itemStats[k]) { itemStats[k] = { id: k, ten: k, dvt: '', nhom: 'Khác', dt: 0, gia: 0, nvCount: 0, qtyNv: 0, qtyDp: 0 }; itemOrder.push(k); }
+            itemStats[k].qtyDp += n; usedItems[k] = 1;
+          });
+        });
+      });
+      bhldPeople(u).forEach(function (e) {
+        var ma = e['Mã NV'], pb = e['Phòng ban'] || '(Chưa ghi phòng ban)';
+        var pr = pbMap[pb] = pbMap[pb] || { pb: pb, n: 0, cap: 0, total: 0, items: {} };
+        pr.n++;
+        var hasAny = false;
+        useDots.forEach(function (d) {
+          var rec = d.cp && d.cp[ma]; if (!rec) return;
+          Object.keys(rec.items || {}).forEach(function (k) {
+            var n = +rec.items[k] || 0; if (!n) return;
+            hasAny = true; usedItems[k] = 1;
+            if (!itemStats[k]) { itemStats[k] = { id: k, ten: k, dvt: '', nhom: 'Khác', dt: 0, gia: 0, nvCount: 0, qtyNv: 0, qtyDp: 0 }; itemOrder.push(k); }
+            itemStats[k].qtyNv += n;
+            var sk = u.id + '|' + ma + '|' + k;
+            if (!nvSeenByItem[sk]) { nvSeenByItem[sk] = 1; itemStats[k].nvCount++; }
+            pr.items[k] = (pr.items[k] || 0) + n;
+            pr.total += n;
+          });
+        });
+        if (hasAny) pr.cap++;
+      });
+    });
+    var itemRows = itemOrder.map(function (id, idx) {
+      var x = itemStats[id], tt = x.qtyNv + x.qtyDp;
+      return Object.assign({ stt: idx + 1, tt: tt, cl: tt - x.dt, est: tt * (+x.gia || 0) }, x);
+    });
+    var sumItem = { stt: '', nhom: '', ten: 'TỔNG CỘNG', dvt: '', nvCount: '', qtyNv: 0, qtyDp: 0, tt: 0, dt: 0, cl: 0, est: 0 };
+    itemRows.forEach(function (r) { sumItem.qtyNv += r.qtyNv; sumItem.qtyDp += r.qtyDp; sumItem.tt += r.tt; sumItem.dt += r.dt; sumItem.cl += r.cl; sumItem.est += r.est; });
+    var itemCols = [
+      { t: 'STT', f: function (r) { return r.stt; }, cls: 'c' },
+      { t: 'Nhóm', f: function (r) { return r.nhom; } },
+      { t: 'Danh mục BHLĐ', f: function (r) { return r.ten; } },
+      { t: 'ĐVT', f: function (r) { return r.dvt; }, cls: 'c' },
+      { t: 'Số người nhận', f: function (r) { return r.nvCount; }, r: 1 },
+      { t: 'Cấp phát NV', f: function (r) { return r.qtyNv; }, r: 1 },
+      { t: 'Dự phòng', f: function (r) { return r.qtyDp; }, r: 1 },
+      { t: 'Tổng thực tế', f: function (r) { return r.tt; }, h: function (r) { return '<b>' + fmtInt(r.tt) + '</b>'; }, r: 1 },
+      { t: 'Dự toán năm', f: function (r) { return r.dt; }, r: 1 },
+      { t: 'Chênh lệch', f: function (r) { return r.cl; }, h: function (r) { return r.cl === 0 ? '0' : '<span class="' + (r.cl > 0 ? 'st-red' : 'st-ok') + '">' + (r.cl > 0 ? '+' : '') + fmtInt(r.cl) + '</span>'; }, r: 1 }
+    ];
+    if (sumItem.est > 0) itemCols.push({ t: 'Ước tính chi phí (đ)', f: function (r) { return r.est; }, h: function (r) { return r.est ? money(r.est) : ''; }, r: 1 });
+
+    var activeItemIds = itemOrder.filter(function (id) { return usedItems[id]; });
+    var pbRows = Object.keys(pbMap).sort(function (a, b) { return a.localeCompare(b, 'vi'); }).map(function (k) { return pbMap[k]; });
+    var pbTot = { pb: 'TỔNG CỘNG', n: 0, cap: 0, total: 0, items: {} };
+    pbRows.forEach(function (r) {
+      pbTot.n += r.n; pbTot.cap += r.cap; pbTot.total += r.total;
+      activeItemIds.forEach(function (id) { pbTot.items[id] = (pbTot.items[id] || 0) + (r.items[id] || 0); });
+    });
+    var pct = function (a, b) { return b ? Math.round(a / b * 1000) / 10 : 0; };
+    var pbCols = [
+      { t: 'Phòng ban / Đơn vị', f: function (r) { return r.pb; } },
+      { t: 'Nhân sự', f: function (r) { return r.n; }, r: 1 },
+      { t: 'Đã cấp phát', f: function (r) { return r.cap; }, r: 1 },
+      { t: 'Tỷ lệ (%)', f: function (r) { return pct(r.cap, r.n); }, h: function (r) { return String(pct(r.cap, r.n)).replace('.', ',') + '%'; }, r: 1 },
+      { t: 'Tổng SL vật tư', f: function (r) { return r.total; }, h: function (r) { return '<b>' + fmtInt(r.total) + '</b>'; }, r: 1 }
+    ].concat(activeItemIds.slice(0, 14).map(function (id) {
+      var nm = itemStats[id] ? itemStats[id].ten : id;
+      return { t: nm, f: function (r) { return r.items[id] || 0; }, h: function (r) { return r.items[id] ? fmtInt(r.items[id]) : ''; }, r: 1 };
+    }));
+    var flt = '<div class="filters">' +
+      '<div class="field"><label for="bhldY">Năm</label><select class="input" id="bhldY">' + ys.map(function (y) { return opt(y, 'Năm ' + y, Y); }).join('') + '</select></div>' +
+      '<div class="field"><label for="bhldDot">Đợt cấp phát</label><select class="input" id="bhldDot">' + opt('', 'Tất cả đợt năm ' + Y, BH.dot) + allDots.map(function (d) { return opt(d.id, d.t, BH.dot); }).join('') + '</select></div></div>';
+    var kpi2 = '<div class="org-kpi">' +
+      '<div><b>' + fmtInt(sumItem.tt) + '</b><span>tổng SL thực tế</span></div>' +
+      '<div><b>' + fmtInt(sumItem.dt) + '</b><span>tổng dự toán năm ' + esc(Y) + '</span></div>' +
+      '<div class="' + (sumItem.cl > 0 ? 'k-warn' : '') + '"><b>' + (sumItem.cl > 0 ? '+' : '') + fmtInt(sumItem.cl) + '</b><span>chênh lệch (thực tế − dự toán)</span></div>' +
+      '<div><b>' + money(totalCp || sumItem.est) + '</b><span>chi phí BHLĐ (đ)</span></div></div>';
+    return flt + kpi2 +
+      '<h3 style="margin:14px 0 8px">Tổng hợp theo danh mục bảo hộ lao động năm ' + esc(Y) + '</h3>' +
+      table('bhld-bc-dm', itemCols, itemRows.concat([sumItem]), { title: 'Bao cao tong hop BHLD theo danh muc ' + Y, rowAttr: function (r) { return r.ten === 'TỔNG CỘNG' ? ' style="font-weight:700"' : ''; } }) +
+      '<h3 style="margin:16px 0 8px">Tổng hợp theo phòng ban / đơn vị năm ' + esc(Y) + '</h3>' +
+      table('bhld-bc-pb', pbCols, pbRows.concat([pbTot]), { title: 'Bao cao tong hop BHLD theo phong ban ' + Y, note: activeItemIds.length > 14 ? 'Bảng trên màn hình hiện 14 hạng mục đầu có phát sinh; bấm Xuất Excel ở từng Đợt cấp phát để xuất đủ tất cả cột.' : '', rowAttr: function (r) { return r.pb === 'TỔNG CỘNG' ? ' style="font-weight:700"' : ''; } });
+  }
+
+  /* ---- Tab 4: Thiết lập danh mục BHLĐ theo năm ---- */
+  function bhldTlTab(us, ys) {
+    var u = bhldU() || us[0]; if (!u) return '<p class="muted">Chọn 1 công ty để thiết lập danh mục.</p>';
+    var canEdit = bhldCanEdit(), cy = BH.catY || BH.y || refDate().slice(0, 4);
+    BH.catY = cy;
+    var cat = bhldCat(u, cy, false), isStored = !!(bhldOf(u).dmByYear && bhldOf(u).dmByYear[cy]);
+    var topBar = '<div class="card card-pad"><div class="card-head"><div><h3>Danh mục bảo hộ lao động – Năm ' + esc(cy) + '</h3><p>Mỗi năm có danh mục riêng để thêm, bớt hoặc điều chỉnh dự toán mà không ảnh hưởng số liệu các năm trước.' + (isStored ? '' : ' (Đang kế thừa từ năm gần nhất – chỉnh sửa sẽ lưu riêng cho năm ' + esc(cy) + '.)') + '</p></div>' +
+      '<span class="link-row" style="margin:0">' +
+      '<select class="input" id="bhldCatY" style="width:120px">' + ys.concat([String(+ys[0] + 1)]).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort().reverse().map(function (y) { return opt(y, 'Năm ' + y, cy); }).join('') + '</select>' +
+      (canEdit ? '<button class="btn btn-sm" data-act="bhld-cat-copy" data-u="' + u.id + '">Sao chép từ năm khác</button><button class="btn btn-sm" data-act="bhld-cat-def" data-u="' + u.id + '">Khôi phục mẫu KSB 2026</button><button class="btn btn-sm btn-primary" data-act="bhld-cat-edit" data-u="' + u.id + '" data-id="">+ Thêm hạng mục</button>' : '') +
+      '</span></div>';
+    var cols = [
+      { t: 'STT', f: function (r) { return r.idx + 1; }, cls: 'c' },
+      { t: 'Nhóm', f: function (r) { return r.it.nhom || ''; } },
+      { t: 'Tên danh mục BHLĐ', f: function (r) { return r.it.ten; }, h: function (r) { return '<b>' + esc(r.it.ten) + '</b>'; } },
+      { t: 'ĐVT', f: function (r) { return r.it.dvt || ''; }, cls: 'c' },
+      { t: 'Dự toán năm', f: function (r) { return +r.it.dt || 0; }, r: 1 },
+      { t: 'Đơn giá tham khảo (đ)', f: function (r) { return +r.it.gia || 0; }, h: function (r) { return +r.it.gia ? money(r.it.gia) : '<span class="faint">—</span>'; }, r: 1 },
+      { t: 'Trạng thái', f: function (r) { return r.it.on === 0 ? 'Ngừng dùng' : 'Đang dùng'; }, h: function (r) { return '<span class="tag ' + (r.it.on === 0 ? 'tag-mute' : 'tag-ok') + '">' + (r.it.on === 0 ? 'Ngừng dùng' : 'Đang dùng') + '</span>'; }, cls: 'c' }
+    ];
+    if (canEdit) {
+      cols.push({ t: 'Thao tác', nosort: 1, noExport: 1, f: function () { return ''; }, h: function (r) {
+        return '<span class="link-row" style="justify-content:center;flex-wrap:nowrap;gap:4px">' +
+          '<button class="btn btn-sm" data-act="bhld-cat-mv" data-u="' + u.id + '" data-id="' + esc(r.it.id) + '" data-dir="-1" title="Đưa lên"' + (r.idx === 0 ? ' disabled' : '') + '>↑</button>' +
+          '<button class="btn btn-sm" data-act="bhld-cat-mv" data-u="' + u.id + '" data-id="' + esc(r.it.id) + '" data-dir="1" title="Đưa xuống"' + (r.idx === cat.length - 1 ? ' disabled' : '') + '>↓</button>' +
+          '<button class="btn btn-sm" data-act="bhld-cat-edit" data-u="' + u.id + '" data-id="' + esc(r.it.id) + '">Sửa</button>' +
+          '<button class="btn btn-sm" data-act="bhld-cat-tog" data-u="' + u.id + '" data-id="' + esc(r.it.id) + '">' + (r.it.on === 0 ? 'Bật' : 'Tắt') + '</button>' +
+          '<button class="btn btn-sm btn-danger-ghost" data-act="bhld-cat-del" data-u="' + u.id + '" data-id="' + esc(r.it.id) + '">Xóa</button></span>';
+      } });
+    }
+    return topBar + table('bhld-cat', cols, cat.map(function (it, idx) { return { it: it, idx: idx }; }), { title: 'Danh muc BHLD nam ' + cy, empty: 'Chưa có danh mục BHLĐ cho năm ' + cy + '.' }) + '</div>';
+  }
+
+  BINDS.bhld = function () {
+    var f = function (id, k) {
+      var el = $('#' + id); if (!el) return;
+      el.addEventListener(el.tagName === 'INPUT' ? 'input' : 'change', function () {
+        BH[k] = el.value;
+        if (k === 'y') BH.dot = '';
+        if (el.tagName === 'INPUT') {
+          clearTimeout(BH._t);
+          BH._t = setTimeout(function () { render(); var q = $('#bhldQ'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 250);
+        } else render();
+      });
+    };
+    f('bhldY', 'y'); f('bhldDot', 'dot'); f('bhldPb', 'pb'); f('bhldSt', 'st'); f('bhldQ', 'q'); f('bhldCatY', 'catY');
+  };
+
+  /* ---- CRUD Danh mục BHLĐ theo năm ---- */
+  ACTS['bhld-cat-edit'] = function (a, itemId) {
+    if (!bhldCanEdit()) return;
+    var u = unitById(a.getAttribute('data-u')) || bhldU(); if (!u) return;
+    var cy = BH.catY || BH.y || refDate().slice(0, 4), cat = bhldCat(u, cy, true);
+    var it = itemId ? cat.filter(function (x) { return x.id === itemId; })[0] : null, nw = !it;
+    it = it || { id: bhldId('b'), ten: '', dvt: 'Bộ', nhom: 'Quần áo', dt: 0, gia: 0, on: 1 };
+    var body = field('bcTen', 'Tên danh mục BHLĐ *', it.ten, ' maxlength="120"') +
+      '<div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">' +
+      selectBox('bcNhom', 'Nhóm', BHLD_NHOM.map(function (x) { return [x, x]; }), it.nhom || 'Quần áo') +
+      selectBox('bcDvt', 'Đơn vị tính', BHLD_DVT.concat(it.dvt && BHLD_DVT.indexOf(it.dvt) < 0 ? [it.dvt] : []).map(function (x) { return [x, x]; }), it.dvt || 'Bộ') + '</div>' +
+      '<div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">' +
+      field('bcDt', 'Dự toán số lượng năm ' + cy, it.dt || 0, ' type="number" min="0" step="1"') +
+      field('bcGia', 'Đơn giá tham khảo (đ)', it.gia ? fmtInt(it.gia) : '', ' inputmode="numeric"') + '</div>' +
+      '<label class="radio"><input type="checkbox" id="bcOn"' + (it.on === 0 ? '' : ' checked') + '> Đang áp dụng trong năm ' + esc(cy) + '</label>' +
+      '<div class="link-row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Hủy</button><button class="btn btn-primary" id="bcOk">Lưu</button></div>';
+    var m = modal(nw ? 'Thêm danh mục BHLĐ' : 'Sửa danh mục BHLĐ', shortUnit(u.name) + ' · Năm ' + cy, body);
+    kskMoneyBind($('#bcGia', m));
+    $('#bcOk', m).addEventListener('click', function () {
+      var ten = $('#bcTen', m).value.trim(); if (!ten) { toast('Nhập tên danh mục BHLĐ', 'err'); return; }
+      Object.assign(it, { ten: ten, nhom: $('#bcNhom', m).value, dvt: $('#bcDvt', m).value, dt: Math.max(0, Math.round(+$('#bcDt', m).value || 0)), gia: +$('#bcGia', m).value.replace(/\D/g, '') || 0, on: $('#bcOn', m).checked ? 1 : 0 });
+      if (nw) cat.push(it);
+      bhldSave(u, (nw ? 'thêm' : 'sửa') + ' danh mục BHLĐ năm ' + cy + ': ' + ten);
+      m.close(); render(); toast('Đã lưu danh mục BHLĐ', 'ok');
+    });
+  };
+  ACTS['bhld-cat-mv'] = function (a, itemId) {
+    if (!bhldCanEdit()) return;
+    var u = unitById(a.getAttribute('data-u')), dir = +a.getAttribute('data-dir') || 0, cy = BH.catY || BH.y || refDate().slice(0, 4);
+    if (!u || !dir) return;
+    var cat = bhldCat(u, cy, true), idx = cat.findIndex(function (x) { return x.id === itemId; }), to = idx + dir;
+    if (idx < 0 || to < 0 || to >= cat.length) return;
+    var tmp = cat[idx]; cat[idx] = cat[to]; cat[to] = tmp;
+    bhldSave(u, 'đổi thứ tự danh mục BHLĐ năm ' + cy); render();
+  };
+  ACTS['bhld-cat-tog'] = function (a, itemId) {
+    if (!bhldCanEdit()) return;
+    var u = unitById(a.getAttribute('data-u')), cy = BH.catY || BH.y || refDate().slice(0, 4); if (!u) return;
+    var cat = bhldCat(u, cy, true), it = cat.filter(function (x) { return x.id === itemId; })[0]; if (!it) return;
+    it.on = it.on === 0 ? 1 : 0;
+    bhldSave(u, (it.on ? 'bật' : 'tắt') + ' danh mục BHLĐ ' + it.ten + ' năm ' + cy); render();
+  };
+  ACTS['bhld-cat-del'] = function (a, itemId) {
+    if (!bhldCanEdit()) return;
+    var u = unitById(a.getAttribute('data-u')), cy = BH.catY || BH.y || refDate().slice(0, 4); if (!u) return;
+    var cat = bhldCat(u, cy, true), it = cat.filter(function (x) { return x.id === itemId; })[0]; if (!it) return;
+    confirmBox('Xóa hạng mục "' + it.ten + '" khỏi năm ' + cy + '?', 'Dữ liệu đã cấp phát của các năm khác không bị ảnh hưởng.', 'Xóa', function () {
+      bhldOf(u, true).dmByYear[cy] = cat.filter(function (x) { return x.id !== itemId; });
+      bhldSave(u, 'xóa danh mục BHLĐ năm ' + cy + ': ' + it.ten); render(); toast('Đã xóa hạng mục', 'ok');
+    });
+  };
+  ACTS['bhld-cat-def'] = function (a) {
+    if (!bhldCanEdit()) return;
+    var u = unitById(a.getAttribute('data-u')), cy = BH.catY || BH.y || refDate().slice(0, 4); if (!u) return;
+    confirmBox('Khôi phục 28 danh mục BHLĐ chuẩn KSB 2026 cho năm ' + cy + '?', 'Danh mục hiện tại của năm ' + cy + ' sẽ được đặt lại theo 28 hạng mục chuẩn KSB.', 'Khôi phục', function () {
+      bhldOf(u, true).dmByYear[cy] = bhldDefCat();
+      bhldSave(u, 'khôi phục danh mục chuẩn KSB cho năm ' + cy); render(); toast('Đã khôi phục 28 danh mục KSB', 'ok');
+    });
+  };
+  ACTS['bhld-cat-copy'] = function (a) {
+    if (!bhldCanEdit()) return;
+    var u = unitById(a.getAttribute('data-u')), cy = BH.catY || BH.y || refDate().slice(0, 4); if (!u) return;
+    var ys = Object.keys(bhldOf(u).dmByYear || {}).filter(function (y) { return y !== cy; }).sort().reverse();
+    if (!ys.length) { toast('Chưa có năm khác để sao chép', 'info'); return; }
+    var m = modal('Sao chép danh mục sang năm ' + cy, shortUnit(u.name), selectBox('cpFrom', 'Lấy từ năm', ys.map(function (y) { return [y, 'Năm ' + y + ' (' + (bhldOf(u).dmByYear[y] || []).length + ' mục)']; }), ys[0]) + '<label class="radio"><input type="checkbox" id="cpDt" checked> Giữ nguyên số dự toán làm gợi ý</label><div class="link-row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Hủy</button><button class="btn btn-primary" id="cpOk">Sao chép</button></div>', true);
+    $('#cpOk', m).addEventListener('click', function () {
+      var fy = $('#cpFrom', m).value, keepDt = $('#cpDt', m).checked;
+      bhldOf(u, true).dmByYear[cy] = (bhldOf(u).dmByYear[fy] || []).map(function (x) { return Object.assign({}, x, { dt: keepDt ? (+x.dt || 0) : 0 }); });
+      bhldSave(u, 'sao chép danh mục BHLĐ từ năm ' + fy + ' sang năm ' + cy); m.close(); render(); toast('Đã sao chép danh mục sang năm ' + cy, 'ok');
+    });
+  };
+
+  /* ---- Tạo / Sửa đợt cấp phát ---- */
+  ACTS['bhld-dot'] = function (a, dotId) {
+    if (!bhldCanEdit()) return;
+    var u = a && a.getAttribute('data-u') ? unitById(a.getAttribute('data-u')) : bhldU(); if (!u) { toast('Chọn 1 công ty ở ô Đơn vị trước khi tạo đợt cấp phát', 'err'); return; }
+    var B = bhldOf(u, true), d = dotId ? B.dot.filter(function (x) { return x.id === dotId; })[0] : null, nw = !d;
+    var defY = BH.y || refDate().slice(0, 4);
+    d = d || { id: bhldId('bd'), nam: defY, ten: 'Cấp phát BHLĐ định kỳ năm ' + defY, ngay: refDate(), st: 'dk', cpDk: '', cpTt: '', ghi: '', cp: {}, dp: [] };
+    var body = '<div class="grid" style="grid-template-columns:2fr 1fr;gap:10px">' + field('bdTen', 'Tên đợt cấp phát *', d.ten, ' maxlength="120"') + field('bdNam', 'Năm áp dụng *', d.nam || defY, ' type="number" min="2020" max="2099"') + '</div>' +
+      '<div class="grid" style="grid-template-columns:1fr 1fr;gap:10px"><div class="field"><label for="bdNg">Ngày cấp phát *</label>' + dateInput('bdNg', d.ngay) + '</div>' + selectBox('bdSt', 'Trạng thái đợt', [['dk', 'Đang đăng ký'], ['da', 'Đã cấp phát']], d.st || 'dk') + '</div>' +
+      '<div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">' + field('bdCpDk', 'Chi phí dự kiến (đ)', d.cpDk ? fmtInt(d.cpDk) : '', ' inputmode="numeric"') + field('bdCpTt', 'Chi phí thực tế (đ)', d.cpTt ? fmtInt(d.cpTt) : '', ' inputmode="numeric"') + '</div>' +
+      field('bdGhi', 'Ghi chú', d.ghi || '', ' maxlength="200"') +
+      '<div class="link-row" style="justify-content:space-between;margin-top:14px">' + (nw ? '<span></span>' : '<button class="btn btn-danger-soft" id="bdDel">Xóa đợt</button>') + '<span style="display:flex;gap:8px"><button class="btn" data-close>Đóng</button><button class="btn btn-primary" id="bdOk">Lưu đợt</button></span></div>';
+    var m = modal(nw ? 'Tạo đợt cấp phát BHLĐ' : 'Sửa đợt cấp phát BHLĐ', shortUnit(u.name), body);
+    kskMoneyBind($('#bdCpDk', m)); kskMoneyBind($('#bdCpTt', m));
+    var del = $('#bdDel', m);
+    if (del) del.addEventListener('click', function () {
+      confirmBox('Xóa đợt "' + d.ten + '"?', 'Toàn bộ số liệu cấp phát thuộc đợt này sẽ bị xóa.', 'Xóa đợt', function () {
+        B.dot = B.dot.filter(function (x) { return x.id !== d.id; });
+        if (BH.dot === d.id) BH.dot = '';
+        bhldSave(u, 'xóa đợt cấp phát ' + d.ten); m.close(); render(); toast('Đã xóa đợt cấp phát', 'ok');
+      });
+    });
+    $('#bdOk', m).addEventListener('click', function () {
+      var ten = $('#bdTen', m).value.trim(), nam = String($('#bdNam', m).value || '').trim(), ng = HR.parseVn($('#bdNg', m).value.trim());
+      if (!ten) { toast('Nhập tên đợt cấp phát', 'err'); return; }
+      if (!/^\d{4}$/.test(nam)) { toast('Năm áp dụng gồm 4 chữ số', 'err'); return; }
+      if (!ng) { toast('Nhập ngày cấp phát dạng dd/mm/yyyy', 'err'); return; }
+      Object.assign(d, { ten: ten, nam: nam, ngay: ng, st: $('#bdSt', m).value, cpDk: +$('#bdCpDk', m).value.replace(/\D/g, '') || '', cpTt: +$('#bdCpTt', m).value.replace(/\D/g, '') || '', ghi: $('#bdGhi', m).value.trim() });
+      if (nw) B.dot.push(d);
+      BH.y = nam;
+      bhldSave(u, (nw ? 'tạo' : 'sửa') + ' đợt cấp phát BHLĐ: ' + ten);
+      m.close(); BH.tab = 'dot'; render(); toast(nw ? 'Đã tạo đợt cấp phát' : 'Đã lưu đợt cấp phát', 'ok');
+    });
+  };
+
+  /* ---- Ghi / sửa cấp phát BHLĐ cho 1 nhân viên ---- */
+  ACTS['bhld-nv'] = function (a, ma) {
+    if (!bhldCanEdit()) return;
+    var u = unitById(a.getAttribute('data-u')) || bhldU(); if (!u) return;
+    var e = nvIndex(u)[ma]; if (!e) return;
+    var B = bhldOf(u, true), Y = BH.y || refDate().slice(0, 4);
+    var yDots = B.dot.filter(function (d) { return String(d.nam || (d.ngay || '').slice(0, 4)) === Y; }).sort(function (x, y) { return cmp(y.ngay || '', x.ngay || ''); });
+    if (!yDots.length) {
+      var autoDot = { id: bhldId('bd'), nam: Y, ten: 'Cấp phát BHLĐ định kỳ năm ' + Y, ngay: refDate(), st: 'da', cpDk: '', cpTt: '', ghi: '', cp: {}, dp: [] };
+      B.dot.push(autoDot); yDots = [autoDot];
+    }
+    var curDotId = (BH.dot && yDots.some(function (d) { return d.id === BH.dot; })) ? BH.dot : yDots[0].id;
+    var cat = bhldCat(u, Y, false).filter(function (x) { return x.on !== 0; });
+    var m = modal('Cấp phát BHLĐ – ' + (e['Họ và tên'] || ma), ma + ' · ' + (e['Phòng ban'] || '') + ' · Năm ' + Y, '<div id="bnBody"></div>');
+    m.querySelector('.modal').classList.add('lg');
+    function draw() {
+      var d = yDots.filter(function (x) { return x.id === curDotId; })[0] || yDots[0];
+      var rec = (d.cp && d.cp[ma]) || { items: {}, st: d.st || 'da', ngay: d.ngay || refDate(), ghi: '' };
+      var groups = {}; cat.forEach(function (it) { var g = it.nhom || 'Khác'; (groups[g] = groups[g] || []).push(it); });
+      var h = '<div class="grid" style="grid-template-columns:2fr 1fr 1fr;gap:10px">' +
+        selectBox('bnDot', 'Đợt cấp phát', yDots.map(function (x) { return [x.id, x.ten + (x.ngay ? ' (' + vn(x.ngay) + ')' : '')]; }), d.id) +
+        selectBox('bnSt', 'Trạng thái', [['da', 'Đã cấp phát'], ['dk', 'Đã đăng ký']], rec.st || d.st || 'da') +
+        '<div class="field"><label for="bnNg">Ngày cấp phát</label>' + dateInput('bnNg', rec.ngay || d.ngay || refDate()) + '</div></div>' +
+        field('bnGhi', 'Ghi chú (cỡ size, lưu ý…)', rec.ghi || '', ' maxlength="160"') +
+        '<div style="max-height:46vh;overflow:auto;padding-right:4px">' +
+        Object.keys(groups).map(function (g) {
+          return '<h4 style="margin:10px 0 4px">' + esc(g) + '</h4><div class="bhld-cat-grid">' +
+            groups[g].map(function (it) {
+              var val = +((rec.items || {})[it.id]) || '';
+              return '<div class="bhld-cat-item"><label for="bi_' + esc(it.id) + '">' + esc(it.ten) + ' <small class="faint">(' + esc(it.dvt) + ')</small></label><input class="input bn-q" id="bi_' + esc(it.id) + '" data-item="' + esc(it.id) + '" type="number" min="0" step="1" value="' + esc(val) + '" placeholder="0"></div>';
+            }).join('') + '</div>';
+        }).join('') + '</div>' +
+        '<div class="link-row" style="justify-content:space-between;margin-top:12px"><button class="btn btn-danger-ghost" id="bnClr">Xóa dữ liệu đợt này</button><span style="display:flex;gap:8px"><button class="btn" data-close>Đóng</button><button class="btn btn-primary" id="bnOk">Lưu cấp phát</button></span></div>';
+      $('#bnBody', m).innerHTML = h;
+      $('#bnDot', m).addEventListener('change', function () { curDotId = this.value; draw(); });
+      $('#bnClr', m).addEventListener('click', function () {
+        if (d.cp && d.cp[ma]) { delete d.cp[ma]; bhldSave(u, 'xóa cấp phát BHLĐ ' + ma + ' đợt ' + d.ten); }
+        m.close(); render(); toast('Đã xóa ghi nhận đợt này', 'ok');
+      });
+      $('#bnOk', m).addEventListener('click', function () {
+        var items = {}, total = 0;
+        $$('.bn-q', m).forEach(function (inp) { var n = Math.max(0, Math.round(+inp.value || 0)); if (n > 0) { items[inp.getAttribute('data-item')] = n; total += n; } });
+        d.cp = d.cp || {};
+        if (!total) { delete d.cp[ma]; }
+        else { d.cp[ma] = { items: items, st: $('#bnSt', m).value, ngay: HR.parseVn($('#bnNg', m).value.trim()) || d.ngay || refDate(), ghi: $('#bnGhi', m).value.trim(), by: ccUser(), at: nowVn() }; }
+        bhldSave(u, 'cập nhật BHLĐ cho ' + ma + ' (' + total + ' vật tư)');
+        m.close(); render(); toast('Đã lưu cấp phát BHLĐ (' + total + ' vật tư)', 'ok');
+      });
+    }
+    draw();
+  };
+
+  /* ---- Lịch sử cấp phát BHLĐ của 1 nhân sự (chỉ mở từ module BHLĐ, không đưa vào Hồ sơ nhân sự) ---- */
+  ACTS['bhld-ls'] = function (a, ma) {
+    var u = unitById(a.getAttribute('data-u')) || bhldU(); if (!u) return;
+    var e = nvIndex(u)[ma] || {}, B = bhldOf(u), rows = [];
+    B.dot.slice().sort(function (x, y) { return cmp(y.ngay || y.nam, x.ngay || x.nam); }).forEach(function (d) {
+      var rec = d.cp && d.cp[ma]; if (!rec || !bhldSumItems(rec.items)) return;
+      var cmap = bhldCatMap(bhldCat(u, d.nam || (d.ngay || '').slice(0, 4), false));
+      var desc = Object.keys(rec.items).filter(function (k) { return +rec.items[k] > 0; }).map(function (k) { var it = cmap[k]; return (it ? it.ten : k) + ' ×' + rec.items[k] + (it && it.dvt ? ' ' + it.dvt : ''); }).join(', ');
+      rows.push({ nam: d.nam || (d.ngay || '').slice(0, 4), ten: d.ten, ngay: rec.ngay || d.ngay, st: (rec.st || d.st) === 'da' ? 'Đã cấp phát' : 'Đã đăng ký', sl: bhldSumItems(rec.items), desc: desc, ghi: rec.ghi || '' });
+    });
+    var body = rows.length ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th class="c">Năm</th><th>Đợt cấp phát</th><th class="c">Ngày</th><th class="c">Trạng thái</th><th>Vật tư đã cấp</th><th class="r">Tổng SL</th></tr></thead><tbody>' +
+      rows.map(function (r) { return '<tr><td class="c">' + esc(r.nam) + '</td><td><b>' + esc(r.ten) + '</b>' + (r.ghi ? '<small class="faint" style="display:block">' + esc(r.ghi) + '</small>' : '') + '</td><td class="c">' + vn(r.ngay) + '</td><td class="c"><span class="tag tag-' + (r.st === 'Đã cấp phát' ? 'ok' : 'warn') + '">' + esc(r.st) + '</span></td><td>' + esc(r.desc) + '</td><td class="r"><b>' + r.sl + '</b></td></tr>'; }).join('') +
+      '</tbody></table></div>' : '<p class="muted">Chưa có lịch sử cấp phát BHLĐ.</p>';
+    modal('Lịch sử BHLĐ – ' + (e['Họ và tên'] || ma), ma + ' · ' + (e['Phòng ban'] || ''), body + '<div class="link-row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Đóng</button></div>', true);
+  };
+
+  /* ---- Ghi trạng thái cấp phát hàng loạt trong 1 đợt ---- */
+  ACTS['bhld-bulk'] = function (a, dotId) {
+    if (!bhldCanEdit()) return;
+    var u = unitById(a.getAttribute('data-u')) || bhldU(); if (!u) return;
+    var B = bhldOf(u, true), d = B.dot.filter(function (x) { return x.id === dotId; })[0]; if (!d) return;
+    var nv = nvIndex(u), mas = Object.keys(d.cp || {}).filter(function (m) { return bhldSumItems(d.cp[m] && d.cp[m].items) > 0; });
+    if (!mas.length) { toast('Đợt này chưa có nhân sự nào – hãy bấm Nhập Excel hoặc Cấp phát cho từng nhân sự', 'info'); return; }
+    var cmap = bhldCatMap(bhldCat(u, d.nam || (d.ngay || '').slice(0, 4), false));
+    var body = '<div class="link-row" style="margin:0 0 8px"><button type="button" class="btn btn-sm" id="bkAllDa">Đánh dấu tất cả Đã cấp phát</button><button type="button" class="btn btn-sm" id="bkAllDk">Chuyển tất cả Đã đăng ký</button></div>' +
+      '<div class="tbl-wrap" style="max-height:54vh"><table class="tbl"><thead><tr><th>Họ và tên</th><th>Phòng ban</th><th>Vật tư</th><th class="c">Trạng thái</th></tr></thead><tbody>' +
+      mas.map(function (ma) {
+        var e = nv[ma] || {}, rec = d.cp[ma], st = rec.st || d.st || 'dk';
+        var desc = Object.keys(rec.items || {}).filter(function (k) { return +rec.items[k] > 0; }).map(function (k) { return (cmap[k] ? cmap[k].ten : k) + ' ×' + rec.items[k]; }).join(', ');
+        return '<tr><td><b>' + esc(e['Họ và tên'] || ma) + '</b> <small class="faint mono">' + esc(ma) + '</small></td><td>' + esc(e['Phòng ban'] || '') + '</td><td style="font-size:12px">' + esc(desc) + '</td><td class="c"><select class="input bk-st" data-ma="' + esc(ma) + '">' + opt('da', 'Đã cấp phát', st) + opt('dk', 'Đã đăng ký', st) + '</select></td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<div class="link-row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Đóng</button><button class="btn btn-primary" id="bkOk">Lưu thay đổi</button></div>';
+    var m = modal('Ghi nhận cấp phát – ' + d.ten, mas.length + ' nhân sự', body);
+    m.querySelector('.modal').classList.add('lg');
+    $('#bkAllDa', m).addEventListener('click', function () { $$('.bk-st', m).forEach(function (s) { s.value = 'da'; }); });
+    $('#bkAllDk', m).addEventListener('click', function () { $$('.bk-st', m).forEach(function (s) { s.value = 'dk'; }); });
+    $('#bkOk', m).addEventListener('click', function () {
+      var allDa = true;
+      $$('.bk-st', m).forEach(function (s) { var ma = s.getAttribute('data-ma'); if (d.cp[ma]) { d.cp[ma].st = s.value; d.cp[ma].by = ccUser(); d.cp[ma].at = nowVn(); if (s.value !== 'da') allDa = false; } });
+      d.st = allDa ? 'da' : 'dk';
+      bhldSave(u, 'cập nhật trạng thái cấp phát hàng loạt đợt ' + d.ten); m.close(); render(); toast('Đã cập nhật trạng thái cấp phát', 'ok');
+    });
+  };
+
+  /* ---- Xuất Excel ma trận BHLĐ của 1 đợt (đúng mẫu KSB) ---- */
+  ACTS['bhld-exp'] = function (a, dotId) {
+    var u = unitById(a.getAttribute('data-u')) || bhldU(); if (!u) return;
+    var d = bhldOf(u).dot.filter(function (x) { return x.id === dotId; })[0]; if (!d) return;
+    var Y = String(d.nam || (d.ngay || '').slice(0, 4)), cat = bhldCat(u, Y, false), nv = nvIndex(u), c = typeof coInfo === 'function' ? coInfo(u) : { ten: u.name };
+    var cols = [{ t: 'STT' }, { t: 'Mã NV' }, { t: 'Họ và tên' }, { t: 'Chức danh' }, { t: 'Phòng ban / Đơn vị' }].concat(cat.map(function (it) { return { t: it.ten + (it.dvt ? ' (' + it.dvt + ')' : '') }; })).concat([{ t: 'Trạng thái' }, { t: 'Ghi chú' }]);
+    var rows = [], tot = {}, stt = 0;
+    Object.keys(d.cp || {}).sort(function (x, y) {
+      var ex = nv[x] || {}, ey = nv[y] || {};
+      return cmp(ex['Phòng ban'] || '', ey['Phòng ban'] || '') || cmp(x, y);
+    }).forEach(function (ma) {
+      var rec = d.cp[ma]; if (!rec || !bhldSumItems(rec.items)) return;
+      var e = nv[ma] || {}; stt++;
+      var r = [stt, ma, e['Họ và tên'] || ma, e['Chức danh công việc'] || e['Chức vụ'] || '', e['Phòng ban'] || ''];
+      cat.forEach(function (it) { var q = +((rec.items || {})[it.id]) || 0; tot[it.id] = (tot[it.id] || 0) + q; r.push(q || ''); });
+      r.push((rec.st || d.st) === 'da' ? 'Đã cấp phát' : 'Đã đăng ký', rec.ghi || '');
+      rows.push(r);
+    });
+    (d.dp || []).forEach(function (dp) {
+      if (!bhldSumItems(dp.items)) return;
+      var r = ['', '', dp.ten || 'Dự phòng', '', 'Dự phòng'];
+      cat.forEach(function (it) { var q = +((dp.items || {})[it.id]) || 0; tot[it.id] = (tot[it.id] || 0) + q; r.push(q || ''); });
+      r.push('', dp.ghi || '');
+      rows.push(r);
+    });
+    var rTt = ['', '', 'Tổng thực tế', '', ''], rDt = ['', '', 'Dự toán', '', ''], rCl = ['', '', 'Chênh lệch', '', ''];
+    cat.forEach(function (it) { var t = tot[it.id] || 0, dt = +it.dt || 0; rTt.push(t); rDt.push(dt); rCl.push(t - dt); });
+    rTt.push('', ''); rDt.push('', ''); rCl.push('', '');
+    rows.push(rTt, rDt, rCl);
+    saveXlsx([{ name: 'BHLD_' + Y, title: 'DANH SÁCH CẤP PHÁT BẢO HỘ LAO ĐỘNG NĂM ' + Y + ' – ' + String(c.ten || u.name).toUpperCase(), note: d.ten + (d.ngay ? ' · Ngày ' + vn(d.ngay) : '') + ' · ' + stt + ' nhân sự', cols: cols, rows: rows }], 'Cap_phat_BHLD_' + Y + '.xlsx');
+  };
+
+  /* ---- Nhập cấp phát BHLĐ từ Excel (hỗ trợ cả file mẫu chuẩn có Mã NV và file đăng ký KSB) ---- */
+  function bhldXlParse(u, wb, year) {
+    var cat = bhldCat(u, year, false), byNorm = {};
+    cat.forEach(function (it) { byNorm[bhldNormKey(it.ten)] = it; });
+    var isHeader = function (row) {
+      if (!row || row.length < 5) return false;
+      var joined = row.map(function (c) { return bhldNormKey(c); });
+      var hasName = joined.some(function (t) { return /^(ma nv|ma nhan vien|ho va ten|ho ten|noi dung)$/.test(t); });
+      var matchCat = joined.filter(function (t) { return t && byNorm[t]; }).length;
+      return hasName && matchCat >= 2;
+    };
+    var rows = null, sheetName = '';
+    wb.sheetNames.some(function (sn) { var r = wb.getRows(sn); if (r && r.some(isHeader)) { rows = r; sheetName = sn; return true; } return false; });
+    if (!rows) throw new Error('Không tìm thấy dòng tiêu đề danh mục BHLĐ (cần có cột Mã NV hoặc Họ và tên / Nội dung và ít nhất 2 cột tên danh mục BHLĐ).');
+    var hi = rows.findIndex(isHeader), hdr = rows[hi];
+    var colMa = -1, colTen = -1, colCd = -1, colPb = -1, colGhi = -1, colSt = -1, itemCols = [], newCols = [];
+    hdr.forEach(function (raw, i) {
+      var clean = String(raw == null ? '' : raw).replace(/\r?\n/g, ' ').replace(/\s+/g, ' ').trim();
+      var k = bhldNormKey(clean);
+      if (!k) return;
+      if (colMa < 0 && /^(ma nv|ma nhan vien)$/.test(k)) { colMa = i; return; }
+      if (colTen < 0 && /^(ho va ten|ho ten|noi dung|ten nhan vien)$/.test(k)) { colTen = i; return; }
+      if (colCd < 0 && /^(chuc danh|chuc vu|chuc danh cong viec)$/.test(k)) { colCd = i; return; }
+      if (colPb < 0 && /^(don vi|phong ban|bo phan|phong ban don vi)$/.test(k)) { colPb = i; return; }
+      if (colGhi < 0 && /^ghi chu$/.test(k)) { colGhi = i; return; }
+      if (colSt < 0 && /^trang thai$/.test(k)) { colSt = i; return; }
+      if (/^stt$/.test(k)) return;
+      var found = byNorm[k];
+      if (!found) {
+        // Thử khớp mềm (bỏ đơn vị tính cuối)
+        var alt = cat.filter(function (it) { var nk = bhldNormKey(it.ten); return nk === k || k.indexOf(nk) === 0 || nk.indexOf(k) === 0; })[0];
+        if (alt) found = alt;
+      }
+      if (found) itemCols.push({ i: i, id: found.id, ten: found.ten, isNew: false });
+      else if (clean.length >= 2) {
+        var nid = 'b_xl_' + i + '_' + k.replace(/[^a-z0-9]+/g, '').slice(0, 12);
+        var dvtM = /\(([^)]+)\)\s*$/.exec(clean), dvt = dvtM ? dvtM[1].trim() : 'Cái';
+        var itemObj = { i: i, id: nid, ten: clean.replace(/\s*\([^)]+\)\s*$/, '').trim() || clean, dvt: dvt, isNew: true };
+        itemCols.push(itemObj); newCols.push(itemObj);
+      }
+    });
+    if (!itemCols.length) throw new Error('Không nhận diện được cột danh mục BHLĐ nào trong file.');
+    var nv = nvIndex(u), upMa = {}, byName = {};
+    (u.data.NV || []).forEach(function (e) {
+      var ma = String(e['Mã NV'] || '').trim(); if (!ma) return;
+      upMa[ma.toUpperCase()] = e;
+      var nk = norm(e['Họ và tên'] || '');
+      (byName[nk] = byName[nk] || []).push(e);
+    });
+    var matched = [], reserves = [], budgets = null, unmatched = [], curGroup = '';
+    var toNum = function (v) {
+      if (v == null || v === '') return 0;
+      var s = String(v).replace(/,/g, '.').replace(/[^\d.-]/g, '').trim();
+      var n = parseFloat(s); return isFinite(n) && n > 0 ? Math.round(n) : 0;
+    };
+    rows.slice(hi + 1).forEach(function (row, idx) {
+      if (!row || !row.some(function (c) { return c != null && String(c).trim() !== ''; })) return;
+      var rowNo = hi + idx + 2;
+      var c0 = String(row[0] == null ? '' : row[0]).trim();
+      var maRaw = colMa >= 0 ? String(row[colMa] == null ? '' : row[colMa]).trim() : '';
+      var tenRaw = colTen >= 0 ? String(row[colTen] == null ? '' : row[colTen]).replace(/\s+/g, ' ').trim() : '';
+      var pbRaw = colPb >= 0 ? String(row[colPb] == null ? '' : row[colPb]).replace(/\s+/g, ' ').trim() : '';
+      var ghiRaw = colGhi >= 0 ? String(row[colGhi] == null ? '' : row[colGhi]).trim() : '';
+      var stRaw = colSt >= 0 ? norm(String(row[colSt] == null ? '' : row[colSt])) : '';
+      var nkTen = norm(tenRaw);
+      // Dòng tổng kết / dự toán / chênh lệch / chữ ký cuối bảng
+      if (/^(tong thuc te|tong cong|chenh lech|ngay \d|phong hcns|lap bieu)/.test(nkTen)) return;
+      if (/^du toan$/.test(nkTen)) {
+        budgets = {};
+        itemCols.forEach(function (c) { var q = toNum(row[c.i]); if (q > 0) budgets[c.id] = q; });
+        return;
+      }
+      // Dòng tiêu đề nhóm La Mã (I, II, III...)
+      if (/^[IVXLCDM]+$/i.test(c0) && !maRaw) { curGroup = tenRaw || c0; return; }
+      var items = {}, qty = 0;
+      itemCols.forEach(function (c) { var q = toNum(row[c.i]); if (q > 0) { items[c.id] = (items[c.id] || 0) + q; qty += q; } });
+      // Dòng dự phòng
+      if (/^du phong/.test(nkTen)) {
+        if (qty > 0) reserves.push({ id: bhldId('dp'), ten: curGroup ? tenRaw + ' – ' + curGroup : tenRaw, items: items, ghi: ghiRaw, qty: qty });
+        return;
+      }
+      if (!maRaw && !tenRaw) return;
+      if (!qty) return; // Không có số lượng vật tư nào → bỏ qua (tránh nhập dòng chữ ký như "Hà Vân", "Nguyễn Văn Đông")
+      // Khớp nhân viên
+      var emp = maRaw ? upMa[maRaw.toUpperCase()] : null;
+      if (!emp && nkTen) {
+        var cands = byName[nkTen] || [];
+        if (cands.length === 1) emp = cands[0];
+        else if (cands.length > 1) {
+          var hint = norm(pbRaw + ' ' + curGroup);
+          var sub = cands.filter(function (x) { var xpb = norm(x['Phòng ban'] || ''); return xpb && hint && (hint.indexOf(xpb) >= 0 || xpb.indexOf(hint) >= 0); });
+          if (sub.length === 1) emp = sub[0];
+          else { unmatched.push({ dong: rowNo, ten: tenRaw, ly: 'Trùng họ tên (' + cands.map(function (x) { return x['Mã NV']; }).join(', ') + ') – cần ghi Mã NV' }); return; }
+        }
+      }
+      if (!emp) { unmatched.push({ dong: rowNo, ten: maRaw || tenRaw, ly: 'Không tìm thấy trong danh sách nhân sự' }); return; }
+      matched.push({ ma: emp['Mã NV'], ten: emp['Họ và tên'], pb: emp['Phòng ban'] || '', items: items, qty: qty, ghi: ghiRaw, st: /da cap|da phat|da nhan/.test(stRaw) ? 'da' : /dang ky|chua/.test(stRaw) ? 'dk' : '' });
+    });
+    return { sheetName: sheetName, itemCols: itemCols, newCols: newCols, matched: matched, reserves: reserves, budgets: budgets, unmatched: unmatched };
+  }
+
+  ACTS['bhld-xl'] = function (a, preDotId) {
+    if (!bhldCanEdit()) return;
+    var u = a && a.getAttribute('data-u') ? unitById(a.getAttribute('data-u')) : bhldU();
+    if (!u) { toast('Chọn 1 công ty ở ô Đơn vị trước khi nhập Excel', 'err'); return; }
+    var B = bhldOf(u, true), Y = BH.y || refDate().slice(0, 4);
+    var yDots = B.dot.filter(function (d) { return String(d.nam || (d.ngay || '').slice(0, 4)) === Y; });
+    var targetVal = preDotId || (yDots[0] ? yDots[0].id : '__new__');
+    var body = '<ol class="ts-steps"><li>Hỗ trợ <b>nhập trực tiếp file Excel đăng ký/cấp phát BHLĐ của KSB</b> (khớp theo Mã NV hoặc Họ và tên, tự nhận diện các cột vật tư BHLĐ, dòng Dự phòng và dòng Dự toán) hoặc tải <a href="#" id="bxTpl">Mau_cap_phat_BHLD_' + esc(Y) + '.xlsx</a> đã điền sẵn danh sách nhân sự.</li></ol>' +
+      '<div class="grid" style="grid-template-columns:1fr 2fr;gap:10px">' +
+      field('bxNam', 'Năm', Y, ' type="number" min="2020" max="2099"') +
+      selectBox('bxDot', 'Nhập vào đợt cấp phát', [['__new__', '+ Tạo đợt cấp phát mới cho năm ' + Y]].concat(yDots.map(function (d) { return [d.id, d.ten + (d.ngay ? ' (' + vn(d.ngay) + ')' : '')]; })), targetVal) + '</div>' +
+      '<div id="bxNewBox" class="grid" style="grid-template-columns:2fr 1fr 1fr;gap:10px"' + (targetVal === '__new__' ? '' : ' hidden') + '>' +
+      field('bxTen', 'Tên đợt mới', 'Cấp phát BHLĐ định kỳ năm ' + Y, ' maxlength="120"') +
+      '<div class="field"><label for="bxNg">Ngày cấp phát</label>' + dateInput('bxNg', refDate()) + '</div>' +
+      selectBox('bxSt', 'Trạng thái mặc định', [['da', 'Đã cấp phát'], ['dk', 'Đang đăng ký']], 'da') + '</div>' +
+      '<div class="link-row" style="gap:14px;flex-wrap:wrap;margin:6px 0 10px">' +
+      '<label class="radio"><input type="checkbox" id="bxAddCat" checked> Tự thêm cột BHLĐ mới vào danh mục năm (nếu có)</label>' +
+      '<label class="radio"><input type="checkbox" id="bxUpdDt" checked> Cập nhật số Dự toán từ dòng "Dự toán" trong file</label>' +
+      '<label class="radio"><input type="checkbox" id="bxRep"> Ghi đè toàn bộ số liệu cũ của đợt</label></div>' +
+      '<label class="btn">' + ic('nhap', 15) + 'Chọn file Excel (.xlsx)<input type="file" id="bxF" accept=".xlsx,.xls,.csv" hidden></label>' +
+      '<div id="bxRes" style="margin-top:12px"></div>' +
+      '<div class="link-row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Đóng</button><button class="btn btn-primary" id="bxGo" disabled>Nhập dữ liệu BHLĐ</button></div>';
+    var m = modal('Nhập cấp phát Bảo hộ lao động từ Excel', shortUnit(u.name), body);
+    m.querySelector('.modal').classList.add('lg');
+    var parsed = null;
+    $('#bxDot', m).addEventListener('change', function () { $('#bxNewBox', m).hidden = this.value !== '__new__'; });
+    $('#bxTpl', m).addEventListener('click', function (ev) {
+      ev.preventDefault();
+      var yr = String($('#bxNam', m).value || Y).trim() || Y;
+      var cat = bhldCat(u, yr, false).filter(function (x) { return x.on !== 0; });
+      var ppl = bhldPeople(u);
+      var cols = [{ t: 'STT' }, { t: 'Mã NV' }, { t: 'Họ và tên' }, { t: 'Chức danh' }, { t: 'Đơn vị' }].concat(cat.map(function (it) { return { t: it.ten }; })).concat([{ t: 'Ghi chú' }]);
+      var rows = ppl.map(function (e, i) {
+        return [i + 1, e['Mã NV'], e['Họ và tên'] || '', e['Chức danh công việc'] || e['Chức vụ'] || '', e['Phòng ban'] || ''].concat(cat.map(function () { return ''; })).concat(['']);
+      });
+      saveXlsx([{ name: 'Cap phat BHLD ' + yr, title: 'MẪU ĐĂNG KÝ / CẤP PHÁT BẢO HỘ LAO ĐỘNG NĂM ' + yr, note: 'Nhập số lượng tại các cột vật tư BHLĐ. Khớp tự động theo Mã NV hoặc Họ và tên.', cols: cols, rows: rows }], 'Mau_cap_phat_BHLD_' + yr + '.xlsx');
+    });
+    $('#bxF', m).addEventListener('change', function () {
+      var fl = this.files[0]; if (!fl) return;
+      var yr = String($('#bxNam', m).value || Y).trim() || Y;
+      var rd = new FileReader();
+      rd.onload = function () {
+        try { parsed = bhldXlParse(u, XR.open(new Uint8Array(rd.result), fl.name), yr); }
+        catch (er) { parsed = null; $('#bxRes', m).innerHTML = '<div class="notice bad">' + ic('info') + '<div>' + esc(er.message || 'Không đọc được file Excel') + '</div></div>'; $('#bxGo', m).disabled = true; return; }
+        var totQty = parsed.matched.reduce(function (s, r) { return s + r.qty; }, 0);
+        var dpQty = parsed.reserves.reduce(function (s, r) { return s + r.qty; }, 0);
+        var h = '<div class="org-kpi">' +
+          '<div><b>' + parsed.matched.length + '</b><span>nhân sự khớp</span></div>' +
+          '<div><b>' + fmtInt(totQty) + '</b><span>SL vật tư NV</span></div>' +
+          '<div><b>' + parsed.itemCols.length + '</b><span>cột BHLĐ nhận diện' + (parsed.newCols.length ? ' (+' + parsed.newCols.length + ' mới)' : '') + '</span></div>' +
+          (dpQty ? '<div><b>' + fmtInt(dpQty) + '</b><span>SL dự phòng (' + parsed.reserves.length + ' dòng)</span></div>' : '') +
+          '<div class="' + (parsed.unmatched.length ? 'k-warn' : '') + '"><b>' + parsed.unmatched.length + '</b><span>chưa khớp nhân sự</span></div></div>';
+        if (parsed.budgets) h += '<p class="faint" style="margin:6px 0">Đã nhận diện dòng <b>Dự toán</b> (' + Object.keys(parsed.budgets).length + ' hạng mục).</p>';
+        if (parsed.newCols.length) h += '<p class="faint" style="margin:6px 0">Cột mới: ' + parsed.newCols.map(function (c) { return '<b>' + esc(c.ten) + '</b>'; }).join(', ') + '.</p>';
+        if (parsed.unmatched.length) {
+          h += '<div class="notice warn" style="margin-top:8px">' + ic('info') + '<div><b>' + parsed.unmatched.length + ' dòng chưa khớp nhân sự (sẽ bỏ qua):</b><ul class="ts-ls" style="margin:4px 0 0">' +
+            parsed.unmatched.slice(0, 15).map(function (x) { return '<li>Dòng ' + x.dong + ' – <b>' + esc(x.ten) + '</b>: ' + esc(x.ly) + '</li>'; }).join('') +
+            (parsed.unmatched.length > 15 ? '<li>… và ' + (parsed.unmatched.length - 15) + ' dòng khác</li>' : '') + '</ul></div></div>';
+        }
+        $('#bxRes', m).innerHTML = h;
+        $('#bxGo', m).disabled = !(parsed.matched.length || parsed.reserves.length);
+      };
+      rd.readAsArrayBuffer(fl);
+    });
+    $('#bxGo', m).addEventListener('click', function () {
+      if (!parsed) return;
+      var yr = String($('#bxNam', m).value || Y).trim() || Y;
+      var cat = bhldCat(u, yr, true), addCat = $('#bxAddCat', m).checked, updDt = $('#bxUpdDt', m).checked, rep = $('#bxRep', m).checked;
+      var idMap = {};
+      parsed.itemCols.forEach(function (c) {
+        if (!c.isNew) { idMap[c.id] = c.id; return; }
+        if (!addCat) return;
+        var nid = bhldId('b');
+        cat.push({ id: nid, ten: c.ten, dvt: c.dvt || 'Cái', nhom: 'Áo mưa & Khác', dt: 0, gia: 0, on: 1 });
+        idMap[c.id] = nid;
+      });
+      if (updDt && parsed.budgets) {
+        var cmap = bhldCatMap(cat);
+        Object.keys(parsed.budgets).forEach(function (k) { var rk = idMap[k]; if (rk && cmap[rk]) cmap[rk].dt = parsed.budgets[k]; });
+      }
+      var selId = $('#bxDot', m).value, dot;
+      if (selId === '__new__') {
+        var ng = HR.parseVn($('#bxNg', m).value.trim()) || refDate();
+        dot = { id: bhldId('bd'), nam: yr, ten: $('#bxTen', m).value.trim() || ('Cấp phát BHLĐ năm ' + yr), ngay: ng, st: $('#bxSt', m).value, cpDk: '', cpTt: '', ghi: 'Nhập từ Excel (' + parsed.sheetName + ')', cp: {}, dp: [] };
+        B.dot.push(dot);
+      } else {
+        dot = B.dot.filter(function (x) { return x.id === selId; })[0];
+        if (!dot) { toast('Không tìm thấy đợt cấp phát đã chọn', 'err'); return; }
+      }
+      if (rep) { dot.cp = {}; dot.dp = []; }
+      dot.cp = dot.cp || {}; dot.dp = dot.dp || [];
+      var remap = function (items) { var o = {}; Object.keys(items || {}).forEach(function (k) { var rk = idMap[k]; if (rk && +items[k] > 0) o[rk] = (o[rk] || 0) + (+items[k]); }); return o; };
+      parsed.matched.forEach(function (r) {
+        var items = remap(r.items); if (!bhldSumItems(items)) return;
+        dot.cp[r.ma] = { items: items, st: r.st || dot.st || 'da', ngay: dot.ngay || refDate(), ghi: r.ghi || '', by: ccUser(), at: nowVn() };
+      });
+      if (parsed.reserves.length) {
+        if (!rep) {
+          var existingNames = {}; parsed.reserves.forEach(function (r) { existingNames[r.ten] = 1; });
+          dot.dp = dot.dp.filter(function (x) { return !existingNames[x.ten]; });
+        }
+        parsed.reserves.forEach(function (r) {
+          var items = remap(r.items); if (bhldSumItems(items)) dot.dp.push({ id: r.id, ten: r.ten, items: items, ghi: r.ghi || '' });
+        });
+      }
+      BH.y = yr; BH.dot = dot.id;
+      bhldSave(u, 'nhập Excel BHLĐ vào đợt "' + dot.ten + '" (' + parsed.matched.length + ' nhân sự' + (parsed.reserves.length ? ', ' + parsed.reserves.length + ' dự phòng' : '') + ')');
+      m.close(); render();
+      toast('Đã nhập BHLĐ cho ' + parsed.matched.length + ' nhân sự', 'ok', parsed.unmatched.length ? (parsed.unmatched.length + ' dòng chưa khớp đã bỏ qua.') : 'Dữ liệu đã sẵn sàng ở Danh sách nhân sự & Báo cáo.');
+    });
+  };
+
+  /* =====================================================================
      MÁY CHỦ CỦA ĐƠN VỊ – bản 0.8.1 (13/11/2026, anh chọn phương án A lúc 18:29)
      Khi phần mềm được mở từ máy chủ của đơn vị (đường dẫn /quan-tri, máy chủ chèn window.QTT_SV):
      - Đăng nhập bằng TÀI KHOẢN CHUNG với ứng dụng nhân viên: Mã nhân viên + mật khẩu (từ 8 ký tự, có chữ và số),
@@ -30570,6 +31429,7 @@ function reportPrintOverlay(){if(!state.reportPrint)return'';const d=reportData(
       var u = {}, canTs = typeof pqLvl !== 'function' || pqLvl('taisan') === 's';
       var canSal = typeof pqCanSal !== 'function' || pqCanSal();
       var canKsk = typeof pqLvl !== 'function' || pqLvl('ksk') === 's';
+      var canBhld = typeof pqLvl !== 'function' || pqLvl('bhld') === 's';
       var assetOnly = typeof pqIsAssetOnly === 'function' && pqIsAssetOnly();
       var aoKeep = { id: 1, name: 1, ver: 1, scannedAt: 1, brand: 1, info: 1, ts: 1, data: 1 };
       Object.keys(v || {}).forEach(function (x) {
@@ -30578,6 +31438,7 @@ function reportPrintOverlay(){if(!state.reportPrint)return'';const d=reportData(
         if (x === 'ts' && !canTs) return;
         if ((x === 'lgcc' || x === 'lgm' || x === 'chiL') && !canSal) return;
         if (x === 'ksk' && !canKsk) return;
+        if (x === 'bhld' && !canBhld) return;
         u[x] = v[x];
       });
       return u;

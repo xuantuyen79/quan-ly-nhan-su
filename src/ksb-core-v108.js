@@ -9,6 +9,7 @@ const fields = [
   [['bn'], ['bcnn']],
   [['sq'], ['soqlld']],
   [['dgtv'], ['dgtv']],
+  [['bhld'], ['bhld', 'nv']],
   [['bh','tg'], ['bhtg']],
   [['bh','tk'], ['bhtg']],
   [['bh','cfg','kk'], ['bhtg']]
