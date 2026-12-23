@@ -293,7 +293,7 @@ test('KSB VP contract template renders exact clauses, letterhead, and valid DOCX
   assert.match(ftr1, /KSB Footer Bar/);
   // Extra 2 blank paragraphs per column (4 total) in KSB signature block
   assert.equal((docXml.match(/w:after="80" w:line="300" w:lineRule="auto"\/><\/w:pPr><\/w:p>/g) || []).length, 4);
-  assert.match(hdr1, /w:left="1425" w:right="1425"/);
+  assert.match(hdr1, /w:left="1280" w:right="1280"/);
 });
 
 test('nextHdNo and ksbFormatDocNo enforce Số / Năm / LoạiHĐ convention', () => {
